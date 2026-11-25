@@ -68,6 +68,22 @@ fn ty_name(canonical: &str) -> String {
     format!("T_{}_{}_{}", module.len(), module, n)
 }
 
+/// Имена конструкторов, совпадающие с ключевыми словами Rust, экранируются.
+fn ctor_name(name: &str) -> String {
+    const RUST_KEYWORDS: &[&str] = &[
+        "as", "break", "const", "continue", "crate", "else", "enum", "extern", "false", "fn",
+        "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref",
+        "return", "self", "Self", "static", "struct", "super", "trait", "true", "type", "unsafe",
+        "use", "where", "while", "async", "await", "dyn", "abstract", "become", "box", "do",
+        "final", "macro", "override", "priv", "typeof", "unsized", "virtual", "yield", "try",
+    ];
+    if RUST_KEYWORDS.contains(&name) {
+        format!("_{name}")
+    } else {
+        name.to_string()
+    }
+}
+
 fn rust_ty(t: &Ty) -> String {
     match t {
         Ty::Int => "i64".into(),
@@ -231,9 +247,9 @@ impl<'a> FnGen<'a> {
                     }
                     _ => {
                         if args.is_empty() {
-                            format!("{}::{ctor}", ty_name(ty))
+                            format!("{}::{}", ty_name(ty), ctor_name(ctor))
                         } else {
-                            format!("{}::{ctor}({inner})", ty_name(ty))
+                            format!("{}::{}({inner})", ty_name(ty), ctor_name(ctor))
                         }
                     }
                 };
@@ -299,7 +315,7 @@ impl<'a> FnGen<'a> {
             } => {
                 let st = &self.f.value_types[scrut];
                 let pattern = |binds: &str| match st {
-                    Ty::Named(c) => format!("{}::{ctor}({binds})", ty_name(c)),
+                    Ty::Named(c) => format!("{}::{}({binds})", ty_name(c), ctor_name(ctor)),
                     Ty::Option_(_) => {
                         if ctor == "some" {
                             format!("Some({binds})")
@@ -415,9 +431,9 @@ impl<'a> FnGen<'a> {
                     .1
                     .len();
                 if arity == 0 {
-                    format!("{}::{ctor}", ty_name(c))
+                    format!("{}::{}", ty_name(c), ctor_name(ctor))
                 } else {
-                    format!("{}::{ctor}(..)", ty_name(c))
+                    format!("{}::{}(..)", ty_name(c), ctor_name(ctor))
                 }
             }
             Ty::Option_(_) => {
@@ -459,14 +475,14 @@ pub fn generate_ir(p: &Project, ir: &IrProject) -> String {
             .iter()
             .map(|(n, payloads)| {
                 if payloads.is_empty() {
-                    n.clone()
+                    ctor_name(n)
                 } else {
                     let ps = payloads
                         .iter()
                         .map(|t| rust_ty(&Ty::from_ast(t)))
                         .collect::<Vec<_>>()
                         .join(", ");
-                    format!("{n}({ps})")
+                    format!("{}({ps})", ctor_name(n))
                 }
             })
             .collect::<Vec<_>>()

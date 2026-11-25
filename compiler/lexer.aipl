@@ -1,0 +1,171 @@
+# Лексер исходника AIPL (C1): строки с отступами и токенами.
+# Кодирует токены: 1 ident, 2 int, 3 string, 4 symbol, 5 newline.
+
+function is_alpha(c):
+    return (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+
+function is_digit(c):
+    return c >= 48 and c <= 57
+
+function is_alnum(c):
+    return is_alpha(c) or is_digit(c)
+
+function is_symbol(c):
+    return c == 43 or c == 45 or c == 42 or c == 47 or c == 37 or c == 40 or c == 41 or c == 44 or c == 58 or c == 46 or c == 61 or c == 60 or c == 62 or c == 33 or c == 91 or c == 93 or c == 123 or c == 125
+
+function is_keyword(s):
+    array<string> kws = ["function", "struct", "variant", "use", "main", "return", "print", "if", "else", "while", "for", "in", "match", "break", "continue", "push", "true", "false", "and", "or", "not", "some", "none", "ok", "error", "int", "bool", "string", "byte", "array", "option", "result", "dependency", "require", "math"]
+    return ast.list_has(kws, s)
+
+function str_greater(a, b):
+    # лексикографическое сравнение a > b
+    string x = a
+    string y = b
+    int i = 0
+    while i < len(x) and i < len(y):
+        if x[i] != y[i]:
+            return x[i] > y[i]
+        i = i + 1
+    return len(x) > len(y)
+
+struct LexOut:
+    lines: array<ast.Line>
+    err: string
+
+function lex(src):
+    string input = src
+    array<ast.Line> lines = []
+    int i = 0
+    int n = len(input)
+    int line_no = 1
+    int line_start = 0
+    string err = ""
+    while i < n and err == "":
+        int c = int(input[i])
+        if c == 10:
+            i = i + 1
+            line_no = line_no + 1
+            line_start = i
+            continue
+        int indent = 0
+        while i < n and int(input[i]) == 32:
+            i = i + 1
+            indent = indent + 1
+        if i < n and int(input[i]) == 9:
+            err = "tab indentation is not allowed at " + to_string(line_no)
+            break
+        if i >= n or int(input[i]) == 10:
+            continue
+        if indent % 4 != 0:
+            err = "indentation must be a multiple of 4 spaces at " + to_string(line_no)
+            break
+        array<ast.Token> toks = []
+        bool line_done = false
+        while not line_done and err == "":
+            if i >= n or int(input[i]) == 10:
+                line_done = true
+                continue
+            int cc = int(input[i])
+            int col = i - line_start + 1
+            if cc == 32:
+                i = i + 1
+                continue
+            if cc == 9:
+                err = "tab is not allowed in source at " + to_string(line_no)
+                break
+            if cc == 35:
+                while i < n and int(input[i]) != 10:
+                    i = i + 1
+                continue
+            if cc == 34:
+                i = i + 1
+                string w = ""
+                bool closed = false
+                while i < n and not closed and err == "":
+                    int q = int(input[i])
+                    if q == 34:
+                        closed = true
+                        i = i + 1
+                    else:
+                        if q == 92:
+                            if i + 1 >= n:
+                                err = "unterminated string literal at " + to_string(line_no)
+                                break
+                            int esc = int(input[i + 1])
+                            if esc == 110:
+                                w = w + char(10)
+                            else:
+                                if esc == 116:
+                                    w = w + char(9)
+                                else:
+                                    if esc == 34:
+                                        w = w + char(34)
+                                    else:
+                                        if esc == 92:
+                                            w = w + char(92)
+                                        else:
+                                            err = "invalid escape sequence at " + to_string(line_no)
+                                            break
+                            i = i + 2
+                        else:
+                            if q == 10:
+                                err = "unterminated string literal at " + to_string(line_no)
+                                break
+                            w = w + char(q)
+                            i = i + 1
+                if err != "":
+                    break
+                if not closed:
+                    err = "unterminated string literal at " + to_string(line_no)
+                    break
+                push(toks, ast.Token { kind: 3, text: w, line: line_no, col: col })
+                continue
+            if is_alpha(cc):
+                string w = char(cc)
+                i = i + 1
+                while i < n and is_alnum(int(input[i])):
+                    w = w + char(int(input[i]))
+                    i = i + 1
+                push(toks, ast.Token { kind: 1, text: w, line: line_no, col: col })
+                continue
+            if is_digit(cc):
+                string w = char(cc)
+                i = i + 1
+                while i < n and is_digit(int(input[i])):
+                    w = w + char(int(input[i]))
+                    i = i + 1
+                if i < n and is_alnum(int(input[i])):
+                    err = "invalid numeric literal at " + to_string(line_no)
+                    break
+                if len(w) > 19:
+                    err = "invalid numeric literal at " + to_string(line_no)
+                    break
+                if len(w) == 19 and str_greater(w, "9223372036854775807"):
+                    err = "invalid numeric literal at " + to_string(line_no)
+                    break
+                push(toks, ast.Token { kind: 2, text: w, line: line_no, col: col })
+                continue
+            if is_symbol(cc):
+                if i + 1 < n:
+                    int d = int(input[i + 1])
+                    if (cc == 61 and d == 61) or (cc == 33 and d == 61) or (cc == 60 and d == 61) or (cc == 62 and d == 61):
+                        push(toks, ast.Token { kind: 4, text: char(cc) + char(d), line: line_no, col: col })
+                        i = i + 2
+                        continue
+                push(toks, ast.Token { kind: 4, text: char(cc), line: line_no, col: col })
+                i = i + 1
+                continue
+            err = "invalid character at " + to_string(line_no) + ":" + to_string(col)
+        if err == "":
+            push(lines, ast.Line { indent: indent, num: line_no, toks: toks })
+    return LexOut { lines: lines, err: err }
+
+function digits_to_int(text):
+    string w = text
+    int acc = 0
+    int j = 0
+    int n = len(w)
+    while j < n:
+        acc = acc * 10 + (int(w[j]) - 48)
+        j = j + 1
+    return acc

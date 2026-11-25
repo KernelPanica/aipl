@@ -277,7 +277,9 @@ pub fn lex_lines(src: &str) -> R<Vec<Line>> {
                 }
             }
         }
-        lines.push(Line { indent, num, toks });
+        if !toks.is_empty() {
+            lines.push(Line { indent, num, toks });
+        }
     }
 }
 

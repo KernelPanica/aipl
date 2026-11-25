@@ -1,0 +1,15 @@
+use lexer
+use ast
+main:
+    result<string, string> r = read_file("source.aipl")
+    match r:
+        error(msg):
+            print("io: " + msg)
+        ok(src):
+            lexer.LexOut out = lexer.lex(src)
+            if out.err == "":
+                for line in out.lines:
+                    for tok in line.toks:
+                        print(to_string(tok.kind) + ":" + tok.text)
+            else:
+                print("error: " + out.err)

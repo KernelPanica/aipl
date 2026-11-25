@@ -1,0 +1,230 @@
+# AST и общие структуры данных компилятора AIPL (C1).
+
+variant Ty:
+    tint
+    tbool
+    tstr
+    tbyte
+    tarray(array<Ty>)
+    tnamed(string)
+    toption(array<Ty>)
+    tresult(array<Ty>)
+    tvar(int)
+
+struct Token:
+    kind: int
+    text: string
+    line: int
+    col: int
+
+struct Line:
+    indent: int
+    num: int
+    toks: array<Token>
+
+variant Expr:
+    enum(int)
+    ebool(bool)
+    estr(string)
+    evar(string)
+    ebin(string, array<Expr>)
+    eun(string, array<Expr>)
+    ecall(string, array<Expr>)
+    eindex(array<Expr>)
+    efield(string, array<Expr>)
+    earray(array<Expr>)
+    estruct(string, array<FieldInit>)
+    esome(array<Expr>)
+    enone
+    eok(array<Expr>)
+    eerr(array<Expr>)
+
+struct FieldInit:
+    name: string
+    value: Expr
+
+variant Stmt:
+    slet(string, Ty, array<Expr>)
+    ssetvar(string, array<Expr>)
+    ssetindex(string, array<Expr>)
+    ssetfield(string, string, array<Expr>)
+    sreturn(array<Expr>)
+    sprint(array<Expr>)
+    spush(string, array<Expr>)
+    sif(array<Expr>, array<Stmt>, array<Stmt>)
+    swhile(array<Expr>, array<Stmt>)
+    sfor(string, array<Expr>, array<Stmt>)
+    smatch(array<Expr>, array<Arm>)
+    sbreak
+    scontinue
+
+struct Arm:
+    ctor: string
+    bindings: array<string>
+    body: array<Stmt>
+
+struct Func:
+    name: string
+    args: array<string>
+    body: array<Stmt>
+
+struct FieldD:
+    name: string
+    ty: Ty
+
+struct StructD:
+    name: string
+    fields: array<FieldD>
+
+struct CtorD:
+    name: string
+    payloads: array<Ty>
+
+struct VariantD:
+    name: string
+    ctors: array<CtorD>
+
+struct Contract:
+    target: string
+    expr: Expr
+
+struct DepPair:
+    dep: string
+    consumer: string
+
+struct Project:
+    funcs: array<Func>
+    structs: array<StructD>
+    variants: array<VariantD>
+    main_body: array<Stmt>
+    contracts: array<Contract>
+    modules: array<string>
+    deps: array<DepPair>
+    uses: array<string>
+
+function ty_show(t):
+    match t:
+        tint:
+            return "int"
+        tbool:
+            return "bool"
+        tstr:
+            return "string"
+        tbyte:
+            return "byte"
+        tarray(inner):
+            return "array<" + ty_show(inner[0]) + ">"
+        tnamed(n):
+            return n
+        toption(inner):
+            return "option<" + ty_show(inner[0]) + ">"
+        tresult(inner):
+            return "result<" + ty_show(inner[0]) + ", " + ty_show(inner[1]) + ">"
+        tvar(v):
+            return "?" + to_string(v)
+
+function ty_is_scalar(t):
+    match t:
+        tint:
+            return true
+        tbool:
+            return true
+        tbyte:
+            return true
+        _:
+            return false
+
+function ty_eq(a, b):
+    match a:
+        tint:
+            match b:
+                tint:
+                    return true
+                _:
+                    return false
+        tbool:
+            match b:
+                tbool:
+                    return true
+                _:
+                    return false
+        tstr:
+            match b:
+                tstr:
+                    return true
+                _:
+                    return false
+        tbyte:
+            match b:
+                tbyte:
+                    return true
+                _:
+                    return false
+        tnamed(n):
+            match b:
+                tnamed(m):
+                    return n == m
+                _:
+                    return false
+        tvar(v):
+            match b:
+                tvar(w):
+                    return v == w
+                _:
+                    return false
+        tarray(x):
+            match b:
+                tarray(y):
+                    return ty_eq(x[0], y[0])
+                _:
+                    return false
+        toption(x):
+            match b:
+                toption(y):
+                    return ty_eq(x[0], y[0])
+                _:
+                    return false
+        tresult(x):
+            match b:
+                tresult(y):
+                    return ty_eq(x[0], y[0]) and ty_eq(x[1], y[1])
+                _:
+                    return false
+
+function str_contains(haystack, needle):
+    string h = haystack
+    string n = needle
+    int hn = len(h)
+    int nn = len(n)
+    if nn == 0:
+        return true
+    int i = 0
+    while i + nn <= hn:
+        int j = 0
+        bool same = true
+        while j < nn and same:
+            if h[i + j] != n[j]:
+                same = false
+            j = j + 1
+        if same:
+            return true
+        i = i + 1
+    return false
+
+function str_starts_with(s, prefix):
+    string a = s
+    string p = prefix
+    if len(a) < len(p):
+        return false
+    int i = 0
+    while i < len(p):
+        if a[i] != p[i]:
+            return false
+        i = i + 1
+    return true
+
+function list_has(items, x):
+    for item in items:
+        if item == x:
+            return true
+    return false
