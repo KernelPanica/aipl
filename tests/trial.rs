@@ -42,7 +42,9 @@ fn run_app(dir: &Path, source: &str) -> Output {
         String::from_utf8_lossy(&out.stderr)
     );
     fs::write(dir.join("source.aipl"), source).expect("write source");
-    let exe = dir.join("build").join(if cfg!(windows) { "app.exe" } else { "app" });
+    let exe = dir
+        .join("build")
+        .join(if cfg!(windows) { "app.exe" } else { "app" });
     let out = Command::new(exe)
         .current_dir(dir)
         .output()
@@ -67,10 +69,7 @@ fn trial_lexer_valid_input() {
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(
         lines,
-        [
-            "1:int", "1:x", "4:=", "2:1", "4:+", "2:2", "5:", "1:print", "4:(", "1:x", "4:)",
-            "5:"
-        ]
+        ["1:int", "1:x", "4:=", "2:1", "4:+", "2:2", "5:", "1:print", "4:(", "1:x", "4:)", "5:"]
     );
 }
 
@@ -91,7 +90,10 @@ fn trial_lexer_unterminated_string() {
 #[test]
 fn trial_parser_valid_input() {
     let dir = copy_example("aipl-parser");
-    let out = run_app(&dir, "int x = 1 + 2 * 3\nx = x - 4\nprint(x * 2)\nreturn x\n");
+    let out = run_app(
+        &dir,
+        "int x = 1 + 2 * 3\nx = x - 4\nprint(x * 2)\nreturn x\n",
+    );
     let text = stdout(&out);
     let lines: Vec<&str> = text.lines().collect();
     assert_eq!(

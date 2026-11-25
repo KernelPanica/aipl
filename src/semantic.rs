@@ -1,4 +1,4 @@
-use crate::ast::{BinOp, E, Project, R, S, Target, UnOp, VariantD};
+use crate::ast::{BinOp, Project, Target, UnOp, VariantD, E, R, S};
 use crate::types::{Infer, Ty};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
@@ -86,7 +86,7 @@ impl<'a> Checker<'a> {
         Some((
             canonical,
             ctor.clone(),
-            payloads.iter().map(|t| Ty::from_ast(t)).collect(),
+            payloads.iter().map(Ty::from_ast).collect(),
         ))
     }
 
@@ -103,9 +103,7 @@ impl<'a> Checker<'a> {
             E::Num(_) => Ok(Ty::Int),
             E::Bool(_) => Ok(Ty::Bool),
             E::Str(_) => Ok(Ty::Str),
-            E::Var(n) => sc
-                .lookup(n)
-                .ok_or(format!("unknown variable {n}")),
+            E::Var(n) => sc.lookup(n).ok_or(format!("unknown variable {n}")),
             E::Un(UnOp::Neg, x) => {
                 let t = self.expr(x, sc, module, in_core_main)?;
                 self.infer.unify(&t, &Ty::Int)?;
@@ -139,7 +137,8 @@ impl<'a> Checker<'a> {
                 if !is_var_base {
                     if let Some(dotted) = Self::flatten(base) {
                         let qualified = format!("{dotted}.{f}");
-                        if let Some((canonical, _, payloads)) = self.variant_ctor(module, &qualified)
+                        if let Some((canonical, _, payloads)) =
+                            self.variant_ctor(module, &qualified)
                         {
                             if payloads.is_empty() {
                                 return Ok(Ty::Named(canonical));
@@ -291,7 +290,10 @@ impl<'a> Checker<'a> {
         }
         let arity = |n: &str, args: &[E], want: usize| -> R<()> {
             if args.len() != want {
-                Err(format!("wrong argument count: {n} ({} != {want})", args.len()))
+                Err(format!(
+                    "wrong argument count: {n} ({} != {want})",
+                    args.len()
+                ))
             } else {
                 Ok(())
             }
@@ -331,7 +333,9 @@ impl<'a> Checker<'a> {
                         self.defer()?;
                         return Ok(self.infer.fresh());
                     }
-                    other => return Err(format!("to_string requires int, bool or byte, got {other}")),
+                    other => {
+                        return Err(format!("to_string requires int, bool or byte, got {other}"))
+                    }
                 }
                 Ok(Ty::Str)
             }
@@ -628,7 +632,12 @@ impl<'a> Checker<'a> {
     /// Вывод типа scrutinee по именам конструкторов веток, если он ещё не связан:
     /// some/none → option; ok/error → result; иначе единственный видимый вариант,
     /// содержащий все перечисленные конструкторы. Иначе — остаётся неоднозначность.
-    fn infer_scrutinee_from_ctors(&mut self, st: &Ty, arms: &[crate::ast::Arm], module: &str) -> R<()> {
+    fn infer_scrutinee_from_ctors(
+        &mut self,
+        st: &Ty,
+        arms: &[crate::ast::Arm],
+        module: &str,
+    ) -> R<()> {
         let names: Vec<&str> = arms
             .iter()
             .filter(|a| a.ctor != "_")
@@ -643,9 +652,7 @@ impl<'a> Checker<'a> {
         }
         if names.iter().all(|n| ["ok", "error"].contains(n)) {
             let (a, e) = (self.infer.fresh(), self.infer.fresh());
-            return self
-                .infer
-                .unify(st, &Ty::Result_(Box::new(a), Box::new(e)));
+            return self.infer.unify(st, &Ty::Result_(Box::new(a), Box::new(e)));
         }
         let mut candidates: Vec<String> = Vec::new();
         'outer: for (key, decl) in self.visible_variants(module) {
@@ -663,6 +670,7 @@ impl<'a> Checker<'a> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_arguments)]
     fn match_arms(
         &mut self,
         st: &Ty,
@@ -681,7 +689,7 @@ impl<'a> Checker<'a> {
                 .ok_or(format!("match requires variant, got {canonical}"))?
                 .ctors
                 .iter()
-                .map(|(n, ps)| (n.clone(), ps.iter().map(|t| Ty::from_ast(t)).collect()))
+                .map(|(n, ps)| (n.clone(), ps.iter().map(Ty::from_ast).collect()))
                 .collect(),
             Ty::Option_(t) => vec![
                 ("some".into(), vec![(**t).clone()]),
@@ -929,7 +937,10 @@ pub fn check(p: &Project) -> R<Sigs> {
                 out.insert(key.clone(), (cp, r));
             }
             for (target, expected) in &p.contracts {
-                let f = p.funcs.get(target).expect("contract target checked at load");
+                let f = p
+                    .funcs
+                    .get(target)
+                    .expect("contract target checked at load");
                 check_contract(expected, &f.args).map_err(|e| format!("contract {target}: {e}"))?;
             }
             return Ok(out);

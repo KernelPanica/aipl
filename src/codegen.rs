@@ -1,4 +1,4 @@
-use crate::ast::{BinOp, E, Project, R, S, T, Target, UnOp};
+use crate::ast::{BinOp, Project, Target, UnOp, E, R, S, T};
 use crate::semantic::Sigs;
 use crate::types::Ty;
 use std::collections::{HashMap, HashSet};
@@ -87,7 +87,9 @@ fn canon_ty(t: &T, module: &str) -> Ty {
         T::Array(x) => Ty::Array(Box::new(canon_ty(x, module))),
         T::Named(n) => Ty::Named(canon_named(n, module)),
         T::Option_(x) => Ty::Option_(Box::new(canon_ty(x, module))),
-        T::Result_(a, e) => Ty::Result_(Box::new(canon_ty(a, module)), Box::new(canon_ty(e, module))),
+        T::Result_(a, e) => {
+            Ty::Result_(Box::new(canon_ty(a, module)), Box::new(canon_ty(e, module)))
+        }
     }
 }
 
@@ -114,7 +116,7 @@ impl<'a> Gen<'a> {
         Some((
             canonical,
             ctor.clone(),
-            payloads.iter().map(|t| Ty::from_ast(t)).collect(),
+            payloads.iter().map(Ty::from_ast).collect(),
         ))
     }
 
@@ -264,7 +266,8 @@ impl<'a> Gen<'a> {
                 if !base_is_var {
                     if let Some(dotted) = flatten(base) {
                         let qualified = format!("{dotted}.{f}");
-                        if let Some((canonical, _, payloads)) = self.variant_ctor(module, &qualified)
+                        if let Some((canonical, _, payloads)) =
+                            self.variant_ctor(module, &qualified)
                         {
                             if payloads.is_empty() {
                                 return format!("{}::{f}", ty_name(&canonical));
@@ -293,10 +296,7 @@ impl<'a> Gen<'a> {
                     .map(|(f, v)| format!("{f}: {}", self.emit(v, sc, module)))
                     .collect::<Vec<_>>()
                     .join(", ");
-                format!(
-                    "{} {{ {inner} }}",
-                    ty_name(&canon_named(name, module))
-                )
+                format!("{} {{ {inner} }}", ty_name(&canon_named(name, module)))
             }
             E::Some_(x) => format!("Some({})", self.emit(x, sc, module)),
             E::None_ => "None".into(),
@@ -346,11 +346,7 @@ impl<'a> Gen<'a> {
                                 // параметр-композит уже является ссылкой
                                 E::Var(n)
                                     if sc.params.contains(n)
-                                        && !sc
-                                            .vars
-                                            .get(n)
-                                            .expect("checked")
-                                            .is_scalar() =>
+                                        && !sc.vars.get(n).expect("checked").is_scalar() =>
                                 {
                                     rust_name(n)
                                 }
@@ -442,13 +438,7 @@ impl<'a> Gen<'a> {
                         let binds = arm
                             .bindings
                             .iter()
-                            .map(|b| {
-                                if b == "_" {
-                                    "_".into()
-                                } else {
-                                    rust_name(b)
-                                }
-                            })
+                            .map(|b| if b == "_" { "_".into() } else { rust_name(b) })
                             .collect::<Vec<_>>()
                             .join(", ");
                         match &st {
@@ -466,10 +456,9 @@ impl<'a> Gen<'a> {
                                     "None".into()
                                 }
                             }
-                            Ty::Result_(_, _) => format!(
-                                "{}({binds})",
-                                if arm.ctor == "ok" { "Ok" } else { "Err" }
-                            ),
+                            Ty::Result_(_, _) => {
+                                format!("{}({binds})", if arm.ctor == "ok" { "Ok" } else { "Err" })
+                            }
                             _ => unreachable!("checked match"),
                         }
                     };
@@ -484,7 +473,7 @@ impl<'a> Gen<'a> {
                                 .expect("checked ctor")
                                 .1
                                 .iter()
-                                .map(|t| Ty::from_ast(t))
+                                .map(Ty::from_ast)
                                 .collect(),
                             Ty::Option_(t) => vec![(**t).clone()],
                             Ty::Result_(a, e) => {

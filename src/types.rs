@@ -99,9 +99,10 @@ impl Infer {
         let b = self.resolve(b);
         match (&a, &b) {
             (Ty::Var(v), t) | (t, Ty::Var(v)) => self.bind(*v, t.clone()),
-            (Ty::Int, Ty::Int) | (Ty::Bool, Ty::Bool) | (Ty::Str, Ty::Str) | (Ty::Byte, Ty::Byte) => {
-                Ok(())
-            }
+            (Ty::Int, Ty::Int)
+            | (Ty::Bool, Ty::Bool)
+            | (Ty::Str, Ty::Str)
+            | (Ty::Byte, Ty::Byte) => Ok(()),
             (Ty::Named(x), Ty::Named(y)) if x == y => Ok(()),
             (Ty::Array(x), Ty::Array(y)) | (Ty::Option_(x), Ty::Option_(y)) => {
                 let (x, y) = (x.clone(), y.clone());

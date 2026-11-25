@@ -1,4 +1,4 @@
-use crate::ast::{name, Arm, BinOp, E, F, Project, R, S, StructD, T, Target, UnOp, VariantD};
+use crate::ast::{name, Arm, BinOp, Project, StructD, Target, UnOp, VariantD, E, F, R, S, T};
 use crate::lexer::{is_keyword, lex_lines, Line, Spanned, Tok};
 use std::collections::BTreeSet;
 use std::fs;
@@ -272,9 +272,7 @@ fn parse_type(toks: &[Spanned]) -> Option<(T, usize)> {
         Some(Tok::Ident(i)) => i.as_str(),
         _ => return None,
     };
-    let sym = |toks: &[Spanned], i: usize, s: &str| {
-        matches!(toks.get(i).map(|t| &t.tok), Some(Tok::Sym(x)) if *x == s)
-    };
+    let sym = |toks: &[Spanned], i: usize, s: &str| matches!(toks.get(i).map(|t| &t.tok), Some(Tok::Sym(x)) if *x == s);
     match first {
         "int" => Some((T::Int, 1)),
         "bool" => Some((T::Bool, 1)),
@@ -346,7 +344,10 @@ pub fn stmt_of(line: &Line) -> R<S> {
     match first.as_str() {
         "return" => return Ok(S::Ret(expr_of(&toks[1..])?)),
         "print" => {
-            let mut ex = Ex { toks: &toks[1..], pos: 0 };
+            let mut ex = Ex {
+                toks: &toks[1..],
+                pos: 0,
+            };
             ex.need("(")?;
             let e = ex.expr(0)?;
             ex.need(")")?;
@@ -356,7 +357,10 @@ pub fn stmt_of(line: &Line) -> R<S> {
         "break" if toks.len() == 1 => return Ok(S::Break),
         "continue" if toks.len() == 1 => return Ok(S::Continue),
         "push" => {
-            let mut ex = Ex { toks: &toks[1..], pos: 0 };
+            let mut ex = Ex {
+                toks: &toks[1..],
+                pos: 0,
+            };
             ex.need("(")?;
             let target = ex.ident()?;
             ex.need(",")?;
@@ -400,10 +404,7 @@ pub fn stmt_of(line: &Line) -> R<S> {
             if let Tok::Ident(field) = &toks[2].tok {
                 if toks[3].tok == Tok::Sym("=") {
                     let e = expr_of(&toks[4..])?;
-                    return Ok(S::Set(
-                        Target::Field(first, field.clone()),
-                        e,
-                    ));
+                    return Ok(S::Set(Target::Field(first, field.clone()), e));
                 }
             }
         }
@@ -622,7 +623,10 @@ fn parse_variant(p: &mut P, line: &Line) -> R<(String, VariantD)> {
         let mut payloads = Vec::new();
         if l.toks.len() > 1 {
             if l.toks[1].tok != Tok::Sym("(") || l.toks[l.toks.len() - 1].tok != Tok::Sym(")") {
-                return p.err(l.num, "expected constructor(name: type, ...) or bare constructor");
+                return p.err(
+                    l.num,
+                    "expected constructor(name: type, ...) or bare constructor",
+                );
             }
             let inner = &l.toks[2..l.toks.len() - 1];
             let mut start = 0;
@@ -641,9 +645,8 @@ fn parse_variant(p: &mut P, line: &Line) -> R<(String, VariantD)> {
                     _ => {}
                 }
             }
-            payloads.push(
-                type_of(&inner[start..]).map_err(|e| format!("{}:{}: {e}", p.file, l.num))?,
-            );
+            payloads
+                .push(type_of(&inner[start..]).map_err(|e| format!("{}:{}: {e}", p.file, l.num))?);
         }
         ctors.push((cname, payloads));
         p.pos += 1;
@@ -791,8 +794,14 @@ fn parse_dependencies(dir: &Path, project: &mut Project) -> R<()> {
             }
             let mut i = 4;
             while i < toks.len() - 1 {
-                let m = match (&toks[i].tok, toks.get(i + 1).map(|t| &t.tok), toks.get(i + 2).map(|t| &t.tok)) {
-                    (Tok::Ident(a), Some(Tok::Sym(".")), Some(Tok::Ident(b))) if b == "aipl" => a.clone(),
+                let m = match (
+                    &toks[i].tok,
+                    toks.get(i + 1).map(|t| &t.tok),
+                    toks.get(i + 2).map(|t| &t.tok),
+                ) {
+                    (Tok::Ident(a), Some(Tok::Sym(".")), Some(Tok::Ident(b))) if b == "aipl" => {
+                        a.clone()
+                    }
                     _ => return Err(err("expected .aipl filename")),
                 };
                 if m != "core" && !project.modules.contains(&m) {
@@ -830,7 +839,9 @@ fn parse_requirements(dir: &Path, project: &mut Project) -> R<()> {
         let err = |m: &str| format!("{}:{}: {m}", path.display(), line.num);
         let toks = &line.toks;
         if toks.len() < 6 || toks[0].tok != Tok::Ident("require".into()) {
-            return Err(err("expected require module.function: result == expression"));
+            return Err(err(
+                "expected require module.function: result == expression",
+            ));
         }
         let target = match (
             &toks[1].tok,
@@ -838,7 +849,11 @@ fn parse_requirements(dir: &Path, project: &mut Project) -> R<()> {
             toks.get(3).map(|t| &t.tok),
         ) {
             (Tok::Ident(m), Some(Tok::Sym(".")), Some(Tok::Ident(f))) => format!("{m}.{f}"),
-            _ => return Err(err("expected require module.function: result == expression")),
+            _ => {
+                return Err(err(
+                    "expected require module.function: result == expression",
+                ))
+            }
         };
         if toks[4].tok != Tok::Sym(":")
             || toks[5].tok != Tok::Ident("result".into())
@@ -860,12 +875,7 @@ fn parse_requirements(dir: &Path, project: &mut Project) -> R<()> {
 // ---------- канонизация типов в объявлениях ----------
 
 fn canonicalize_decl_types(p: &mut Project) -> R<()> {
-    let keys: BTreeSet<String> = p
-        .structs
-        .keys()
-        .chain(p.variants.keys())
-        .cloned()
-        .collect();
+    let keys: BTreeSet<String> = p.structs.keys().chain(p.variants.keys()).cloned().collect();
     fn fix(t: &mut T, module: &str, keys: &BTreeSet<String>) -> R<()> {
         match t {
             T::Named(n) => {

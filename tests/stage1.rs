@@ -38,7 +38,9 @@ fn stderr(out: &Output) -> String {
 fn build_and_run(dir: &Path, expected_lines: &[&str]) {
     let out = run(dir, "build");
     assert!(out.status.success(), "build failed: {}", stderr(&out));
-    let exe = dir.join("build").join(if cfg!(windows) { "app.exe" } else { "app" });
+    let exe = dir
+        .join("build")
+        .join(if cfg!(windows) { "app.exe" } else { "app" });
     let run_out = Command::new(exe).output().expect("run built app");
     assert!(
         run_out.status.success(),
@@ -159,9 +161,7 @@ fn file_io_roundtrip() {
 
 #[test]
 fn byte_int_conversions() {
-    let dir = app(
-        "main:\n    byte b = byte(259)\n    print(b)\n    print(int(b))\n",
-    );
+    let dir = app("main:\n    byte b = byte(259)\n    print(b)\n    print(int(b))\n");
     build_and_run(&dir, &["3", "3"]);
 }
 
@@ -198,10 +198,14 @@ fn division_by_zero_traps_with_exit_3() {
     let dir = app("main:\n    print(1 / 0)\n");
     let out = run(&dir, "build");
     assert!(out.status.success(), "{}", stderr(&out));
-    let exe = dir.join("build").join(if cfg!(windows) { "app.exe" } else { "app" });
+    let exe = dir
+        .join("build")
+        .join(if cfg!(windows) { "app.exe" } else { "app" });
     let run_out = Command::new(exe).output().expect("run built app");
     assert_eq!(run_out.status.code(), Some(3));
-    assert!(String::from_utf8_lossy(&run_out.stderr).contains("AIPL_RUNTIME_ERROR: division by zero"));
+    assert!(
+        String::from_utf8_lossy(&run_out.stderr).contains("AIPL_RUNTIME_ERROR: division by zero")
+    );
 }
 
 #[test]
@@ -209,10 +213,13 @@ fn index_out_of_bounds_traps_with_exit_3() {
     let dir = app("main:\n    array<int> a = [1]\n    print(a[5])\n");
     let out = run(&dir, "build");
     assert!(out.status.success(), "{}", stderr(&out));
-    let exe = dir.join("build").join(if cfg!(windows) { "app.exe" } else { "app" });
+    let exe = dir
+        .join("build")
+        .join(if cfg!(windows) { "app.exe" } else { "app" });
     let run_out = Command::new(exe).output().expect("run built app");
     assert_eq!(run_out.status.code(), Some(3));
-    assert!(String::from_utf8_lossy(&run_out.stderr).contains("AIPL_RUNTIME_ERROR: index out of bounds"));
+    assert!(String::from_utf8_lossy(&run_out.stderr)
+        .contains("AIPL_RUNTIME_ERROR: index out of bounds"));
 }
 
 #[test]
@@ -220,7 +227,9 @@ fn string_index_out_of_bounds_traps() {
     let dir = app("main:\n    string s = \"ab\"\n    print(s[2])\n");
     let out = run(&dir, "build");
     assert!(out.status.success(), "{}", stderr(&out));
-    let exe = dir.join("build").join(if cfg!(windows) { "app.exe" } else { "app" });
+    let exe = dir
+        .join("build")
+        .join(if cfg!(windows) { "app.exe" } else { "app" });
     let run_out = Command::new(exe).output().expect("run built app");
     assert_eq!(run_out.status.code(), Some(3));
 }
@@ -249,7 +258,10 @@ fn wrong_type_if_condition() {
 fn wrong_argument_type() {
     let dir = project(&[
         ("calc.aipl", "function add(a, b):\n    return a + b\n"),
-        ("core.aipl", "use calc\nmain:\n    print(calc.add(1, \"x\"))\n"),
+        (
+            "core.aipl",
+            "use calc\nmain:\n    print(calc.add(1, \"x\"))\n",
+        ),
         ("dependencies.aipl", ""),
         ("requirements.aipl", ""),
     ]);
@@ -270,8 +282,14 @@ fn cannot_assign_to_parameter() {
 #[test]
 fn cannot_push_to_parameter() {
     let dir = project(&[
-        ("calc.aipl", "function f(a):\n    push(a, 1)\n    return 0\n"),
-        ("core.aipl", "use calc\nmain:\n    array<int> x = [1]\n    print(calc.f(x))\n"),
+        (
+            "calc.aipl",
+            "function f(a):\n    push(a, 1)\n    return 0\n",
+        ),
+        (
+            "core.aipl",
+            "use calc\nmain:\n    array<int> x = [1]\n    print(calc.f(x))\n",
+        ),
         ("dependencies.aipl", ""),
         ("requirements.aipl", ""),
     ]);
@@ -285,7 +303,10 @@ fn cannot_mutate_parameter_field() {
             "calc.aipl",
             "struct Point:\n    x: int\n\nfunction f(p):\n    p.x = 1\n    return 0\n",
         ),
-        ("core.aipl", "use calc\nmain:\n    calc.Point p = calc.Point { x: 1 }\n    print(calc.f(p))\n"),
+        (
+            "core.aipl",
+            "use calc\nmain:\n    calc.Point p = calc.Point { x: 1 }\n    print(calc.f(p))\n",
+        ),
         ("dependencies.aipl", ""),
         ("requirements.aipl", ""),
     ]);
@@ -331,7 +352,10 @@ fn match_on_inline_constructor_rejected() {
 #[test]
 fn recursive_type_without_array_rejected() {
     let dir = project(&[
-        ("calc.aipl", "variant E:\n    node(E)\n\nfunction f(x):\n    return 0\n"),
+        (
+            "calc.aipl",
+            "variant E:\n    node(E)\n\nfunction f(x):\n    return 0\n",
+        ),
         ("core.aipl", "main:\n    print(1)\n"),
         ("dependencies.aipl", ""),
         ("requirements.aipl", ""),
@@ -389,9 +413,7 @@ fn break_outside_loop_rejected() {
 
 #[test]
 fn empty_array_literal_with_type_works() {
-    let dir = app(
-        "main:\n    array<int> a = []\n    push(a, 7)\n    print(a[0])\n",
-    );
+    let dir = app("main:\n    array<int> a = []\n    push(a, 7)\n    print(a[0])\n");
     build_and_run(&dir, &["7"]);
 }
 

@@ -23,10 +23,41 @@ pub struct Line {
 }
 
 const KEYWORDS: &[&str] = &[
-    "function", "struct", "variant", "use", "main", "return", "print", "if", "else", "while",
-    "for", "in", "match", "break", "continue", "push", "true", "false", "and", "or", "not",
-    "some", "none", "ok", "error", "int", "bool", "string", "byte", "array", "option", "result",
-    "dependency", "require", "math",
+    "function",
+    "struct",
+    "variant",
+    "use",
+    "main",
+    "return",
+    "print",
+    "if",
+    "else",
+    "while",
+    "for",
+    "in",
+    "match",
+    "break",
+    "continue",
+    "push",
+    "true",
+    "false",
+    "and",
+    "or",
+    "not",
+    "some",
+    "none",
+    "ok",
+    "error",
+    "int",
+    "bool",
+    "string",
+    "byte",
+    "array",
+    "option",
+    "result",
+    "dependency",
+    "require",
+    "math",
 ];
 
 pub fn is_keyword(s: &str) -> bool {
@@ -150,12 +181,15 @@ pub fn lex_lines(src: &str) -> R<Vec<Line>> {
             indent += 1;
         }
         if matches!(cur.peek(), Some('\t')) {
-            return Err(format!("{}:{}: tab indentation is not allowed", cur.line, cur.col));
+            return Err(format!(
+                "{}:{}: tab indentation is not allowed",
+                cur.line, cur.col
+            ));
         }
         if matches!(cur.peek(), Some('\n') | None) {
             continue;
         }
-        if indent % 4 != 0 {
+        if !indent.is_multiple_of(4) {
             return Err(format!(
                 "{num}:1: indentation must be a multiple of 4 spaces"
             ));

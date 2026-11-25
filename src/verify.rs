@@ -1,4 +1,4 @@
-use crate::ast::{BinOp, E, F, Project, R, S, UnOp};
+use crate::ast::{BinOp, Project, UnOp, E, F, R, S};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,7 +17,11 @@ fn subst(e: &E, vars: &BTreeMap<String, E>) -> Result<E, &'static str> {
             if !matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
                 return Err("operator outside the proof fragment");
             }
-            Ok(E::Bin(*op, Box::new(subst(a, vars)?), Box::new(subst(b, vars)?)))
+            Ok(E::Bin(
+                *op,
+                Box::new(subst(a, vars)?),
+                Box::new(subst(b, vars)?),
+            ))
         }
         _ => Err("construct outside the proof fragment"),
     }
@@ -26,10 +30,7 @@ fn subst(e: &E, vars: &BTreeMap<String, E>) -> Result<E, &'static str> {
 fn eval(e: &E, vars: &BTreeMap<String, i64>) -> R<i64> {
     match e {
         E::Num(n) => Ok(*n),
-        E::Var(n) => vars
-            .get(n)
-            .copied()
-            .ok_or(format!("unknown variable {n}")),
+        E::Var(n) => vars.get(n).copied().ok_or(format!("unknown variable {n}")),
         E::Un(UnOp::Neg, x) => Ok(eval(x, vars)?.wrapping_neg()),
         E::Bin(op, a, b) => {
             let (x, y) = (eval(a, vars)?, eval(b, vars)?);
