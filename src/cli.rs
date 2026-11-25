@@ -1,5 +1,5 @@
 use crate::ast::R;
-use crate::{codegen, ir, irvalidate, lower, parser, semantic, verify};
+use crate::{codegen_ir, ir, irvalidate, lower, parser, semantic, verify};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
@@ -23,12 +23,18 @@ pub fn run(args: Vec<String>) -> R<()> {
                 return Err("not all contracts are PROVEN".into());
             }
         }
-        "emit" => print!("{}", codegen::generate(&project, &sigs)?),
+        "emit" => {
+            let ir = lower::lower_project(&project, &sigs)?;
+            irvalidate::validate(&project, &ir)?;
+            print!("{}", codegen_ir::generate_ir(&project, &ir));
+        }
         "build" => {
             if !verify::verify(&project)? {
                 return Err("not all contracts are PROVEN".into());
             }
-            let code = codegen::generate(&project, &sigs)?;
+            let ir = lower::lower_project(&project, &sigs)?;
+            irvalidate::validate(&project, &ir)?;
+            let code = codegen_ir::generate_ir(&project, &ir);
             let target = dir.join("build");
             fs::create_dir_all(&target).map_err(|e| e.to_string())?;
             let src = target.join("generated.rs");

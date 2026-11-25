@@ -403,6 +403,10 @@ impl<'a> Lowerer<'a> {
 
     fn bin(&mut self, op: BinOp, a: &E, b: &E, module: &str) -> R<ValueId> {
         let av = self.expr(a, module)?;
+        // ленивость and/or: правая часть вычисляется только в своей ветке
+        if matches!(op, BinOp::And | BinOp::Or) {
+            return self.lazy(op, av, b, module);
+        }
         let bv = self.expr(b, module)?;
         if matches!(op, BinOp::Div | BinOp::Mod) {
             let zero = self.emit_dst(
@@ -436,10 +440,6 @@ impl<'a> Lowerer<'a> {
                 "remainder by zero".into()
             }));
             self.cur = Some(ok_b);
-        }
-        // ленивость and/or обеспечивается lowering в ветвления
-        if matches!(op, BinOp::And | BinOp::Or) {
-            return self.lazy(op, av, b, module);
         }
         let ty = match op {
             BinOp::Add => {

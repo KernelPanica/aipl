@@ -1,0 +1,486 @@
+use crate::ast::{BinOp, Project, UnOp};
+use crate::ir::*;
+use crate::types::Ty;
+
+const PRELUDE: &str = r#"#![forbid(unsafe_code)]
+#![allow(unused_mut, dead_code, unused_variables, unused_parens, non_camel_case_types)]
+fn aipl_trap(msg: &str) -> ! {
+    eprintln!("AIPL_RUNTIME_ERROR: {msg}");
+    std::process::exit(3);
+}
+fn aipl_read<T>(v: &Option<T>) -> &T {
+    match v {
+        Some(x) => x,
+        None => aipl_trap("ir value unset"),
+    }
+}
+fn aipl_read_file(path: &str) -> Result<String, String> {
+    std::fs::read_to_string(path).map_err(|e| e.to_string())
+}
+fn aipl_write_file(path: &str, content: &str) -> Result<i64, String> {
+    std::fs::write(path, content).map(|_| 0).map_err(|e| e.to_string())
+}
+"#;
+
+fn fn_name(key: &str) -> String {
+    let (module, f) = key.split_once('.').expect("function key has module");
+    format!("f_{}_{}_{}", module.len(), module, f)
+}
+
+fn ty_name(canonical: &str) -> String {
+    let (module, n) = canonical.split_once('.').expect("canonical type");
+    format!("T_{}_{}_{}", module.len(), module, n)
+}
+
+fn rust_ty(t: &Ty) -> String {
+    match t {
+        Ty::Int => "i64".into(),
+        Ty::Bool => "bool".into(),
+        Ty::Str => "String".into(),
+        Ty::Byte => "u8".into(),
+        Ty::Array(x) => format!("Vec<{}>", rust_ty(x)),
+        Ty::Named(n) => ty_name(n),
+        Ty::Option_(x) => format!("Option<{}>", rust_ty(x)),
+        Ty::Result_(a, e) => format!("Result<{}, {}>", rust_ty(a), rust_ty(e)),
+        Ty::Var(_) => unreachable!("concrete types after inference"),
+    }
+}
+
+fn var(v: ValueId) -> String {
+    format!("v{v}")
+}
+
+fn read(v: ValueId) -> String {
+    format!("(*aipl_read(&{})).clone()", var(v))
+}
+
+fn binop(op: BinOp, a: ValueId, b: ValueId, str_add: bool) -> String {
+    let (x, y) = (read(a), read(b));
+    match op {
+        BinOp::Add => {
+            if str_add {
+                format!("format!(\"{{}}{{}}\", {x}, {y})")
+            } else {
+                format!("({x}).wrapping_add({y})")
+            }
+        }
+        BinOp::Sub => format!("({x}).wrapping_sub({y})"),
+        BinOp::Mul => format!("({x}).wrapping_mul({y})"),
+        BinOp::Div => format!("({x}).wrapping_div({y})"),
+        BinOp::Mod => format!("({x}).wrapping_rem({y})"),
+        BinOp::Eq => format!("({x}) == ({y})"),
+        BinOp::Ne => format!("({x}) != ({y})"),
+        BinOp::Lt => format!("({x}) < ({y})"),
+        BinOp::Le => format!("({x}) <= ({y})"),
+        BinOp::Gt => format!("({x}) > ({y})"),
+        BinOp::Ge => format!("({x}) >= ({y})"),
+        BinOp::And => format!("({x}) && ({y})"),
+        BinOp::Or => format!("({x}) || ({y})"),
+    }
+}
+
+struct FnGen<'a> {
+    f: &'a IrFunc,
+    ir: &'a IrProject,
+    p: &'a Project,
+}
+
+impl<'a> FnGen<'a> {
+    fn instr(&self, i: &IrInstr) -> String {
+        match i {
+            IrInstr::Const { dst, val, .. } => {
+                let v = match val {
+                    IrConst::Int(n) => format!("{n}i64"),
+                    IrConst::Bool(b) => format!("{b}"),
+                    IrConst::Str(s) => format!("String::from({s:?})"),
+                    IrConst::Byte(b) => format!("{b}u8"),
+                };
+                format!("{} = Some({v});", var(*dst))
+            }
+            IrInstr::Bin { dst, op, a, b } => {
+                let str_add = *op == BinOp::Add && self.f.value_types[a] == Ty::Str;
+                format!("{} = Some({});", var(*dst), binop(*op, *a, *b, str_add))
+            }
+            IrInstr::Un { dst, op, a } => {
+                let code = match op {
+                    UnOp::Neg => format!("({}).wrapping_neg()", read(*a)),
+                    UnOp::Not => format!("!({})", read(*a)),
+                };
+                format!("{} = Some({code});", var(*dst))
+            }
+            IrInstr::Call {
+                dst, func, args, ..
+            } => {
+                let rendered: Vec<String> = match func.as_str() {
+                    "char" | "to_string" | "int" | "byte" | "math.abs" | "read_file"
+                    | "write_file" | "range" => args.iter().map(|a| read(*a)).collect(),
+                    _ => {
+                        let target = self.ir.funcs.get(func).expect("validated call");
+                        args.iter()
+                            .enumerate()
+                            .map(|(i, a)| {
+                                if !target.params[i].1.is_scalar() {
+                                    format!("aipl_read(&{})", var(*a))
+                                } else {
+                                    read(*a)
+                                }
+                            })
+                            .collect()
+                    }
+                };
+                let code = match func.as_str() {
+                    "char" => format!("String::from(({} as u8) as char)", rendered[0]),
+                    "to_string" => format!("format!(\"{{}}\", {})", rendered[0]),
+                    "int" => format!("({}) as i64", rendered[0]),
+                    "byte" => format!("({}) as u8", rendered[0]),
+                    "range" => format!(
+                        "{{ let mut v: Vec<i64> = Vec::new(); let mut i: i64 = {}; while i < {} {{ v.push(i); i = i.wrapping_add(1); }} v }}",
+                        rendered[0], rendered[1]
+                    ),
+                    "read_file" => format!("aipl_read_file(&{})", rendered[0]),
+                    "write_file" => format!("aipl_write_file(&{}, &{})", rendered[0], rendered[1]),
+                    "math.abs" => format!("({}).wrapping_abs()", rendered[0]),
+                    _ => format!("{}({})", fn_name(func), rendered.join(", ")),
+                };
+                format!("{} = Some({code});", var(*dst))
+            }
+            IrInstr::Len { dst, arg } => {
+                format!("{} = Some(({}).len() as i64);", var(*dst), read(*arg))
+            }
+            IrInstr::ArrayLit { dst, items, .. } => {
+                let inner = items
+                    .iter()
+                    .map(|i| read(*i))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{} = Some(vec![{inner}]);", var(*dst))
+            }
+            IrInstr::StructLit { dst, ty, fields } => {
+                let inner = fields
+                    .iter()
+                    .map(|(n, v)| format!("{n}: {}", read(*v)))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                format!("{} = Some({} {{ {inner} }});", var(*dst), ty_name(ty))
+            }
+            IrInstr::VariantLit {
+                dst,
+                ty,
+                ctor,
+                args,
+            } => {
+                let inner = args.iter().map(|a| read(*a)).collect::<Vec<_>>().join(", ");
+                let code = match ty.as_str() {
+                    "option" => {
+                        if ctor == "some" {
+                            format!("Some({inner})")
+                        } else {
+                            "None".into()
+                        }
+                    }
+                    "result" => {
+                        if ctor == "ok" {
+                            format!("Ok({inner})")
+                        } else {
+                            format!("Err({inner})")
+                        }
+                    }
+                    _ => {
+                        if args.is_empty() {
+                            format!("{}::{ctor}", ty_name(ty))
+                        } else {
+                            format!("{}::{ctor}({inner})", ty_name(ty))
+                        }
+                    }
+                };
+                format!("{} = Some({code});", var(*dst))
+            }
+            IrInstr::Index { dst, base, idx } => {
+                let code = match &self.f.value_types[base] {
+                    Ty::Str => format!("({}).as_bytes()[({}) as usize]", read(*base), read(*idx)),
+                    Ty::Array(_) => format!("({})[({}) as usize].clone()", read(*base), read(*idx)),
+                    _ => unreachable!("validated index"),
+                };
+                format!("{} = Some({code});", var(*dst))
+            }
+            IrInstr::Field { dst, base, name } => {
+                let ty = &self.f.value_types[dst];
+                let code = if ty.is_scalar() {
+                    format!("({}).{name}", read(*base))
+                } else {
+                    format!("({}).{name}.clone()", read(*base))
+                };
+                format!("{} = Some({code});", var(*dst))
+            }
+            IrInstr::IndexSet {
+                dst,
+                base,
+                idx,
+                val,
+            } => {
+                format!(
+                    "{} = Some({{ let mut tmp = {}; tmp[({}) as usize] = {}; tmp }});",
+                    var(*dst),
+                    read(*base),
+                    read(*idx),
+                    read(*val)
+                )
+            }
+            IrInstr::FieldSet {
+                dst,
+                base,
+                name,
+                val,
+            } => {
+                format!(
+                    "{} = Some({{ let mut tmp = {}; tmp.{name} = {}; tmp }});",
+                    var(*dst),
+                    read(*base),
+                    read(*val)
+                )
+            }
+            IrInstr::PushVal { dst, base, val } => {
+                format!(
+                    "{} = Some({{ let mut tmp = {}; tmp.push({}); tmp }});",
+                    var(*dst),
+                    read(*base),
+                    read(*val)
+                )
+            }
+            IrInstr::Extract {
+                dst,
+                scrut,
+                ctor,
+                idx,
+            } => {
+                let st = &self.f.value_types[scrut];
+                let pattern = |binds: &str| match st {
+                    Ty::Named(c) => format!("{}::{ctor}({binds})", ty_name(c)),
+                    Ty::Option_(_) => {
+                        if ctor == "some" {
+                            format!("Some({binds})")
+                        } else {
+                            "None".into()
+                        }
+                    }
+                    Ty::Result_(_, _) => {
+                        if ctor == "ok" {
+                            format!("Ok({binds})")
+                        } else {
+                            format!("Err({binds})")
+                        }
+                    }
+                    _ => unreachable!("validated extract"),
+                };
+                let arity = match st {
+                    Ty::Named(c) => self.p.variants[c]
+                        .ctors
+                        .iter()
+                        .find(|(n, _)| n == ctor)
+                        .expect("validated ctor")
+                        .1
+                        .len(),
+                    _ => 1,
+                };
+                let binds: Vec<String> = (0..arity).map(|i| format!("__e{i}")).collect();
+                let binds_s = binds.join(", ");
+                let sel = format!("__e{idx}");
+                format!(
+                    "{} = Some(match aipl_read(&{}) {{ {} => (*{sel}).clone(), _ => aipl_trap(\"ir extract mismatch\") }});",
+                    var(*dst),
+                    var(*scrut),
+                    pattern(&binds_s)
+                )
+            }
+            IrInstr::Print { arg } => format!("println!(\"{{}}\", {});", read(*arg)),
+        }
+    }
+
+    fn phi_moves(&self, from: BlockId, to: BlockId) -> String {
+        let mut out = String::new();
+        let block = &self.f.blocks[to as usize];
+        if block.phis.is_empty() {
+            return out;
+        }
+        let mut temps = Vec::new();
+        for (i, phi) in block.phis.iter().enumerate() {
+            let (_, v) = phi
+                .incoming
+                .iter()
+                .find(|(b, _)| *b == from)
+                .expect("validated phi incoming");
+            temps.push(format!("let __pm{i} = {};", read(*v)));
+        }
+        for (i, phi) in block.phis.iter().enumerate() {
+            temps.push(format!("{} = Some(__pm{i});", var(phi.dst)));
+        }
+        out += &temps.join(" ");
+        out
+    }
+
+    fn term(&self, bid: BlockId, t: &IrTerm) -> String {
+        match t {
+            IrTerm::Jump(to) => {
+                let moves = self.phi_moves(bid, *to);
+                format!("{moves} pc = {to};")
+            }
+            IrTerm::Branch {
+                cond,
+                then_b,
+                else_b,
+            } => {
+                let tm = self.phi_moves(bid, *then_b);
+                let em = self.phi_moves(bid, *else_b);
+                format!(
+                    "if {} {{ {tm} pc = {then_b}; }} else {{ {em} pc = {else_b}; }}",
+                    read(*cond)
+                )
+            }
+            IrTerm::Match {
+                scrut,
+                arms,
+                default,
+            } => {
+                let st = &self.f.value_types[scrut];
+                let mut out = format!("match {} {{", read(*scrut));
+                for (ctor, to) in arms {
+                    let binds = self.ctor_binds(st, ctor);
+                    let moves = self.phi_moves(bid, *to);
+                    out += &format!("{binds} => {{ {moves} pc = {to}; }} ");
+                }
+                if let Some(d) = default {
+                    let moves = self.phi_moves(bid, *d);
+                    out += &format!("_ => {{ {moves} pc = {d}; }} ");
+                }
+                out += "}";
+                out
+            }
+            IrTerm::Return(v) => format!("return {};", read(*v)),
+            IrTerm::Trap(msg) => format!("aipl_trap({msg:?});"),
+        }
+    }
+
+    fn ctor_binds(&self, st: &Ty, ctor: &str) -> String {
+        match st {
+            Ty::Named(c) => {
+                let arity = self.p.variants[c]
+                    .ctors
+                    .iter()
+                    .find(|(n, _)| n == ctor)
+                    .expect("validated ctor")
+                    .1
+                    .len();
+                if arity == 0 {
+                    format!("{}::{ctor}", ty_name(c))
+                } else {
+                    format!("{}::{ctor}(..)", ty_name(c))
+                }
+            }
+            Ty::Option_(_) => {
+                if ctor == "some" {
+                    "Some(_)".into()
+                } else {
+                    "None".into()
+                }
+            }
+            Ty::Result_(_, _) => {
+                if ctor == "ok" {
+                    "Ok(_)".into()
+                } else {
+                    "Err(_)".into()
+                }
+            }
+            _ => unreachable!("validated match"),
+        }
+    }
+}
+
+pub fn generate_ir(p: &Project, ir: &IrProject) -> String {
+    let mut out = String::from(PRELUDE);
+    for (key, d) in &p.structs {
+        let fields = d
+            .fields
+            .iter()
+            .map(|(n, t)| format!("pub {n}: {}", rust_ty(&Ty::from_ast(t))))
+            .collect::<Vec<_>>()
+            .join(", ");
+        out += &format!(
+            "#[derive(Clone, Debug, PartialEq)]\npub struct {} {{ {fields} }}\n",
+            ty_name(key)
+        );
+    }
+    for (key, d) in &p.variants {
+        let ctors = d
+            .ctors
+            .iter()
+            .map(|(n, payloads)| {
+                if payloads.is_empty() {
+                    n.clone()
+                } else {
+                    let ps = payloads
+                        .iter()
+                        .map(|t| rust_ty(&Ty::from_ast(t)))
+                        .collect::<Vec<_>>()
+                        .join(", ");
+                    format!("{n}({ps})")
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        out += &format!(
+            "#[derive(Clone, Debug, PartialEq)]\npub enum {} {{ {ctors} }}\n",
+            ty_name(key)
+        );
+    }
+    for (key, f) in &ir.funcs {
+        out += &gen_fn(key, f, ir, p);
+    }
+    out += "fn main() {\n";
+    out += &format!(
+        "    let __r = {}();\n    if __r != 0 {{ std::process::exit(__r as i32); }}\n",
+        fn_name("core.main")
+    );
+    out += "}\n";
+    out
+}
+
+fn gen_fn(key: &str, f: &IrFunc, ir: &IrProject, p: &Project) -> String {
+    let g = FnGen { f, ir, p };
+    let args = f
+        .params
+        .iter()
+        .map(|(n, t)| {
+            if t.is_scalar() {
+                format!("a_{n}: {}", rust_ty(t))
+            } else {
+                format!("a_{n}: &{}", rust_ty(t))
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut out = format!("fn {}({args}) -> {} {{\n", fn_name(key), rust_ty(&f.ret));
+    // объявления SSA-значений
+    for (v, t) in &f.value_types {
+        out += &format!("let mut {}: Option<{}> = None;\n", var(*v), rust_ty(t));
+    }
+    for (i, pv) in f.param_values.iter().enumerate() {
+        let (_, t) = &f.params[i];
+        let init = if t.is_scalar() {
+            format!("a_{}", f.params[i].0)
+        } else {
+            format!("(*a_{}).clone()", f.params[i].0)
+        };
+        out += &format!("{} = Some({init});\n", var(*pv));
+    }
+    out += "let mut pc: usize = 0;\nloop {\n    match pc {\n";
+    for (bid, block) in f.blocks.iter().enumerate() {
+        out += &format!("        {bid} => {{\n");
+        for instr in &block.instrs {
+            out += &format!("            {}\n", g.instr(instr));
+        }
+        out += &format!("            {}\n", g.term(bid as BlockId, &block.term));
+        out += "        }\n";
+    }
+    out += "        _ => aipl_trap(\"invalid pc\"),\n    }\n}\n}\n";
+    out
+}

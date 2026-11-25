@@ -2,7 +2,7 @@
 
 pub mod ast;
 pub mod cli;
-pub mod codegen;
+pub mod codegen_ir;
 pub mod ir;
 pub mod irvalidate;
 pub mod lexer;
