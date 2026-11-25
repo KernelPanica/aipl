@@ -175,7 +175,7 @@ fn rejects_short_assignment() {
         "calc.aipl",
         "function add(a, b):\n    int value = a\n    value += b\n    return value\n",
     )]);
-    assert_rejected(&dir, "check", "invalid identifier");
+    assert_rejected(&dir, "check", "expected statement");
 }
 
 #[test]
@@ -346,7 +346,7 @@ fn rejects_calls_in_contracts() {
         "requirements.aipl",
         "require calc.add: result == calc.add(a, b)\n",
     )]);
-    assert_rejected(&dir, "check", "calls are not allowed in contracts");
+    assert_rejected(&dir, "check", "contract outside proof fragment");
 }
 
 #[test]
@@ -355,7 +355,7 @@ fn rejects_unclosed_indent_nesting() {
         "calc.aipl",
         "function add(a, b):\n        int value = a\n    return value\n",
     )]);
-    assert_rejected(&dir, "check", "unexpected indentation");
+    assert_rejected(&dir, "check", "expected indented block");
 }
 
 #[test]
@@ -364,5 +364,5 @@ fn rejects_invalid_identifier_characters() {
         "calc.aipl",
         "function add(a, b):\n    int значение = a\n    return значение\n",
     )]);
-    assert_rejected(&dir, "check", "invalid identifier");
+    assert_rejected(&dir, "check", "invalid character");
 }

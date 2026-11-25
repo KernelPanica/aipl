@@ -1,0 +1,14 @@
+use lexer
+main:
+    result<string, string> r = read_file("source.aipl")
+    match r:
+        error(msg):
+            print("io: " + msg)
+        ok(src):
+            result<array<lexer.Token>, string> res = lexer.tokenize(src)
+            match res:
+                error(msg):
+                    print("error: " + msg)
+                ok(list):
+                    for t in list:
+                        print(to_string(t.kind) + ":" + t.text)

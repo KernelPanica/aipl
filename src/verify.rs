@@ -1,4 +1,4 @@
-use crate::ast::{Project, E, F, R, S};
+use crate::ast::{BinOp, E, F, Project, R, S, UnOp};
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -10,31 +10,37 @@ pub enum Verdict {
 
 fn subst(e: &E, vars: &BTreeMap<String, E>) -> Result<E, &'static str> {
     match e {
-        E::Num(_) => Ok(e.clone()),
+        E::Num(_) | E::Bool(_) | E::Str(_) => Ok(e.clone()),
         E::Var(n) => vars.get(n).cloned().ok_or("unknown symbolic variable"),
-        E::Bin(op, a, b) => Ok(E::Bin(
-            *op,
-            Box::new(subst(a, vars)?),
-            Box::new(subst(b, vars)?),
-        )),
-        E::Call(_, _) => Err("calls are outside the proof fragment"),
+        E::Un(UnOp::Neg, x) => Ok(E::Un(UnOp::Neg, Box::new(subst(x, vars)?))),
+        E::Bin(op, a, b) => {
+            if !matches!(op, BinOp::Add | BinOp::Sub | BinOp::Mul) {
+                return Err("operator outside the proof fragment");
+            }
+            Ok(E::Bin(*op, Box::new(subst(a, vars)?), Box::new(subst(b, vars)?)))
+        }
+        _ => Err("construct outside the proof fragment"),
     }
 }
 
 fn eval(e: &E, vars: &BTreeMap<String, i64>) -> R<i64> {
     match e {
         E::Num(n) => Ok(*n),
-        E::Var(n) => vars.get(n).copied().ok_or(format!("unknown variable {n}")),
+        E::Var(n) => vars
+            .get(n)
+            .copied()
+            .ok_or(format!("unknown variable {n}")),
+        E::Un(UnOp::Neg, x) => Ok(eval(x, vars)?.wrapping_neg()),
         E::Bin(op, a, b) => {
             let (x, y) = (eval(a, vars)?, eval(b, vars)?);
             match op {
-                '+' => Ok(x.wrapping_add(y)),
-                '-' => Ok(x.wrapping_sub(y)),
-                '*' => Ok(x.wrapping_mul(y)),
-                _ => Err("unsupported operator".into()),
+                BinOp::Add => Ok(x.wrapping_add(y)),
+                BinOp::Sub => Ok(x.wrapping_sub(y)),
+                BinOp::Mul => Ok(x.wrapping_mul(y)),
+                _ => Err("operator outside evaluation".into()),
             }
         }
-        E::Call(_, _) => Err("calls are outside evaluation".into()),
+        _ => Err("construct outside evaluation".into()),
     }
 }
 
@@ -46,12 +52,13 @@ fn symbolic_return(f: &F) -> Result<E, &'static str> {
         .collect();
     for s in &f.body {
         match s {
-            S::Let(n, e) | S::Set(n, e) => {
+            S::Let(n, _, e) | S::Set(crate::ast::Target::Var(n), e) => {
                 let v = subst(e, &vars)?;
                 vars.insert(n.clone(), v);
             }
             S::Ret(e) => return subst(e, &vars),
             S::Print(_) => return Err("effect in proof"),
+            _ => return Err("control flow outside the proof fragment"),
         }
     }
     Err("missing return")
@@ -163,34 +170,54 @@ pub fn verify(p: &Project) -> R<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parser::{expr, stmt};
+    use crate::ast::T;
 
-    fn func(args: &[&str], body: &[&str]) -> F {
+    fn func(args: &[&str], body: Vec<S>) -> F {
         F {
             args: args.iter().map(|s| s.to_string()).collect(),
-            body: body
-                .iter()
-                .map(|s| stmt(s).expect("statement parses"))
-                .collect(),
+            body,
         }
+    }
+
+    fn add_fn() -> F {
+        func(
+            &["a", "b"],
+            vec![
+                S::Let("value".into(), T::Int, E::Var("a".into())),
+                S::Set(
+                    crate::ast::Target::Var("value".into()),
+                    E::Bin(
+                        BinOp::Add,
+                        Box::new(E::Var("value".into())),
+                        Box::new(E::Var("b".into())),
+                    ),
+                ),
+                S::Ret(E::Var("value".into())),
+            ],
+        )
+    }
+
+    fn add_expr() -> E {
+        E::Bin(
+            BinOp::Add,
+            Box::new(E::Var("a".into())),
+            Box::new(E::Var("b".into())),
+        )
     }
 
     #[test]
     fn proven_structural_equality() {
-        let f = func(
-            &["a", "b"],
-            &["int value = a", "value = value + b", "return value"],
-        );
-        assert_eq!(verdict(&f, &expr("a + b").unwrap()), Verdict::Proven);
+        assert_eq!(verdict(&add_fn(), &add_expr()), Verdict::Proven);
     }
 
     #[test]
     fn violated_with_counterexample() {
-        let f = func(
-            &["a", "b"],
-            &["int value = a", "value = value + b", "return value"],
+        let expected = E::Bin(
+            BinOp::Sub,
+            Box::new(E::Var("a".into())),
+            Box::new(E::Var("b".into())),
         );
-        match verdict(&f, &expr("a - b").unwrap()) {
+        match verdict(&add_fn(), &expected) {
             Verdict::Violated(w) => assert!(w.contains("!="), "witness: {w}"),
             other => panic!("expected Violated, got {other:?}"),
         }
@@ -198,22 +225,42 @@ mod tests {
 
     #[test]
     fn unknown_commuted_contract_is_not_violated() {
-        let f = func(
-            &["a", "b"],
-            &["int value = a", "value = value + b", "return value"],
+        let expected = E::Bin(
+            BinOp::Add,
+            Box::new(E::Var("b".into())),
+            Box::new(E::Var("a".into())),
         );
         assert_eq!(
-            verdict(&f, &expr("b + a").unwrap()),
+            verdict(&add_fn(), &expected),
             Verdict::Unknown("structurally different, no counterexample")
         );
     }
 
     #[test]
     fn unknown_calls_outside_fragment() {
-        let f = func(&["a"], &["return math.abs(a)"]);
+        let f = func(
+            &["a"],
+            vec![S::Ret(E::Call("math.abs".into(), vec![E::Var("a".into())]))],
+        );
         assert_eq!(
-            verdict(&f, &expr("a").unwrap()),
-            Verdict::Unknown("calls are outside the proof fragment")
+            verdict(&f, &E::Var("a".into())),
+            Verdict::Unknown("construct outside the proof fragment")
+        );
+    }
+
+    #[test]
+    fn unknown_control_flow() {
+        let f = func(
+            &["a"],
+            vec![S::If(
+                E::Bool(true),
+                vec![S::Ret(E::Var("a".into()))],
+                vec![S::Ret(E::Num(0))],
+            )],
+        );
+        assert_eq!(
+            verdict(&f, &E::Var("a".into())),
+            Verdict::Unknown("control flow outside the proof fragment")
         );
     }
 }

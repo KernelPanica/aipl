@@ -5,6 +5,7 @@ mod codegen;
 mod lexer;
 mod parser;
 mod semantic;
+mod types;
 mod verify;
 
 use crate::ast::R;
@@ -20,7 +21,7 @@ fn run() -> R<()> {
     }
     let dir = Path::new(&args[2]);
     let project = parser::load(dir)?;
-    semantic::check(&project)?;
+    let sigs = semantic::check(&project)?;
     match args[1].as_str() {
         "check" => println!("OK: syntax and semantic checks"),
         "verify" => {
@@ -28,12 +29,12 @@ fn run() -> R<()> {
                 return Err("not all contracts are PROVEN".into());
             }
         }
-        "emit" => print!("{}", codegen::generate(&project)?),
+        "emit" => print!("{}", codegen::generate(&project, &sigs)?),
         "build" => {
             if !verify::verify(&project)? {
                 return Err("not all contracts are PROVEN".into());
             }
-            let code = codegen::generate(&project)?;
+            let code = codegen::generate(&project, &sigs)?;
             let target = dir.join("build");
             fs::create_dir_all(&target).map_err(|e| e.to_string())?;
             let src = target.join("generated.rs");
