@@ -1,0 +1,335 @@
+struct Token:
+    kind: int
+    text: string
+
+function is_alpha(c):
+    return (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 95
+
+function is_digit(c):
+    return c >= 48 and c <= 57
+
+function is_alnum(c):
+    return is_alpha(c) or is_digit(c)
+
+function is_symbol(c):
+    return c == 43 or c == 45 or c == 42 or c == 47 or c == 37 or c == 40 or c == 41 or c == 44 or c == 58 or c == 46 or c == 61 or c == 60 or c == 62 or c == 33
+
+function second_symbol(a, b):
+    return (a == 61 and b == 61) or (a == 33 and b == 61) or (a == 60 and b == 61) or (a == 62 and b == 61)
+
+function tokenize(src):
+    string input = src
+    array<Token> out = []
+    int i = 0
+    int n = len(input)
+    bool failed = false
+    string err = ""
+    while i < n and not failed:
+        int c = int(input[i])
+        if c == 32 or c == 9:
+            i = i + 1
+            continue
+        if c == 10:
+            push(out, Token { kind: 5, text: "" })
+            i = i + 1
+            continue
+        if is_alpha(c):
+            string w = char(c)
+            i = i + 1
+            while i < n and is_alnum(int(input[i])):
+                w = w + char(int(input[i]))
+                i = i + 1
+            push(out, Token { kind: 1, text: w })
+            continue
+        if is_digit(c):
+            string w = char(c)
+            i = i + 1
+            while i < n and is_digit(int(input[i])):
+                w = w + char(int(input[i]))
+                i = i + 1
+            push(out, Token { kind: 2, text: w })
+            continue
+        if c == 34:
+            string w = ""
+            i = i + 1
+            bool closed = false
+            while i < n and not closed:
+                int q = int(input[i])
+                if q == 34:
+                    closed = true
+                else:
+                    if q == 10:
+                        err = "unterminated string"
+                        failed = true
+                        break
+                    w = w + char(q)
+                i = i + 1
+            if failed:
+                break
+            if not closed:
+                err = "unterminated string"
+                failed = true
+                break
+            push(out, Token { kind: 3, text: w })
+            continue
+        if c == 35:
+            while i < n and int(input[i]) != 10:
+                i = i + 1
+            continue
+        if is_symbol(c):
+            if i + 1 < n and second_symbol(c, int(input[i + 1])):
+                push(out, Token { kind: 4, text: char(c) + char(int(input[i + 1])) })
+                i = i + 2
+            else:
+                push(out, Token { kind: 4, text: char(c) })
+                i = i + 1
+            continue
+        err = "invalid character at " + to_string(i)
+        failed = true
+    if failed:
+        return error(err)
+    else:
+        return ok(out)
+
+function digits_to_int(text):
+    string w = text
+    int acc = 0
+    int j = 0
+    int n = len(w)
+    while j < n:
+        acc = acc * 10 + (int(w[j]) - 48)
+        j = j + 1
+    return acc
+
+variant Expr:
+    num(int)
+    var(string)
+    bin(string, array<Expr>)
+    call(string, array<Expr>)
+
+variant Stmt:
+    slet(string, string, array<Expr>)
+    sset(string, array<Expr>)
+    sprint(array<Expr>)
+    sreturn(array<Expr>)
+
+struct P:
+    value: Expr
+    next: int
+
+struct Args:
+    items: array<Expr>
+    next: int
+
+struct S:
+    value: Stmt
+    next: int
+
+function prec_of(t):
+    Token tok = t
+    if tok.kind == 1:
+        if tok.text == "or":
+            return 1
+        if tok.text == "and":
+            return 2
+        return 0
+    if tok.kind != 4:
+        return 0
+    if tok.text == "==" or tok.text == "!=":
+        return 3
+    if tok.text == "<" or tok.text == "<=" or tok.text == ">" or tok.text == ">=":
+        return 4
+    if tok.text == "+" or tok.text == "-":
+        return 5
+    if tok.text == "*" or tok.text == "/" or tok.text == "%":
+        return 6
+    return 0
+
+function parse_primary(ts, i):
+    array<Token> tok = ts
+    if i >= len(tok):
+        return error("unexpected end")
+    Token t = tok[i]
+    if t.kind == 2:
+        return ok(P { value: Expr.num(digits_to_int(t.text)), next: i + 1 })
+    if t.kind == 1:
+        if i + 1 < len(tok) and tok[i + 1].text == "(":
+            result<Args, string> a = parse_args(tok, i + 1)
+            match a:
+                error(msg):
+                    return error(msg)
+                ok(v):
+                    return ok(P { value: Expr.call(t.text, v.items), next: v.next })
+        return ok(P { value: Expr.var(t.text), next: i + 1 })
+    if t.text == "(":
+        result<P, string> e = parse_expr(tok, i + 1, 0)
+        match e:
+            error(msg):
+                return error(msg)
+            ok(v):
+                if v.next < len(tok) and tok[v.next].text == ")":
+                    return ok(P { value: v.value, next: v.next + 1 })
+                return error("expected )")
+    return error("expected expression")
+
+function parse_unary(ts, i):
+    array<Token> tok = ts
+    if i >= len(tok):
+        return error("unexpected end")
+    Token t = tok[i]
+    if t.text == "-":
+        result<P, string> e = parse_unary(tok, i + 1)
+        match e:
+            error(msg):
+                return error(msg)
+            ok(v):
+                array<Expr> children = []
+                push(children, Expr.num(0))
+                push(children, v.value)
+                return ok(P { value: Expr.bin("-", children), next: v.next })
+    return parse_primary(tok, i)
+
+function parse_expr(ts, i, prec):
+    array<Token> tok = ts
+    result<P, string> lhs = parse_unary(tok, i)
+    match lhs:
+        error(msg):
+            return error(msg)
+        ok(l):
+            int pos = l.next
+            Expr node = l.value
+            bool done = false
+            while not done:
+                if pos >= len(tok):
+                    done = true
+                    continue
+                Token t = tok[pos]
+                int p = prec_of(t)
+                if p == 0 or p < prec:
+                    done = true
+                    continue
+                pos = pos + 1
+                result<P, string> rhs = parse_expr(tok, pos, p + 1)
+                match rhs:
+                    error(msg):
+                        return error(msg)
+                    ok(r):
+                        array<Expr> children = []
+                        push(children, node)
+                        push(children, r.value)
+                        node = Expr.bin(t.text, children)
+                        pos = r.next
+            return ok(P { value: node, next: pos })
+
+function parse_args(ts, i):
+    array<Token> tok = ts
+    array<Expr> items = []
+    int pos = i + 1
+    if pos < len(tok) and tok[pos].text == ")":
+        return ok(Args { items: items, next: pos + 1 })
+    bool done = false
+    while not done:
+        result<P, string> e = parse_expr(tok, pos, 0)
+        match e:
+            error(msg):
+                return error(msg)
+            ok(v):
+                push(items, v.value)
+                pos = v.next
+        if pos < len(tok) and tok[pos].text == ",":
+            pos = pos + 1
+            continue
+        if pos < len(tok) and tok[pos].text == ")":
+            done = true
+            continue
+        return error("expected , or )")
+    return ok(Args { items: items, next: pos + 1 })
+
+function parse_statement(ts, i):
+    array<Token> tok = ts
+    Token t = tok[i]
+    if t.kind == 1 and t.text == "return":
+        result<P, string> e = parse_expr(tok, i + 1, 0)
+        match e:
+            error(msg):
+                return error(msg)
+            ok(v):
+                array<Expr> items = []
+                push(items, v.value)
+                return ok(S { value: Stmt.sreturn(items), next: v.next })
+    if t.kind == 1 and t.text == "print":
+        result<Args, string> a = parse_args(tok, i + 1)
+        match a:
+            error(msg):
+                return error(msg)
+            ok(v):
+                return ok(S { value: Stmt.sprint(v.items), next: v.next })
+    if t.kind == 1 and i + 2 < len(tok) and tok[i + 1].kind == 1 and tok[i + 2].text == "=":
+        result<P, string> e = parse_expr(tok, i + 3, 0)
+        match e:
+            error(msg):
+                return error(msg)
+            ok(v):
+                array<Expr> items = []
+                push(items, v.value)
+                return ok(S { value: Stmt.slet(t.text, tok[i + 1].text, items), next: v.next })
+    if t.kind == 1 and i + 1 < len(tok) and tok[i + 1].text == "=":
+        result<P, string> e = parse_expr(tok, i + 2, 0)
+        match e:
+            error(msg):
+                return error(msg)
+            ok(v):
+                array<Expr> items = []
+                push(items, v.value)
+                return ok(S { value: Stmt.sset(t.text, items), next: v.next })
+    return error("expected statement")
+
+function parse_program(ts):
+    array<Token> tok = ts
+    array<Stmt> out = []
+    int pos = 0
+    int n = len(tok)
+    while pos < n:
+        if tok[pos].kind == 5:
+            pos = pos + 1
+            continue
+        result<S, string> s = parse_statement(tok, pos)
+        match s:
+            error(msg):
+                return error(msg)
+            ok(v):
+                push(out, v.value)
+                pos = v.next
+        if pos < n and tok[pos].kind != 5:
+            return error("trailing tokens at " + to_string(pos))
+    return ok(out)
+
+function show_expr(e):
+    match e:
+        num(n):
+            return to_string(n)
+        var(s):
+            return s
+        bin(op, children):
+            return "(" + show_expr(children[0]) + " " + op + " " + show_expr(children[1]) + ")"
+        call(name, args):
+            string r = name + "("
+            int k = 0
+            int m = len(args)
+            while k < m:
+                if k > 0:
+                    r = r + ","
+                r = r + show_expr(args[k])
+                k = k + 1
+            return r + ")"
+
+function show_stmt(s):
+    match s:
+        slet(ty, name, value):
+            return ty + " " + name + " = " + show_expr(value[0])
+        sset(name, value):
+            return name + " = " + show_expr(value[0])
+        sprint(value):
+            return "print(" + show_expr(value[0]) + ")"
+        sreturn(value):
+            return "return " + show_expr(value[0])

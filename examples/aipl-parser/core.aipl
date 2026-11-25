@@ -1,0 +1,19 @@
+use parser
+main:
+    result<string, string> r = read_file("source.aipl")
+    match r:
+        error(msg):
+            print("io: " + msg)
+        ok(src):
+            result<array<parser.Token>, string> lexed = parser.tokenize(src)
+            match lexed:
+                error(msg):
+                    print("lex: " + msg)
+                ok(tokens):
+                    result<array<parser.Stmt>, string> parsed = parser.parse_program(tokens)
+                    match parsed:
+                        error(msg):
+                            print("parse: " + msg)
+                        ok(stmts):
+                            for s in stmts:
+                                print(parser.show_stmt(s))
