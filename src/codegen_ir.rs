@@ -20,6 +20,42 @@ fn aipl_read_file(path: &str) -> Result<String, String> {
 fn aipl_write_file(path: &str, content: &str) -> Result<i64, String> {
     std::fs::write(path, content).map(|_| 0).map_err(|e| e.to_string())
 }
+fn aipl_args() -> Vec<String> {
+    std::env::args().collect()
+}
+fn aipl_list_dir(path: &str) -> Result<Vec<String>, String> {
+    let mut entries = Vec::new();
+    for e in std::fs::read_dir(path).map_err(|e| e.to_string())? {
+        let e = e.map_err(|e| e.to_string())?;
+        entries.push(e.file_name().to_string_lossy().into_owned());
+    }
+    entries.sort();
+    Ok(entries)
+}
+fn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> Vec<String> {
+    use std::io::Write;
+    let child = std::process::Command::new(program)
+        .args(args)
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn();
+    let mut child = match child {
+        Ok(c) => c,
+        Err(e) => return vec!["-1".into(), String::new(), e.to_string()],
+    };
+    if let Some(mut pipe) = child.stdin.take() {
+        let _ = pipe.write_all(stdin_text.as_bytes());
+    }
+    match child.wait_with_output() {
+        Ok(o) => vec![
+            o.status.code().unwrap_or(-1).to_string(),
+            String::from_utf8_lossy(&o.stdout).into_owned(),
+            String::from_utf8_lossy(&o.stderr).into_owned(),
+        ],
+        Err(e) => vec!["-1".into(), String::new(), e.to_string()],
+    }
+}
 "#;
 
 fn fn_name(key: &str) -> String {
@@ -113,7 +149,9 @@ impl<'a> FnGen<'a> {
             } => {
                 let rendered: Vec<String> = match func.as_str() {
                     "char" | "to_string" | "int" | "byte" | "math.abs" | "read_file"
-                    | "write_file" | "range" => args.iter().map(|a| read(*a)).collect(),
+                    | "write_file" | "range" | "args" | "list_dir" | "run_process" => {
+                        args.iter().map(|a| read(*a)).collect()
+                    }
                     _ => {
                         let target = self.ir.funcs.get(func).expect("validated call");
                         args.iter()
@@ -140,6 +178,12 @@ impl<'a> FnGen<'a> {
                     "read_file" => format!("aipl_read_file(&{})", rendered[0]),
                     "write_file" => format!("aipl_write_file(&{}, &{})", rendered[0], rendered[1]),
                     "math.abs" => format!("({}).wrapping_abs()", rendered[0]),
+                    "args" => "aipl_args()".to_string(),
+                    "list_dir" => format!("aipl_list_dir(&{})", rendered[0]),
+                    "run_process" => format!(
+                        "aipl_run_process(&{}, &{}, &{})",
+                        rendered[0], rendered[1], rendered[2]
+                    ),
                     _ => format!("{}({})", fn_name(func), rendered.join(", ")),
                 };
                 format!("{} = Some({code});", var(*dst))

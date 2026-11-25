@@ -377,6 +377,38 @@ impl<'a> Checker<'a> {
                 self.infer.unify(&t, &Ty::Str)?;
                 Ok(Ty::Result_(Box::new(Ty::Str), Box::new(Ty::Str)))
             }
+            "args" => {
+                if !io {
+                    return Err("io only allowed in core".into());
+                }
+                arity(name, args, 0)?;
+                Ok(Ty::Array(Box::new(Ty::Str)))
+            }
+            "list_dir" => {
+                if !io {
+                    return Err("io only allowed in core".into());
+                }
+                arity(name, args, 1)?;
+                let t = self.expr(&args[0], sc, module, io)?;
+                self.infer.unify(&t, &Ty::Str)?;
+                Ok(Ty::Result_(
+                    Box::new(Ty::Array(Box::new(Ty::Str))),
+                    Box::new(Ty::Str),
+                ))
+            }
+            "run_process" => {
+                if !io {
+                    return Err("io only allowed in core".into());
+                }
+                arity(name, args, 3)?;
+                let t0 = self.expr(&args[0], sc, module, io)?;
+                self.infer.unify(&t0, &Ty::Str)?;
+                let t1 = self.expr(&args[1], sc, module, io)?;
+                self.infer.unify(&t1, &Ty::Array(Box::new(Ty::Str)))?;
+                let t2 = self.expr(&args[2], sc, module, io)?;
+                self.infer.unify(&t2, &Ty::Str)?;
+                Ok(Ty::Array(Box::new(Ty::Str)))
+            }
             "write_file" => {
                 if !io {
                     return Err("io only allowed in core".into());

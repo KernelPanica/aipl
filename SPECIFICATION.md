@@ -6,7 +6,9 @@
 
 Проект — плоский каталог. Один файл `.aipl` = один модуль. Три служебных файла обязательны: `core.aipl` (точка входа), `dependencies.aipl` и `requirements.aipl` (могут быть пустыми). Имя модуля — имя файла; валидный идентификатор; `math` зарезервировано.
 
-`dependencies.aipl`: строки `dependency math` (доступ всем) или `dependency math for [f.aipl, ...]` (доступ перечисленным). Прочие зависимости отклоняются (`unsupported dependency`); несуществующие цели — `unknown dependency target`. Единственная встроенная библиотека — `math` (функция `abs`).
+`dependencies.aipl`: строки `dependency <name>` или `dependency <name> for [f.aipl, ...]`, где `<name>` — `math` (встроенная библиотека, функция `abs`) или модуль проекта. Голая форма открывает доступ всем модулям и ядру (самогрант при голой форме молча пропускается); форма `for` — только перечисленным файлам (явная самозависимость — ошибка `self dependency`). Несуществующее имя — `unsupported dependency`; несуществующая цель — `unknown dependency target`.
+
+Доступ между модулями проверяется компилятором: модуль M может вызывать функции и использовать типы модуля D только при наличии гранта `(D, M)` в dependencies (`module access denied` / `type access denied` иначе). Ядро вызывает модули по `use` или по гранту с целью `core`.
 
 ## 2. Лексика
 
@@ -60,7 +62,7 @@
 
 Литералы (int, string, bool), переменные, `some(e)`, `none`, `ok(e)`, `error(e)`, `[e, …]`, `Name { f: e, … }` (все поля, без дубликатов), `Type.ctor(e, …)` и `Type.ctor` (в т.ч. `mod.Type.ctor`), вызовы `f(...)`, `mod.f(...)`, индексация `e[i]`, поля `e.f`, скобки.
 
-Встроенные функции: `len(string|array) -> int`; `push` (оператор); `char(int|byte) -> string` (обрезка до байта); `to_string(int|bool|byte|string) -> string`; `int(byte) -> int`; `byte(int) -> byte` (wrapping); `range(int, int) -> array<int>` (`[a, b)`); `read_file(string) -> result<string, string>` (core); `write_file(string, string) -> result<int, string>` (core); `math.abs(int) -> int` (wrapping, `abs(MIN) == MIN`).
+Встроенные функции: `len(string|array) -> int`; `push` (оператор); `char(int|byte) -> string` (обрезка до байта); `to_string(int|bool|byte|string) -> string`; `int(byte) -> int`; `byte(int) -> byte` (wrapping); `range(int, int) -> array<int>` (`[a, b)`); `read_file(string) -> result<string, string>` (core); `write_file(string, string) -> result<int, string>` (core); `args() -> array<string>` (аргументы процесса, индекс 0 — имя программы; core); `list_dir(string) -> result<array<string>, string>` (имя файлов каталога, отсортированные; core); `run_process(string, array<string>, string) -> array<string>` (программа, аргументы, stdin → `[код, stdout, stderr]`; ошибка запуска → код `-1`; core); `math.abs(int) -> int` (wrapping, `abs(MIN) == MIN`).
 
 ## 9. Ошибки исполнения (ловушки)
 

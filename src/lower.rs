@@ -124,6 +124,11 @@ impl<'a> Lowerer<'a> {
                 "range" => Ty::Array(Box::new(Ty::Int)),
                 "read_file" => Ty::Result_(Box::new(Ty::Str), Box::new(Ty::Str)),
                 "write_file" => Ty::Result_(Box::new(Ty::Int), Box::new(Ty::Str)),
+                "args" => Ty::Array(Box::new(Ty::Str)),
+                "list_dir" => {
+                    Ty::Result_(Box::new(Ty::Array(Box::new(Ty::Str))), Box::new(Ty::Str))
+                }
+                "run_process" => Ty::Array(Box::new(Ty::Str)),
                 "math.abs" => Ty::Int,
                 _ => {
                     if name.contains('.') {
@@ -552,10 +557,10 @@ impl<'a> Lowerer<'a> {
     fn call(&mut self, name: &str, args: &[E], module: &str) -> R<ValueId> {
         // конструктор варианта
         if name.contains('.') {
-            if let Some((canonical, ctor, _)) = self.variant_ctor(module, name) {
+            if let Some((canonical, ctor, payloads)) = self.variant_ctor(module, name) {
                 let mut vs = Vec::new();
-                for a in args {
-                    vs.push(self.expr(a, module)?);
+                for (a, pt) in args.iter().zip(payloads.iter()) {
+                    vs.push(self.expr_hint(a, module, pt)?);
                 }
                 let ty = Ty::Named(canonical.clone());
                 return Ok(self.emit_dst(
@@ -573,9 +578,36 @@ impl<'a> Lowerer<'a> {
             let a = self.expr(&args[0], module)?;
             return Ok(self.emit_dst(IrInstr::Len { dst: 0, arg: a }, Ty::Int));
         }
+        // ожидаемые типы аргументов — для подсказок пустым литералам и none
+        let expected: Vec<Option<Ty>> = match name {
+            "read_file" | "list_dir" => vec![Some(Ty::Str)],
+            "write_file" => vec![Some(Ty::Str), Some(Ty::Str)],
+            "run_process" => vec![
+                Some(Ty::Str),
+                Some(Ty::Array(Box::new(Ty::Str))),
+                Some(Ty::Str),
+            ],
+            "range" => vec![Some(Ty::Int), Some(Ty::Int)],
+            "byte" => vec![Some(Ty::Int)],
+            "int" => vec![Some(Ty::Byte)],
+            "math.abs" => vec![Some(Ty::Int)],
+            "char" | "to_string" | "args" => args.iter().map(|_| None).collect(),
+            _ => {
+                let key = if self.sigs.contains_key(name) {
+                    name.to_string()
+                } else {
+                    format!("{module}.{name}")
+                };
+                let (params, _) = &self.sigs[&key];
+                params.iter().map(|t| Some(t.clone())).collect()
+            }
+        };
         let mut vs = Vec::new();
-        for a in args {
-            vs.push(self.expr(a, module)?);
+        for (a, hint) in args.iter().zip(expected.iter()) {
+            match hint {
+                Some(t) => vs.push(self.expr_hint(a, module, &t.clone())?),
+                None => vs.push(self.expr(a, module)?),
+            }
         }
         let (func, ty) = match name {
             "char" => ("char", Ty::Str),
@@ -591,6 +623,12 @@ impl<'a> Lowerer<'a> {
                 "write_file",
                 Ty::Result_(Box::new(Ty::Int), Box::new(Ty::Str)),
             ),
+            "args" => ("args", Ty::Array(Box::new(Ty::Str))),
+            "list_dir" => (
+                "list_dir",
+                Ty::Result_(Box::new(Ty::Array(Box::new(Ty::Str))), Box::new(Ty::Str)),
+            ),
+            "run_process" => ("run_process", Ty::Array(Box::new(Ty::Str))),
             "math.abs" => ("math.abs", Ty::Int),
             _ => {
                 let key = if self.sigs.contains_key(name) {

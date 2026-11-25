@@ -427,6 +427,86 @@ impl<'a> Interp<'a> {
                 Val::Int(n) => Ok(Val::Int(n.wrapping_abs())),
                 other => Err(format!("abs on {other:?}")),
             },
+            "args" => Ok(Val::Arr(std::env::args().map(Val::Str).collect())),
+            "list_dir" => {
+                let path = match &args[0] {
+                    Val::Str(s) => s.clone(),
+                    other => return Err(format!("list_dir on {other:?}")),
+                };
+                let mut entries = Vec::new();
+                match std::fs::read_dir(self.cwd.join(&path)) {
+                    Ok(rd) => {
+                        for e in rd {
+                            let e = e.map_err(|e| e.to_string())?;
+                            entries.push(Val::Str(e.file_name().to_string_lossy().into_owned()));
+                        }
+                        entries.sort_by(|a, b| a.display().cmp(&b.display()));
+                        Ok(Val::Variant(
+                            "result".into(),
+                            "ok".into(),
+                            vec![Val::Arr(entries)],
+                        ))
+                    }
+                    Err(e) => Ok(Val::Variant(
+                        "result".into(),
+                        "error".into(),
+                        vec![Val::Str(e.to_string())],
+                    )),
+                }
+            }
+            "run_process" => {
+                use std::io::Write;
+                let program = match &args[0] {
+                    Val::Str(s) => s.clone(),
+                    other => return Err(format!("run_process on {other:?}")),
+                };
+                let proc_args: Vec<String> = match &args[1] {
+                    Val::Arr(v) => v
+                        .iter()
+                        .map(|x| match x {
+                            Val::Str(s) => s.clone(),
+                            other => format!("{other:?}"),
+                        })
+                        .collect(),
+                    other => return Err(format!("run_process args on {other:?}")),
+                };
+                let stdin_text = match &args[2] {
+                    Val::Str(s) => s.clone(),
+                    other => return Err(format!("run_process stdin on {other:?}")),
+                };
+                let child = std::process::Command::new(&program)
+                    .args(&proc_args)
+                    .current_dir(self.cwd)
+                    .stdin(std::process::Stdio::piped())
+                    .stdout(std::process::Stdio::piped())
+                    .stderr(std::process::Stdio::piped())
+                    .spawn();
+                let mut child = match child {
+                    Ok(c) => c,
+                    Err(e) => {
+                        return Ok(Val::Arr(vec![
+                            Val::Str("-1".into()),
+                            Val::Str(String::new()),
+                            Val::Str(e.to_string()),
+                        ]))
+                    }
+                };
+                if let Some(mut pipe) = child.stdin.take() {
+                    let _ = pipe.write_all(stdin_text.as_bytes());
+                }
+                match child.wait_with_output() {
+                    Ok(o) => Ok(Val::Arr(vec![
+                        Val::Str(o.status.code().unwrap_or(-1).to_string()),
+                        Val::Str(String::from_utf8_lossy(&o.stdout).into_owned()),
+                        Val::Str(String::from_utf8_lossy(&o.stderr).into_owned()),
+                    ])),
+                    Err(e) => Ok(Val::Arr(vec![
+                        Val::Str("-1".into()),
+                        Val::Str(String::new()),
+                        Val::Str(e.to_string()),
+                    ])),
+                }
+            }
             _ => self.run_fn(func, args),
         }
     }

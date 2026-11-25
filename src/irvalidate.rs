@@ -382,6 +382,21 @@ fn instr_type(
                         return Err("read_file: wrong arity".into());
                     }
                 }
+                "args" => {
+                    if !args.is_empty() {
+                        return Err("args: wrong arity".into());
+                    }
+                }
+                "list_dir" => {
+                    if args.len() != 1 {
+                        return Err("list_dir: wrong arity".into());
+                    }
+                }
+                "run_process" => {
+                    if args.len() != 3 {
+                        return Err("run_process: wrong arity".into());
+                    }
+                }
                 _ => {
                     let target = _ir
                         .funcs
