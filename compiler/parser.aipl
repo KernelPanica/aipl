@@ -1,0 +1,1055 @@
+# Парсер AIPL → AST (C1). Чистые функции; ввод-вывод — в core.
+
+struct SourceFile:
+    name: string
+    text: string
+
+struct ExP:
+    value: ast.Expr
+    pos: int
+    err: string
+
+struct BlkP:
+    stmts: array<ast.Stmt>
+    pos: int
+    err: string
+
+struct TyP:
+    ty: ast.Ty
+    pos: int
+    valid: bool
+
+function exp_err(pos, msg):
+    return ExP { value: ast.Expr.enum(0), pos: pos, err: msg }
+
+function prec_of(ts, p):
+    array<ast.Token> t = ts
+    if p >= len(t):
+        return 0
+    ast.Token tok = t[p]
+    if tok.kind == 1:
+        if tok.text == "or":
+            return 1
+        if tok.text == "and":
+            return 2
+        return 0
+    if tok.kind != 4:
+        return 0
+    if tok.text == "==" or tok.text == "!=":
+        return 3
+    if tok.text == "<" or tok.text == "<=" or tok.text == ">" or tok.text == ">=":
+        return 4
+    if tok.text == "+" or tok.text == "-":
+        return 5
+    if tok.text == "*" or tok.text == "/" or tok.text == "%":
+        return 6
+    return 0
+
+function parse_expr(ts, pos, prec):
+    array<ast.Token> t = ts
+    ExP lhs = parse_unary(t, pos)
+    if lhs.err != "":
+        return lhs
+    ast.Expr node = lhs.value
+    int p = lhs.pos
+    bool done = false
+    ExP out = ExP { value: node, pos: p, err: "" }
+    while not done:
+        int op_prec = prec_of(t, p)
+        if op_prec == 0 or op_prec < prec:
+            done = true
+            continue
+        string op = t[p].text
+        ExP rhs = parse_expr(t, p + 1, op_prec + 1)
+        if rhs.err != "":
+            return rhs
+        array<ast.Expr> pair = []
+        push(pair, node)
+        push(pair, rhs.value)
+        node = ast.Expr.ebin(op, pair)
+        p = rhs.pos
+        out = ExP { value: node, pos: p, err: "" }
+    return out
+
+function parse_unary(ts, pos):
+    array<ast.Token> t = ts
+    if pos < len(t) and t[pos].text == "-":
+        ExP e = parse_unary(t, pos + 1)
+        if e.err != "":
+            return e
+        array<ast.Expr> one = []
+        push(one, e.value)
+        return ExP { value: ast.Expr.eun("-", one), pos: e.pos, err: "" }
+    if pos < len(t) and t[pos].text == "not":
+        ExP e = parse_unary(t, pos + 1)
+        if e.err != "":
+            return e
+        array<ast.Expr> one = []
+        push(one, e.value)
+        return ExP { value: ast.Expr.eun("not", one), pos: e.pos, err: "" }
+    return parse_postfix(t, pos)
+
+function call_args(ts, pos):
+    # pos указывает на "("
+    array<ast.Token> t = ts
+    array<ast.Expr> args = []
+    int p = pos + 1
+    if p < len(t) and t[p].text == ")":
+        return ExP { value: ast.Expr.earray(args), pos: p + 1, err: "" }
+    bool done = false
+    ExP out = ExP { value: ast.Expr.earray(args), pos: p, err: "" }
+    while not done:
+        ExP e = parse_expr(t, p, 0)
+        if e.err != "":
+            return e
+        push(args, e.value)
+        p = e.pos
+        if p < len(t) and t[p].text == ",":
+            p = p + 1
+            continue
+        if p < len(t) and t[p].text == ")":
+            done = true
+            p = p + 1
+            continue
+        return exp_err(p, "expected , or )")
+    return ExP { value: ast.Expr.earray(args), pos: p, err: "" }
+
+function parse_postfix(ts, pos):
+    array<ast.Token> t = ts
+    ExP base = parse_primary(t, pos)
+    if base.err != "":
+        return base
+    ast.Expr node = base.value
+    int p = base.pos
+    bool done = false
+    while not done:
+        if p < len(t) and t[p].text == "[":
+            ExP idx = parse_expr(t, p + 1, 0)
+            if idx.err != "":
+                return idx
+            if idx.pos >= len(t) or t[idx.pos].text != "]":
+                return exp_err(idx.pos, "expected ]")
+            array<ast.Expr> pair = []
+            push(pair, node)
+            push(pair, idx.value)
+            node = ast.Expr.eindex(pair)
+            p = idx.pos + 1
+            continue
+        if p + 2 < len(t) and t[p].text == "." and t[p + 1].kind == 1 and t[p + 2].text == "(":
+            string dotted = dotted_name(node)
+            if dotted == "":
+                return exp_err(p, "only named functions are callable")
+            ExP args = call_args(t, p + 2)
+            if args.err != "":
+                return args
+            node = ast.Expr.ecall(dotted + "." + t[p + 1].text, unwrap_exprs(args.value))
+            p = args.pos
+            continue
+        if p + 1 < len(t) and t[p].text == "." and t[p + 1].kind == 1:
+            array<ast.Expr> one = []
+            push(one, node)
+            node = ast.Expr.efield(t[p + 1].text, one)
+            p = p + 2
+            continue
+        if p < len(t) and t[p].text == "(":
+            string n = var_name(node)
+            if n == "":
+                return exp_err(p, "only named functions are callable")
+            ExP args = call_args(t, p)
+            if args.err != "":
+                return args
+            node = ast.Expr.ecall(n, unwrap_exprs(args.value))
+            p = args.pos
+            continue
+        done = true
+    return ExP { value: node, pos: p, err: "" }
+
+function unwrap_exprs(e):
+    match e:
+        earray(items):
+            return items
+        _:
+            array<ast.Expr> one = []
+            push(one, e)
+            return one
+
+function var_name(e):
+    match e:
+        evar(n):
+            return n
+        _:
+            return ""
+
+function dotted_name(e):
+    match e:
+        evar(n):
+            return n
+        efield(f, base):
+            string d = dotted_name(base[0])
+            if d == "":
+                return ""
+            return d + "." + f
+        _:
+            return ""
+
+function parse_primary(ts, pos):
+    array<ast.Token> t = ts
+    if pos >= len(t):
+        return exp_err(pos, "expected expression")
+    ast.Token tok = t[pos]
+    if tok.kind == 2:
+        return ExP { value: ast.Expr.enum(lexer.digits_to_int(tok.text)), pos: pos + 1, err: "" }
+    if tok.kind == 3:
+        return ExP { value: ast.Expr.estr(tok.text), pos: pos + 1, err: "" }
+    if tok.text == "(":
+        ExP e = parse_expr(t, pos + 1, 0)
+        if e.err != "":
+            return e
+        if e.pos >= len(t) or t[e.pos].text != ")":
+            return exp_err(e.pos, "expected )")
+        return ExP { value: e.value, pos: e.pos + 1, err: "" }
+    if tok.text == "[":
+        array<ast.Expr> items = []
+        int p = pos + 1
+        if p < len(t) and t[p].text == "]":
+            return ExP { value: ast.Expr.earray(items), pos: p + 1, err: "" }
+        bool done = false
+        while not done:
+            ExP e = parse_expr(t, p, 0)
+            if e.err != "":
+                return e
+            push(items, e.value)
+            p = e.pos
+            if p < len(t) and t[p].text == ",":
+                p = p + 1
+                continue
+            if p < len(t) and t[p].text == "]":
+                done = true
+                p = p + 1
+                continue
+            return exp_err(p, "expected , or ]")
+        return ExP { value: ast.Expr.earray(items), pos: p, err: "" }
+    if tok.kind == 1:
+        if tok.text == "true":
+            return ExP { value: ast.Expr.ebool(true), pos: pos + 1, err: "" }
+        if tok.text == "false":
+            return ExP { value: ast.Expr.ebool(false), pos: pos + 1, err: "" }
+        if tok.text == "none":
+            return ExP { value: ast.Expr.enone, pos: pos + 1, err: "" }
+        if tok.text == "some" or tok.text == "ok" or tok.text == "error":
+            if pos + 1 < len(t) and t[pos + 1].text == "(":
+                ExP inner = parse_expr(t, pos + 2, 0)
+                if inner.err != "":
+                    return inner
+                if inner.pos >= len(t) or t[inner.pos].text != ")":
+                    return exp_err(inner.pos, "expected )")
+                array<ast.Expr> one = []
+                push(one, inner.value)
+                if tok.text == "some":
+                    return ExP { value: ast.Expr.esome(one), pos: inner.pos + 1, err: "" }
+                if tok.text == "ok":
+                    return ExP { value: ast.Expr.eok(one), pos: inner.pos + 1, err: "" }
+                return ExP { value: ast.Expr.eerr(one), pos: inner.pos + 1, err: "" }
+            return exp_err(pos, "expected (")
+        # struct literal: Name { ... } или module.Name { ... }
+        string qualified = tok.text
+        int p = pos + 1
+        if p + 1 < len(t) and t[p].text == "." and t[p + 1].kind == 1 and p + 2 < len(t) and t[p + 2].text == "{":
+            qualified = qualified + "." + t[p + 1].text
+            p = p + 2
+        if p < len(t) and t[p].text == "{":
+            array<ast.FieldInit> fields = []
+            p = p + 1
+            if p < len(t) and t[p].text == "}":
+                return ExP { value: ast.Expr.estruct(qualified, fields), pos: p + 1, err: "" }
+            bool done = false
+            while not done:
+                if p >= len(t) or t[p].kind != 1:
+                    return exp_err(p, "expected field name")
+                string fname = t[p].text
+                if p + 1 >= len(t) or t[p + 1].text != ":":
+                    return exp_err(p, "expected :")
+                ExP v = parse_expr(t, p + 2, 0)
+                if v.err != "":
+                    return v
+                push(fields, ast.FieldInit { name: fname, value: v.value })
+                p = v.pos
+                if p < len(t) and t[p].text == ",":
+                    p = p + 1
+                    continue
+                if p < len(t) and t[p].text == "}":
+                    done = true
+                    p = p + 1
+                    continue
+                return exp_err(p, "expected , or }")
+            return ExP { value: ast.Expr.estruct(qualified, fields), pos: p, err: "" }
+        return ExP { value: ast.Expr.evar(tok.text), pos: pos + 1, err: "" }
+    return exp_err(pos, "expected expression")
+
+# ---------- типы ----------
+
+function parse_type(ts, pos):
+    array<ast.Token> t = ts
+    if pos >= len(t) or t[pos].kind != 1:
+        return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+    string first = t[pos].text
+    if first == "int":
+        return TyP { ty: ast.Ty.tint, pos: pos + 1, valid: true }
+    if first == "bool":
+        return TyP { ty: ast.Ty.tbool, pos: pos + 1, valid: true }
+    if first == "string":
+        return TyP { ty: ast.Ty.tstr, pos: pos + 1, valid: true }
+    if first == "byte":
+        return TyP { ty: ast.Ty.tbyte, pos: pos + 1, valid: true }
+    if first == "array" or first == "option":
+        if pos + 1 >= len(t) or t[pos + 1].text != "<":
+            return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+        TyP inner = parse_type(t, pos + 2)
+        if not inner.valid:
+            return inner
+        if inner.pos >= len(t) or t[inner.pos].text != ">":
+            return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+        array<ast.Ty> one = []
+        push(one, inner.ty)
+        if first == "array":
+            return TyP { ty: ast.Ty.tarray(one), pos: inner.pos + 1, valid: true }
+        return TyP { ty: ast.Ty.toption(one), pos: inner.pos + 1, valid: true }
+    if first == "result":
+        if pos + 1 >= len(t) or t[pos + 1].text != "<":
+            return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+        TyP a = parse_type(t, pos + 2)
+        if not a.valid:
+            return a
+        if a.pos >= len(t) or t[a.pos].text != ",":
+            return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+        TyP b = parse_type(t, a.pos + 1)
+        if not b.valid:
+            return b
+        if b.pos >= len(t) or t[b.pos].text != ">":
+            return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+        array<ast.Ty> pair = []
+        push(pair, a.ty)
+        push(pair, b.ty)
+        return TyP { ty: ast.Ty.tresult(pair), pos: b.pos + 1, valid: true }
+    if lexer.is_keyword(first):
+        return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
+    string n = first
+    int p = pos + 1
+    if p + 1 < len(t) and t[p].text == "." and t[p + 1].kind == 1 and not lexer.is_keyword(t[p + 1].text):
+        n = n + "." + t[p + 1].text
+        p = p + 2
+    return TyP { ty: ast.Ty.tnamed(n), pos: p, valid: true }
+
+# ---------- однострочные операторы ----------
+
+function stmt_of(line):
+    array<ast.Token> t = line.toks
+    if len(t) == 0:
+        return BlkP { stmts: [], pos: 0, err: "expected statement" }
+    ast.Token first = t[0]
+    array<ast.Stmt> one = []
+    if first.text == "return":
+        ExP e = parse_expr(t, 1, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> v = []
+        push(v, e.value)
+        push(one, ast.Stmt.sreturn(v))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if first.text == "print":
+        if len(t) < 3 or t[1].text != "(":
+            return BlkP { stmts: [], pos: 0, err: "expected print(" }
+        ExP e = parse_expr(t, 2, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos >= len(t) or t[e.pos].text != ")":
+            return BlkP { stmts: [], pos: 0, err: "expected )" }
+        if e.pos + 1 != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> v = []
+        push(v, e.value)
+        push(one, ast.Stmt.sprint(v))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if first.text == "break" and len(t) == 1:
+        push(one, ast.Stmt.sbreak)
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if first.text == "continue" and len(t) == 1:
+        push(one, ast.Stmt.scontinue)
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if first.text == "push":
+        if len(t) < 4 or t[1].text != "(" or t[2].kind != 1 or t[3].text != ",":
+            return BlkP { stmts: [], pos: 0, err: "expected push(name, expr)" }
+        ExP e = parse_expr(t, 4, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos >= len(t) or t[e.pos].text != ")":
+            return BlkP { stmts: [], pos: 0, err: "expected )" }
+        if e.pos + 1 != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> v = []
+        push(v, e.value)
+        push(one, ast.Stmt.spush(t[2].text, v))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if first.kind != 1 or lexer.is_keyword(first.text):
+        return BlkP { stmts: [], pos: 0, err: "expected statement" }
+    # типизированное объявление: <type> <name> = <expr>
+    TyP ty = parse_type(t, 0)
+    if ty.valid and ty.pos + 1 < len(t) and t[ty.pos].kind == 1 and not lexer.is_keyword(t[ty.pos].text) and t[ty.pos + 1].text == "=":
+        ExP e = parse_expr(t, ty.pos + 2, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> v = []
+        push(v, e.value)
+        push(one, ast.Stmt.slet(t[ty.pos].text, ty.ty, v))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    # x = e | x[i] = e | x.f = e
+    if len(t) >= 3 and t[1].text == "=":
+        ExP e = parse_expr(t, 2, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> v = []
+        push(v, e.value)
+        push(one, ast.Stmt.ssetvar(first.text, v))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if len(t) >= 5 and t[1].text == "[":
+        ExP idx = parse_expr(t, 2, 0)
+        if idx.err != "":
+            return BlkP { stmts: [], pos: 0, err: idx.err }
+        if idx.pos >= len(t) or t[idx.pos].text != "]" or idx.pos + 1 >= len(t) or t[idx.pos + 1].text != "=":
+            return BlkP { stmts: [], pos: 0, err: "expected ] =" }
+        ExP e = parse_expr(t, idx.pos + 2, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> pair = []
+        push(pair, idx.value)
+        push(pair, e.value)
+        push(one, ast.Stmt.ssetindex(first.text, pair))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if len(t) >= 5 and t[1].text == "." and t[2].kind == 1 and t[3].text == "=":
+        ExP e = parse_expr(t, 4, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> v = []
+        push(v, e.value)
+        push(one, ast.Stmt.ssetfield(first.text, t[2].text, v))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    return BlkP { stmts: [], pos: 0, err: "expected statement" }
+
+# ---------- блоки и многострочные конструкции ----------
+
+function parse_block(lines, pos, indent):
+    array<ast.Line> ls = lines
+    array<ast.Stmt> out = []
+    int p = pos
+    while p < len(ls) and ls[p].indent == indent:
+        BlkP s = parse_stmt(ls, p, indent)
+        if s.err != "":
+            return BlkP { stmts: [], pos: p, err: to_string(ls[p].num) + ": " + s.err }
+        int k = 0
+        while k < len(s.stmts):
+            push(out, s.stmts[k])
+            k = k + 1
+        p = s.pos
+    return BlkP { stmts: out, pos: p, err: "" }
+
+function nested_block(lines, pos, indent, at_line):
+    if pos >= len(lines) or lines[pos].indent != indent + 4:
+        return BlkP { stmts: [], pos: pos, err: to_string(at_line) + ": expected indented block" }
+    return parse_block(lines, pos, indent + 4)
+
+function parse_stmt(lines, pos, indent):
+    array<ast.Line> ls = lines
+    ast.Line line = ls[pos]
+    array<ast.Token> t = line.toks
+    ast.Token first = t[0]
+    array<ast.Stmt> one = []
+    if first.text == "if" or first.text == "while":
+        if t[len(t) - 1].text != ":":
+            return BlkP { stmts: [], pos: pos, err: "expected trailing :" }
+        array<ast.Token> cond_toks = token_slice(t, 1, len(t) - 1)
+        ExP cond = parse_expr(cond_toks, 0, 0)
+        if cond.err != "":
+            return BlkP { stmts: [], pos: pos, err: cond.err }
+        if cond.pos != len(cond_toks):
+            return BlkP { stmts: [], pos: pos, err: "trailing tokens" }
+        BlkP body = nested_block(ls, pos + 1, indent, line.num)
+        if body.err != "":
+            return body
+        if first.text == "while":
+            array<ast.Expr> c = []
+            push(c, cond.value)
+            push(one, ast.Stmt.swhile(c, body.stmts))
+            return BlkP { stmts: one, pos: body.pos, err: "" }
+        array<ast.Stmt> otherwise = []
+        int p = body.pos
+        if p < len(ls) and ls[p].indent == indent and len(ls[p].toks) == 2 and ls[p].toks[0].text == "else" and ls[p].toks[1].text == ":":
+            BlkP els = nested_block(ls, p + 1, indent, ls[p].num)
+            if els.err != "":
+                return els
+            otherwise = els.stmts
+            p = els.pos
+        array<ast.Expr> c = []
+        push(c, cond.value)
+        push(one, ast.Stmt.sif(c, body.stmts, otherwise))
+        return BlkP { stmts: one, pos: p, err: "" }
+    if first.text == "for":
+        if t[len(t) - 1].text != ":":
+            return BlkP { stmts: [], pos: pos, err: "expected trailing :" }
+        if len(t) < 5 or t[1].kind != 1 or lexer.is_keyword(t[1].text) or t[2].text != "in":
+            return BlkP { stmts: [], pos: pos, err: "expected for name in expression:" }
+        array<ast.Token> iter_toks = token_slice(t, 3, len(t) - 1)
+        ExP iter = parse_expr(iter_toks, 0, 0)
+        if iter.err != "":
+            return BlkP { stmts: [], pos: pos, err: iter.err }
+        if iter.pos != len(iter_toks):
+            return BlkP { stmts: [], pos: pos, err: "trailing tokens" }
+        BlkP body = nested_block(ls, pos + 1, indent, line.num)
+        if body.err != "":
+            return body
+        array<ast.Expr> c = []
+        push(c, iter.value)
+        push(one, ast.Stmt.sfor(t[1].text, c, body.stmts))
+        return BlkP { stmts: one, pos: body.pos, err: "" }
+    if first.text == "match":
+        if t[len(t) - 1].text != ":":
+            return BlkP { stmts: [], pos: pos, err: "expected trailing :" }
+        array<ast.Token> scrut_toks = token_slice(t, 1, len(t) - 1)
+        ExP scrut = parse_expr(scrut_toks, 0, 0)
+        if scrut.err != "":
+            return BlkP { stmts: [], pos: pos, err: scrut.err }
+        if scrut.pos != len(scrut_toks):
+            return BlkP { stmts: [], pos: pos, err: "trailing tokens" }
+        array<ast.Arm> arms = []
+        int p = pos + 1
+        while p < len(ls) and ls[p].indent == indent + 4:
+            ast.Line aline = ls[p]
+            array<ast.Token> at = aline.toks
+            if at[len(at) - 1].text != ":":
+                return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected constructor pattern:" }
+            array<string> bindings = []
+            string ctor = at[0].text
+            if ctor == "_":
+                if len(at) != 2:
+                    return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": _ takes no bindings" }
+            else:
+                if at[0].kind != 1:
+                    return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected constructor name" }
+                if len(at) > 2:
+                    if at[1].text != "(" or at[len(at) - 2].text != ")":
+                        return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected constructor(name, ...)" }
+                    int bi = 2
+                    while bi < len(at) - 2:
+                        if at[bi].kind != 1 and at[bi].text != "_":
+                            return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected binding name" }
+                        push(bindings, at[bi].text)
+                        bi = bi + 1
+                        if bi < len(at) - 2:
+                            if at[bi].text != ",":
+                                return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected ," }
+                            bi = bi + 1
+            BlkP abody = nested_block(ls, p + 1, indent + 4, aline.num)
+            if abody.err != "":
+                return abody
+            push(arms, ast.Arm { ctor: ctor, bindings: bindings, body: abody.stmts })
+            p = abody.pos
+        if len(arms) == 0:
+            return BlkP { stmts: [], pos: pos, err: to_string(line.num) + ": match must have at least one branch" }
+        array<ast.Expr> c = []
+        push(c, scrut.value)
+        push(one, ast.Stmt.smatch(c, arms))
+        return BlkP { stmts: one, pos: p, err: "" }
+    BlkP s = stmt_of(line)
+    if s.err != "":
+        return BlkP { stmts: [], pos: pos, err: s.err }
+    return BlkP { stmts: s.stmts, pos: pos + 1, err: "" }
+
+function token_slice(t, a, b):
+    array<ast.Token> out = []
+    int i = a
+    while i < b:
+        push(out, t[i])
+        i = i + 1
+    return out
+
+# ---------- верхний уровень ----------
+
+struct ProjP:
+    project: ast.Project
+    err: string
+
+function empty_project():
+    return ast.Project { funcs: [], structs: [], variants: [], main_body: [], contracts: [], modules: [], deps: [], uses: [] }
+
+function parse_struct_decl(lines, pos, module, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    ast.Line line = ls[pos]
+    array<ast.Token> t = line.toks
+    if len(t) != 3 or t[2].text != ":" or t[1].kind != 1 or lexer.is_keyword(t[1].text):
+        return ProjP { project: project, err: to_string(line.num) + ": expected struct Name:" }
+    array<ast.FieldD> fields = []
+    int p = pos + 1
+    while p < len(ls) and ls[p].indent == 4:
+        array<ast.Token> ft = ls[p].toks
+        if len(ft) < 3 or ft[0].kind != 1 or lexer.is_keyword(ft[0].text) or ft[1].text != ":":
+            return ProjP { project: project, err: to_string(ls[p].num) + ": expected field: type" }
+        TyP fty = parse_type(ft, 2)
+        if not fty.valid or fty.pos != len(ft):
+            return ProjP { project: project, err: to_string(ls[p].num) + ": expected type" }
+        push(fields, ast.FieldD { name: ft[0].text, ty: fty.ty })
+        p = p + 1
+    if len(fields) == 0:
+        return ProjP { project: project, err: to_string(line.num) + ": struct must have at least one field" }
+    ast.StructD d = ast.StructD { name: module + "." + t[1].text, fields: fields }
+    int i = 0
+    while i < len(project.structs):
+        if project.structs[i].name == d.name:
+            return ProjP { project: project, err: to_string(line.num) + ": duplicate struct" }
+        i = i + 1
+    array<ast.StructD> ss = project.structs
+    push(ss, d)
+    project.structs = ss
+    return ProjP { project: project, err: "" }
+
+function parse_variant_decl(lines, pos, module, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    ast.Line line = ls[pos]
+    array<ast.Token> t = line.toks
+    if len(t) != 3 or t[2].text != ":" or t[1].kind != 1 or lexer.is_keyword(t[1].text):
+        return ProjP { project: project, err: to_string(line.num) + ": expected variant Name:" }
+    array<ast.CtorD> ctors = []
+    int p = pos + 1
+    while p < len(ls) and ls[p].indent == 4:
+        array<ast.Token> ct = ls[p].toks
+        if len(ct) == 0 or ct[0].kind != 1 or lexer.is_keyword(ct[0].text):
+            return ProjP { project: project, err: to_string(ls[p].num) + ": expected constructor name" }
+        array<ast.Ty> payloads = []
+        if len(ct) > 1:
+            if ct[1].text != "(" or ct[len(ct) - 1].text != ")":
+                return ProjP { project: project, err: to_string(ls[p].num) + ": expected constructor(type, ...)" }
+            array<ast.Token> inner = token_slice(ct, 2, len(ct) - 1)
+            array<array<ast.Token>> parts = split_commas(inner)
+            int k = 0
+            while k < len(parts):
+                TyP pt = parse_type(parts[k], 0)
+                if not pt.valid or pt.pos != len(parts[k]):
+                    return ProjP { project: project, err: to_string(ls[p].num) + ": expected type" }
+                push(payloads, pt.ty)
+                k = k + 1
+        push(ctors, ast.CtorD { name: ct[0].text, payloads: payloads })
+        p = p + 1
+    if len(ctors) == 0:
+        return ProjP { project: project, err: to_string(line.num) + ": variant must have at least one constructor" }
+    ast.VariantD d = ast.VariantD { name: module + "." + t[1].text, ctors: ctors }
+    int i = 0
+    while i < len(project.variants):
+        if project.variants[i].name == d.name:
+            return ProjP { project: project, err: to_string(line.num) + ": duplicate variant" }
+        i = i + 1
+    array<ast.VariantD> vs = project.variants
+    push(vs, d)
+    project.variants = vs
+    return ProjP { project: project, err: "" }
+
+function split_commas(toks):
+    # разбивает токены по запятым верхнего уровня (учитывая < >)
+    array<ast.Token> t = toks
+    array<array<ast.Token>> parts = []
+    array<ast.Token> cur = []
+    int depth = 0
+    int i = 0
+    while i < len(t):
+        if t[i].text == "<":
+            depth = depth + 1
+        if t[i].text == ">":
+            depth = depth - 1
+        if t[i].text == "," and depth == 0:
+            push(parts, cur)
+            cur = []
+        else:
+            push(cur, t[i])
+        i = i + 1
+    push(parts, cur)
+    return parts
+
+function parse_function_decl(lines, pos, module, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    ast.Line line = ls[pos]
+    array<ast.Token> t = line.toks
+    if len(t) < 4 or t[len(t) - 1].text != ":" or t[1].kind != 1 or lexer.is_keyword(t[1].text):
+        return ProjP { project: project, err: to_string(line.num) + ": expected function name(args):" }
+    if t[2].text != "(" or t[len(t) - 2].text != ")":
+        return ProjP { project: project, err: to_string(line.num) + ": expected function name(args):" }
+    array<string> args = []
+    int i = 3
+    while i < len(t) - 2:
+        if t[i].kind == 1 and not lexer.is_keyword(t[i].text):
+            if ast.list_has(args, t[i].text):
+                return ProjP { project: project, err: to_string(line.num) + ": duplicate parameter" }
+            push(args, t[i].text)
+            i = i + 1
+            if i < len(t) - 2:
+                if t[i].text != ",":
+                    return ProjP { project: project, err: to_string(line.num) + ": expected ," }
+                i = i + 1
+        else:
+            return ProjP { project: project, err: to_string(line.num) + ": expected parameter name" }
+    BlkP body = nested_block(ls, pos + 1, 0, line.num)
+    if body.err != "":
+        return ProjP { project: project, err: body.err }
+    string key = module + "." + t[1].text
+    int k = 0
+    while k < len(project.funcs):
+        if project.funcs[k].name == key:
+            return ProjP { project: project, err: to_string(line.num) + ": duplicate function" }
+        k = k + 1
+    array<ast.Func> fns = project.funcs
+    push(fns, ast.Func { name: key, args: args, body: body.stmts })
+    project.funcs = fns
+    return ProjP { project: project, err: "" }
+function parse_module(lines, module, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    int p = 0
+    while p < len(ls):
+        if ls[p].indent != 0:
+            return ProjP { project: project, err: to_string(ls[p].num) + ": top-level statements must have no indentation" }
+        array<ast.Token> t = ls[p].toks
+        if t[0].text == "struct":
+            ProjP r = parse_struct_decl(ls, p, module, project)
+            if r.err != "":
+                return r
+            project = r.project
+            p = p + 1
+            while p < len(ls) and ls[p].indent == 4:
+                p = p + 1
+            continue
+        if t[0].text == "variant":
+            ProjP r = parse_variant_decl(ls, p, module, project)
+            if r.err != "":
+                return r
+            project = r.project
+            p = p + 1
+            while p < len(ls) and ls[p].indent == 4:
+                p = p + 1
+            continue
+        if t[0].text == "function":
+            ProjP r = parse_function_decl(ls, p, module, project)
+            if r.err != "":
+                return r
+            project = r.project
+            # тело функции уже пропущено парсером блока
+            p = skip_block(ls, p + 1, 0)
+            continue
+        return ProjP { project: project, err: to_string(ls[p].num) + ": expected struct, variant or function" }
+    return ProjP { project: project, err: "" }
+
+function skip_block(lines, pos, indent):
+    int p = pos
+    while p < len(lines) and lines[p].indent > indent:
+        p = p + 1
+    return p
+
+function parse_core(lines, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    int p = 0
+    bool main_seen = false
+    while p < len(ls):
+        if ls[p].indent != 0:
+            return ProjP { project: project, err: to_string(ls[p].num) + ": top-level statements must have no indentation" }
+        array<ast.Token> t = ls[p].toks
+        if t[0].text == "use" and not main_seen:
+            if len(t) != 2 or t[1].kind != 1:
+                return ProjP { project: project, err: to_string(ls[p].num) + ": expected use module" }
+            if not ast.list_has(project.modules, t[1].text):
+                return ProjP { project: project, err: to_string(ls[p].num) + ": unknown module " + t[1].text }
+            array<string> us = project.uses
+            push(us, t[1].text)
+            project.uses = us
+            p = p + 1
+            continue
+        if t[0].text == "main" and not main_seen:
+            if len(t) != 2 or t[1].text != ":":
+                return ProjP { project: project, err: to_string(ls[p].num) + ": expected main:" }
+            BlkP body = nested_block(ls, p + 1, 0, ls[p].num)
+            if body.err != "":
+                return ProjP { project: project, err: body.err }
+            project.main_body = body.stmts
+            main_seen = true
+            p = body.pos
+            continue
+        return ProjP { project: project, err: to_string(ls[p].num) + ": expected use or main:" }
+    if not main_seen:
+        return ProjP { project: project, err: "missing main:" }
+    return ProjP { project: project, err: "" }
+
+# ---------- манифесты ----------
+
+function parse_dependencies(lines, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    int p = 0
+    while p < len(ls):
+        array<ast.Token> t = ls[p].toks
+        if len(t) < 2 or t[0].text != "dependency":
+            return ProjP { project: project, err: to_string(ls[p].num) + ": expected dependency" }
+        if t[1].kind != 1:
+            return ProjP { project: project, err: to_string(ls[p].num) + ": expected dependency name" }
+        string name = t[1].text
+        if name != "math" and not ast.list_has(project.modules, name):
+            return ProjP { project: project, err: to_string(ls[p].num) + ": unsupported dependency: " + name }
+        array<string> consumers = []
+        if len(t) == 2:
+            push(consumers, "core")
+            for m in project.modules:
+                push(consumers, m)
+        else:
+            if len(t) < 5 or t[2].text != "for" or t[3].text != "[" or t[len(t) - 1].text != "]":
+                return ProjP { project: project, err: to_string(ls[p].num) + ": expected dependency name [for [...]]" }
+            int i = 4
+            while i < len(t) - 1:
+                if i + 2 >= len(t) or t[i].kind != 1 or t[i + 1].text != "." or t[i + 2].text != "aipl":
+                    return ProjP { project: project, err: to_string(ls[p].num) + ": expected .aipl filename" }
+                string m = t[i].text
+                if m != "core" and not ast.list_has(project.modules, m):
+                    return ProjP { project: project, err: to_string(ls[p].num) + ": unknown dependency target " + m }
+                push(consumers, m)
+                i = i + 3
+                if i < len(t) - 1:
+                    if t[i].text != ",":
+                        return ProjP { project: project, err: to_string(ls[p].num) + ": expected , between filenames" }
+                    i = i + 1
+        for consumer in consumers:
+            if consumer == name:
+                if len(t) > 2:
+                    return ProjP { project: project, err: to_string(ls[p].num) + ": self dependency: " + name }
+            else:
+                array<ast.DepPair> ds = project.deps
+                push(ds, ast.DepPair { dep: name, consumer: consumer })
+                project.deps = ds
+        p = p + 1
+    return ProjP { project: project, err: "" }
+
+function parse_requirements(lines, project_in):
+    ast.Project project = project_in
+    array<ast.Line> ls = lines
+    int p = 0
+    while p < len(ls):
+        array<ast.Token> t = ls[p].toks
+        if len(t) < 7 or t[0].text != "require" or t[1].kind != 1 or t[2].text != "." or t[3].kind != 1 or t[4].text != ":" or t[5].text != "result" or t[6].text != "==":
+            return ProjP { project: project, err: to_string(ls[p].num) + ": expected require module.function: result == expression" }
+        string target = t[1].text + "." + t[3].text
+        if not func_exists(project, target):
+            return ProjP { project: project, err: to_string(ls[p].num) + ": unknown contract target " + target }
+        array<ast.Token> etoks = token_slice(t, 7, len(t))
+        ExP e = parse_expr(etoks, 0, 0)
+        if e.err != "":
+            return ProjP { project: project, err: to_string(ls[p].num) + ": " + e.err }
+        if e.pos != len(etoks):
+            return ProjP { project: project, err: to_string(ls[p].num) + ": trailing tokens" }
+        int k = 0
+        while k < len(project.contracts):
+            if project.contracts[k].target == target:
+                return ProjP { project: project, err: to_string(ls[p].num) + ": duplicate contract" }
+            k = k + 1
+        array<ast.Contract> cs = project.contracts
+        push(cs, ast.Contract { target: target, expr: e.value })
+        project.contracts = cs
+        p = p + 1
+    return ProjP { project: project, err: "" }
+
+function func_exists(project, key):
+    for f in project.funcs:
+        if f.name == key:
+            return true
+    return false
+
+# ---------- канонизация типов объявлений ----------
+
+function access_allowed(project, owner, consumer):
+    if owner == consumer:
+        return true
+    for d in project.deps:
+        if d.dep == owner and d.consumer == consumer:
+            return true
+    if consumer == "core" and ast.list_has(project.uses, owner):
+        return true
+    return false
+
+function type_exists(project, n):
+    for s in project.structs:
+        if s.name == n:
+            return true
+    for v in project.variants:
+        if v.name == n:
+            return true
+    return false
+
+function canonicalize_ty(t, module, project):
+    match t:
+        tnamed(n):
+            string out = n
+            if ast.str_contains(n, "."):
+                array<string> parts = split_dot(n)
+                if not access_allowed(project, parts[0], module):
+                    return TyP { ty: t, pos: 0, valid: false }
+                out = n
+            else:
+                out = module + "." + n
+            if not type_exists(project, out):
+                return TyP { ty: t, pos: 0, valid: false }
+            return TyP { ty: ast.Ty.tnamed(out), pos: 0, valid: true }
+        tarray(inner):
+            TyP r = canonicalize_ty(inner[0], module, project)
+            if not r.valid:
+                return r
+            array<ast.Ty> one = []
+            push(one, r.ty)
+            return TyP { ty: ast.Ty.tarray(one), pos: 0, valid: true }
+        toption(inner):
+            TyP r = canonicalize_ty(inner[0], module, project)
+            if not r.valid:
+                return r
+            array<ast.Ty> one = []
+            push(one, r.ty)
+            return TyP { ty: ast.Ty.toption(one), pos: 0, valid: true }
+        tresult(inner):
+            TyP a = canonicalize_ty(inner[0], module, project)
+            if not a.valid:
+                return a
+            TyP b = canonicalize_ty(inner[1], module, project)
+            if not b.valid:
+                return b
+            array<ast.Ty> pair = []
+            push(pair, a.ty)
+            push(pair, b.ty)
+            return TyP { ty: ast.Ty.tresult(pair), pos: 0, valid: true }
+        _:
+            return TyP { ty: t, pos: 0, valid: true }
+
+function split_dot(s):
+    array<string> out = []
+    string cur = ""
+    int i = 0
+    while i < len(s):
+        if int(s[i]) == 46:
+            push(out, cur)
+            cur = ""
+        else:
+            cur = cur + char(s[i])
+        i = i + 1
+    push(out, cur)
+    return out
+
+function canonicalize_decls(project_in):
+    ast.Project project = project_in
+    array<ast.StructD> out_structs = []
+    for sd in project.structs:
+        string module = split_dot(sd.name)[0]
+        array<ast.FieldD> fds = []
+        for fd in sd.fields:
+            TyP r = canonicalize_ty(fd.ty, module, project)
+            if not r.valid:
+                return ProjP { project: project, err: "type access or unknown type in " + sd.name }
+            push(fds, ast.FieldD { name: fd.name, ty: r.ty })
+        push(out_structs, ast.StructD { name: sd.name, fields: fds })
+    project.structs = out_structs
+    array<ast.VariantD> out_variants = []
+    for vd in project.variants:
+        string module = split_dot(vd.name)[0]
+        array<ast.CtorD> cds = []
+        for cd in vd.ctors:
+            array<ast.Ty> ps = []
+            for pt in cd.payloads:
+                TyP r = canonicalize_ty(pt, module, project)
+                if not r.valid:
+                    return ProjP { project: project, err: "type access or unknown type in " + vd.name }
+                push(ps, r.ty)
+            push(cds, ast.CtorD { name: cd.name, payloads: ps })
+        push(out_variants, ast.VariantD { name: vd.name, ctors: cds })
+    project.variants = out_variants
+    return ProjP { project: project, err: "" }
+
+# ---------- загрузка проекта ----------
+
+function module_of(filename):
+    # убирает суффикс .aipl
+    string n = filename
+    int L = len(n)
+    if L > 5:
+        return substring(n, 0, L - 5)
+    return n
+
+function substring(s, a, b):
+    string out = ""
+    int i = a
+    while i < b and i < len(s):
+        out = out + char(s[i])
+        i = i + 1
+    return out
+
+function load_project(files):
+    array<parser.SourceFile> fs = files
+    ast.Project project = empty_project()
+    # имена модулей
+    for f in fs:
+        string m = module_of(f.name)
+        if m != "core" and m != "dependencies" and m != "requirements":
+            if m == "math":
+                return ProjP { project: project, err: "reserved module math" }
+            array<string> ms = project.modules
+            push(ms, m)
+            project.modules = ms
+    # зависимости
+    for f in fs:
+        if f.name == "dependencies.aipl":
+            lexer.LexOut lx = lexer.lex(f.text)
+            if lx.err != "":
+                return ProjP { project: project, err: "dependencies.aipl: " + lx.err }
+            ProjP r = parse_dependencies(lx.lines, project)
+            if r.err != "":
+                return r
+            project = r.project
+    # исходники
+    for f in fs:
+        string m = module_of(f.name)
+        if m == "dependencies" or m == "requirements":
+            continue
+        lexer.LexOut lx = lexer.lex(f.text)
+        if lx.err != "":
+            return ProjP { project: project, err: f.name + ": " + lx.err }
+        if m == "core":
+            ProjP r = parse_core(lx.lines, project)
+            if r.err != "":
+                return ProjP { project: project, err: f.name + ": " + r.err }
+            project = r.project
+        else:
+            ProjP r = parse_module(lx.lines, m, project)
+            if r.err != "":
+                return ProjP { project: project, err: f.name + ": " + r.err }
+            project = r.project
+    # требования
+    for f in fs:
+        if f.name == "requirements.aipl":
+            lexer.LexOut lx = lexer.lex(f.text)
+            if lx.err != "":
+                return ProjP { project: project, err: "requirements.aipl: " + lx.err }
+            ProjP r = parse_requirements(lx.lines, project)
+            if r.err != "":
+                return r
+            project = r.project
+    ProjP r = canonicalize_decls(project)
+    return r

@@ -295,7 +295,16 @@ impl<'a> Lowerer<'a> {
                 let canonical = canon(name, module);
                 let mut fs = Vec::new();
                 for (n, v) in fields {
-                    fs.push((n.clone(), self.expr(v, module)?));
+                    let fty = self
+                        .p
+                        .structs
+                        .get(&canonical)
+                        .and_then(|d| d.fields.iter().find(|(fname, _)| fname == n))
+                        .map(|(_, t)| Ty::from_ast(t));
+                    match fty {
+                        Some(t) => fs.push((n.clone(), self.expr_hint(v, module, &t)?)),
+                        None => fs.push((n.clone(), self.expr(v, module)?)),
+                    }
                 }
                 Ok(self.emit_dst(
                     IrInstr::StructLit {

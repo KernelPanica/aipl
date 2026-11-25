@@ -1,15 +1,22 @@
 use lexer
 use ast
+use parser
 main:
     result<string, string> r = read_file("source.aipl")
     match r:
         error(msg):
             print("io: " + msg)
         ok(src):
-            lexer.LexOut out = lexer.lex(src)
-            if out.err == "":
-                for line in out.lines:
-                    for tok in line.toks:
-                        print(to_string(tok.kind) + ":" + tok.text)
+            array<parser.SourceFile> files = []
+            push(files, parser.SourceFile { name: "core.aipl", text: "use calc\nmain:\n    print(calc.add(1, 2))\n" })
+            push(files, parser.SourceFile { name: "calc.aipl", text: "function add(a, b):\n    return a + b\n" })
+            push(files, parser.SourceFile { name: "dependencies.aipl", text: "" })
+            push(files, parser.SourceFile { name: "requirements.aipl", text: "" })
+            parser.ProjP p = parser.load_project(files)
+            if p.err == "":
+                for f in p.project.funcs:
+                    print("fn " + f.name)
+                for s in p.project.main_body:
+                    print("stmt")
             else:
-                print("error: " + out.err)
+                print("error: " + p.err)
