@@ -130,7 +130,9 @@ pub struct Project {
     pub main: Vec<S>,
     pub contracts: BTreeMap<String, E>,
     pub modules: BTreeSet<String>,
-    pub math: BTreeSet<String>,
+    /// Межмодульные зависимости: (зависимость, потребитель).
+    /// "math" — встроенная библиотека; остальные — модули проекта.
+    pub deps: BTreeSet<(String, String)>,
     pub uses: BTreeSet<String>,
 }
 

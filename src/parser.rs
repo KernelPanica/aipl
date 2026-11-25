@@ -779,19 +779,23 @@ fn parse_dependencies(dir: &Path, project: &mut Project) -> R<()> {
         if toks.len() < 2 || toks[0].tok != Tok::Ident("dependency".into()) {
             return Err(err("expected dependency"));
         }
-        if toks.len() == 2 && toks[1].tok == Tok::Ident("math".into()) {
-            project.math = project.modules.clone();
-            project.math.insert("core".into());
-            continue;
+        let name = match &toks[1].tok {
+            Tok::Ident(i) => i.clone(),
+            _ => return Err(err("expected dependency name")),
+        };
+        if name != "math" && !project.modules.contains(&name) {
+            return Err(err(&format!("unsupported dependency: {name}")));
         }
-        if toks.len() >= 4
-            && toks[1].tok == Tok::Ident("math".into())
+        let mut consumers: Vec<String> = Vec::new();
+        if toks.len() == 2 {
+            // доступ всем модулям и ядру
+            consumers = project.modules.iter().cloned().collect();
+            consumers.push("core".into());
+        } else if toks.len() >= 4
             && toks[2].tok == Tok::Ident("for".into())
             && toks[3].tok == Tok::Sym("[")
+            && toks[toks.len() - 1].tok == Tok::Sym("]")
         {
-            if toks[toks.len() - 1].tok != Tok::Sym("]") {
-                return Err(err("expected ]"));
-            }
             let mut i = 4;
             while i < toks.len() - 1 {
                 let m = match (
@@ -807,7 +811,7 @@ fn parse_dependencies(dir: &Path, project: &mut Project) -> R<()> {
                 if m != "core" && !project.modules.contains(&m) {
                     return Err(err(&format!("unknown dependency target {m}")));
                 }
-                project.math.insert(m);
+                consumers.push(m);
                 i += 3;
                 if i < toks.len() - 1 {
                     if toks[i].tok != Tok::Sym(",") {
@@ -816,18 +820,28 @@ fn parse_dependencies(dir: &Path, project: &mut Project) -> R<()> {
                     i += 1;
                 }
             }
-            continue;
+        } else {
+            let d = toks[2..]
+                .iter()
+                .map(|t| match &t.tok {
+                    Tok::Ident(i) => i.clone(),
+                    Tok::Sym(s) => s.to_string(),
+                    other => format!("{other:?}"),
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
+            return Err(err(&format!("unsupported dependency: {name} {d}")));
         }
-        let d = toks[1..]
-            .iter()
-            .map(|t| match &t.tok {
-                Tok::Ident(i) => i.clone(),
-                Tok::Sym(s) => s.to_string(),
-                other => format!("{other:?}"),
-            })
-            .collect::<Vec<_>>()
-            .join(" ");
-        return Err(err(&format!("unsupported dependency: {d}")));
+        for consumer in consumers {
+            if consumer == name {
+                if toks.len() > 2 {
+                    return Err(err(&format!("self dependency: {name}")));
+                }
+                // голая зависимость: самогрант бессмысленен и пропускается
+                continue;
+            }
+            project.deps.insert((name.clone(), consumer));
+        }
     }
     Ok(())
 }
@@ -876,11 +890,19 @@ fn parse_requirements(dir: &Path, project: &mut Project) -> R<()> {
 
 fn canonicalize_decl_types(p: &mut Project) -> R<()> {
     let keys: BTreeSet<String> = p.structs.keys().chain(p.variants.keys()).cloned().collect();
-    fn fix(t: &mut T, module: &str, keys: &BTreeSet<String>) -> R<()> {
+    let deps = p.deps.clone();
+    fn fix(
+        t: &mut T,
+        module: &str,
+        keys: &BTreeSet<String>,
+        deps: &BTreeSet<(String, String)>,
+    ) -> R<()> {
         match t {
             T::Named(n) => {
                 let (target_module, _) = n.split_once('.').unwrap_or((module, ""));
-                if target_module != module {
+                if target_module != module
+                    && !deps.contains(&(target_module.to_string(), module.to_string()))
+                {
                     return Err(format!("type access denied: {module} -> {target_module}"));
                 }
                 if !n.contains('.') {
@@ -891,10 +913,10 @@ fn canonicalize_decl_types(p: &mut Project) -> R<()> {
                 }
                 Ok(())
             }
-            T::Array(x) | T::Option_(x) => fix(x, module, keys),
+            T::Array(x) | T::Option_(x) => fix(x, module, keys, deps),
             T::Result_(a, e) => {
-                fix(a, module, keys)?;
-                fix(e, module, keys)
+                fix(a, module, keys, deps)?;
+                fix(e, module, keys, deps)
             }
             _ => Ok(()),
         }
@@ -916,7 +938,7 @@ fn canonicalize_decl_types(p: &mut Project) -> R<()> {
     }
     for (module, ts) in items {
         for t in ts {
-            fix(t, &module, &keys)?;
+            fix(t, &module, &keys, &deps)?;
         }
     }
     Ok(())

@@ -60,10 +60,19 @@ fn definitely_returns(stmts: &[S]) -> bool {
 }
 
 impl<'a> Checker<'a> {
+    fn access_allowed(&self, owner: &str, consumer: &str) -> bool {
+        owner == consumer
+            || self
+                .p
+                .deps
+                .contains(&(owner.to_string(), consumer.to_string()))
+            || (consumer == "core" && self.p.uses.contains(owner))
+    }
+
     fn resolve_type_name(&self, module: &str, n: &str) -> R<String> {
         // Канонизация: "Name" → "module.Name"; "m.Name" — с проверкой доступа.
         if let Some((m, _)) = n.split_once('.') {
-            if m != module && !(module == "core" && self.p.uses.contains(m)) {
+            if !self.access_allowed(m, module) {
                 return Err(format!("type access denied: {module} -> {m}"));
             }
             if self.p.structs.contains_key(n) || self.p.variants.contains_key(n) {
@@ -380,7 +389,11 @@ impl<'a> Checker<'a> {
                 Ok(Ty::Result_(Box::new(Ty::Int), Box::new(Ty::Str)))
             }
             "math.abs" => {
-                if !self.p.math.contains(module) {
+                if !self
+                    .p
+                    .deps
+                    .contains(&("math".to_string(), module.to_string()))
+                {
                     return Err(format!("math access denied: {module}"));
                 }
                 arity(name, args, 1)?;
@@ -400,7 +413,7 @@ impl<'a> Checker<'a> {
                     .cloned()
                     .ok_or(format!("unknown or unavailable function {key}"))?;
                 let owner = key.split('.').next().expect("function key has module");
-                if owner != module && (module != "core" || !self.p.uses.contains(owner)) {
+                if !self.access_allowed(owner, module) {
                     return Err(format!("module access denied: {module} -> {owner}"));
                 }
                 if args.len() != params.len() {
