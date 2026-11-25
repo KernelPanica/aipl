@@ -1,0 +1,4 @@
+use calc
+main:
+    int result_value = calc.add(10, 20)
+    print(result_value)

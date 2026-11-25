@@ -1,0 +1,7 @@
+function add(a, b):
+    int value = a
+    value = value + b
+    return value
+
+function absolute(a):
+    return math.abs(a)
