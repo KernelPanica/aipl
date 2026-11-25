@@ -440,7 +440,7 @@ impl<'a> Interp<'a> {
                             let e = e.map_err(|e| e.to_string())?;
                             entries.push(Val::Str(e.file_name().to_string_lossy().into_owned()));
                         }
-                        entries.sort_by(|a, b| a.display().cmp(&b.display()));
+                        entries.sort_by_key(|a| a.display());
                         Ok(Val::Variant(
                             "result".into(),
                             "ok".into(),
