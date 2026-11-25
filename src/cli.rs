@@ -1,12 +1,14 @@
 use crate::ast::R;
-use crate::{codegen_ir, ir, irvalidate, lower, parser, semantic, verify};
+use crate::{codegen_ir, ir, irvalidate, lower, parser, semantic, verify_ir};
 use std::fs;
 use std::path::Path;
 use std::process::Command;
 
 pub fn run(args: Vec<String>) -> R<()> {
+    let _json = args.iter().any(|a| a == "--json");
+    let args: Vec<String> = args.into_iter().filter(|a| a != "--json").collect();
     if args.len() != 3 {
-        return Err("usage: aiplc <check|ir|verify|emit|build> <project-dir>".into());
+        return Err("usage: aiplc [--json] <check|ir|verify|emit|build> <project-dir>".into());
     }
     let dir = Path::new(&args[2]);
     let project = parser::load(dir)?;
@@ -19,7 +21,11 @@ pub fn run(args: Vec<String>) -> R<()> {
             irvalidate::validate(&project, &ir)?;
         }
         "verify" => {
-            if !verify::verify(&project)? {
+            let ir = lower::lower_project(&project, &sigs)?;
+            irvalidate::validate(&project, &ir)?;
+            if !verify_ir::verify(&ir, &|k| {
+                project.funcs.get(k).expect("checked").args.clone()
+            })? {
                 return Err("not all contracts are PROVEN".into());
             }
         }
@@ -29,11 +35,13 @@ pub fn run(args: Vec<String>) -> R<()> {
             print!("{}", codegen_ir::generate_ir(&project, &ir));
         }
         "build" => {
-            if !verify::verify(&project)? {
-                return Err("not all contracts are PROVEN".into());
-            }
             let ir = lower::lower_project(&project, &sigs)?;
             irvalidate::validate(&project, &ir)?;
+            if !verify_ir::verify(&ir, &|k| {
+                project.funcs.get(k).expect("checked").args.clone()
+            })? {
+                return Err("not all contracts are PROVEN".into());
+            }
             let code = codegen_ir::generate_ir(&project, &ir);
             let target = dir.join("build");
             fs::create_dir_all(&target).map_err(|e| e.to_string())?;
