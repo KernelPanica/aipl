@@ -139,7 +139,7 @@ fn corpus_wrapping_boundary() {
 
 #[test]
 fn corpus_contract_proven() {
-    let mut f = vec![
+    let f = vec![
         ("calc.aipl", CALC),
         ("core.aipl", "use calc\nmain:\n    print(calc.add(1, 2))\n"),
         ("dependencies.aipl", ""),
