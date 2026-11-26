@@ -427,6 +427,10 @@ impl<'a> Interp<'a> {
                 Val::Int(n) => Ok(Val::Int(n.wrapping_abs())),
                 other => Err(format!("abs on {other:?}")),
             },
+            "exit" => match &args[0] {
+                Val::Int(n) => Err(format!("__aipl_exit__:{n}")),
+                other => Err(format!("exit on {other:?}")),
+            },
             "args" => Ok(Val::Arr(std::env::args().map(Val::Str).collect())),
             "list_dir" => {
                 let path = match &args[0] {
@@ -524,7 +528,10 @@ pub fn run_main(src: &Project, ir: &IrProject, cwd: &Path) -> Outcome {
     let result = match interp.run_fn("core.main", vec![]) {
         Ok(Val::Int(n)) => Ok(n),
         Ok(other) => Err(format!("main returned {other:?}")),
-        Err(trap) => Err(trap),
+        Err(trap) => match trap.strip_prefix("__aipl_exit__:") {
+            Some(code) => Ok(code.parse::<i64>().unwrap_or(1)),
+            None => Err(trap),
+        },
     };
     Outcome {
         stdout: interp.stdout,

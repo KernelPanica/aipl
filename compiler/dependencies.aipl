@@ -1,3 +1,8 @@
 dependency ast
 dependency lexer
 dependency parser
+dependency types
+dependency semantic
+dependency codegen
+dependency verifier
+dependency diagnostics

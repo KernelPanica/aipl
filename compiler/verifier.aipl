@@ -1,0 +1,223 @@
+# Верификатор контрактов C1 (фрагмент: прямолинейная int-арифметика).
+# PROVEN — структурное равенство после символической подстановки.
+# VIOLATED — контрпример из детерминированного набора.
+# UNKNOWN — иное.
+
+struct BindPair:
+    name: string
+    expr: ast.Expr
+
+function subst(e, binds):
+    match e:
+        enum(n):
+            return e
+        evar(n):
+            for b in binds:
+                if b.name == n:
+                    return b.expr
+            return e
+        eun(op, xs):
+            array<ast.Expr> one = []
+            push(one, subst(xs[0], binds))
+            return ast.Expr.eun(op, one)
+        ebin(op, xs):
+            array<ast.Expr> pair = []
+            push(pair, subst(xs[0], binds))
+            push(pair, subst(xs[1], binds))
+            return ast.Expr.ebin(op, pair)
+        _:
+            return e
+
+function expr_eq(a, b):
+    match a:
+        enum(n):
+            match b:
+                enum(m):
+                    return n == m
+                _:
+                    return false
+        ebool(x):
+            match b:
+                ebool(y):
+                    return x == y
+                _:
+                    return false
+        estr(x):
+            match b:
+                estr(y):
+                    return x == y
+                _:
+                    return false
+        evar(n):
+            match b:
+                evar(m):
+                    return n == m
+                _:
+                    return false
+        eun(op, xs):
+            match b:
+                eun(op2, ys):
+                    return op == op2 and expr_eq(xs[0], ys[0])
+                _:
+                    return false
+        ebin(op, xs):
+            match b:
+                ebin(op2, ys):
+                    return op == op2 and expr_eq(xs[0], ys[0]) and expr_eq(xs[1], ys[1])
+                _:
+                    return false
+        _:
+            return false
+
+function eval_int(e, vars, vals):
+    match e:
+        enum(n):
+            return n
+        evar(name):
+            int i = 0
+            while i < len(vars):
+                if vars[i] == name:
+                    return vals[i]
+                i = i + 1
+            return 0
+        eun(op, xs):
+            if op == "-":
+                return 0 - eval_int(xs[0], vars, vals)
+            return 0
+        ebin(op, xs):
+            int l = eval_int(xs[0], vars, vals)
+            int r = eval_int(xs[1], vars, vals)
+            if op == "+":
+                return l + r
+            if op == "-":
+                return l - r
+            if op == "*":
+                return l * r
+            return 0
+        _:
+            return 0
+
+function symbolic_return(f):
+    array<BindPair> binds = []
+    for a in f.args:
+        push(binds, BindPair { name: a, expr: ast.Expr.evar(a) })
+    for s in f.body:
+        match s:
+            slet(n, t, value):
+                push(binds, BindPair { name: n, expr: subst(value[0], binds) })
+            ssetvar(n, value):
+                int k = 0
+                bool replaced = false
+                array<BindPair> out = []
+                while k < len(binds):
+                    if binds[k].name == n:
+                        push(out, BindPair { name: n, expr: subst(value[0], binds) })
+                        replaced = true
+                    else:
+                        push(out, binds[k])
+                    k = k + 1
+                binds = out
+                if not replaced:
+                    return ast.Expr.evar("__unknown__")
+            sreturn(value):
+                return subst(value[0], binds)
+            _:
+                return ast.Expr.evar("__unknown__")
+    return ast.Expr.evar("__unknown__")
+
+function is_fragment(e):
+    match e:
+        enum(n):
+            return true
+        evar(n):
+            return true
+        eun(op, xs):
+            return op == "-" and is_fragment(xs[0])
+        ebin(op, xs):
+            return (op == "+" or op == "-" or op == "*") and is_fragment(xs[0]) and is_fragment(xs[1])
+        _:
+            return false
+
+function counterexample(f, actual, expected):
+    array<int> pool = [0, 1, 0 - 1, 2, 0 - 2, 9223372036854775807, 0 - 9223372036854775807 - 1]
+    int n = len(f.args)
+    if n == 0:
+        int a = eval_int(actual, [], [])
+        int b = eval_int(expected, [], [])
+        if a != b:
+            return "0: " + to_string(a) + " != " + to_string(b)
+        return ""
+    if n == 1:
+        for v in pool:
+            array<int> vals = [v]
+            int a = eval_int(actual, f.args, vals)
+            int b = eval_int(expected, f.args, vals)
+            if a != b:
+                return f.args[0] + " = " + to_string(v) + ": " + to_string(a) + " != " + to_string(b)
+        return ""
+    for v1 in pool:
+        for v2 in pool:
+            array<int> vals = [v1, v2]
+            int a = eval_int(actual, f.args, vals)
+            int b = eval_int(expected, f.args, vals)
+            if a != b:
+                return f.args[0] + " = " + to_string(v1) + ", " + f.args[1] + " = " + to_string(v2) + ": " + to_string(a) + " != " + to_string(b)
+    return ""
+
+function verify_one(project, contract):
+    ast.Func f = find_func(project, contract.target)
+    ast.Expr expected = contract.expr
+    if not is_fragment(expected):
+        return "UNKNOWN: " + contract.target + " (contract outside proof fragment)"
+    ast.Expr actual = symbolic_return(f)
+    if is_unknown_marker(actual):
+        return "UNKNOWN: " + contract.target + " (outside proof fragment)"
+    if expr_eq(actual, expected):
+        return "PROVEN: " + contract.target
+    string ce = counterexample(f, actual, expected)
+    if ce != "":
+        return "VIOLATED: " + contract.target + " (counterexample: " + ce + ")"
+    return "UNKNOWN: " + contract.target + " (structurally different, no counterexample)"
+
+function is_unknown_marker(e):
+    match e:
+        evar(n):
+            return n == "__unknown__"
+        _:
+            return false
+
+function find_func(project, key):
+    for f in project.funcs:
+        if f.name == key:
+            return f
+    return ast.Func { name: "", args: [], body: [] }
+
+struct VerifyOut:
+    lines: array<string>
+    all_proven: bool
+
+function verify(project):
+    array<string> lines = []
+    int proven = 0
+    int not_proven = 0
+    for c in project.contracts:
+        string r = verify_one(project, c)
+        push(lines, r)
+        if starts_with(r, "PROVEN"):
+            proven = proven + 1
+        else:
+            not_proven = not_proven + 1
+    push(lines, to_string(len(project.contracts)) + " contract(s)")
+    return VerifyOut { lines: lines, all_proven: not_proven == 0 }
+
+function starts_with(s, prefix):
+    string a = s
+    string b = prefix
+    if len(a) < len(b):
+        return false
+    int i = 0
+    while i < len(b):
+        if a[i] != b[i]:
+            return false
+        i = i + 1
+    return true

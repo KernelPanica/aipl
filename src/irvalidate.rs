@@ -367,7 +367,7 @@ fn instr_type(
         },
         IrInstr::Call { ty, func, args, .. } => {
             match func.as_str() {
-                "char" | "to_string" | "int" | "byte" | "math.abs" => {
+                "char" | "to_string" | "int" | "byte" | "math.abs" | "exit" => {
                     if args.len() != 1 {
                         return Err(format!("{func}: wrong arity"));
                     }

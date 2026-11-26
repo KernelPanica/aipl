@@ -98,7 +98,15 @@ impl Infer {
         let a = self.resolve(a);
         let b = self.resolve(b);
         match (&a, &b) {
-            (Ty::Var(v), t) | (t, Ty::Var(v)) => self.bind(*v, t.clone()),
+            (Ty::Var(v), t) | (t, Ty::Var(v)) => {
+                // унификация переменной с самой собой — no-op, а не рекурсия типа
+                if let Ty::Var(w) = t {
+                    if w == v {
+                        return Ok(());
+                    }
+                }
+                self.bind(*v, t.clone())
+            }
             (Ty::Int, Ty::Int)
             | (Ty::Bool, Ty::Bool)
             | (Ty::Str, Ty::Str)
@@ -115,5 +123,25 @@ impl Infer {
             }
             _ => Err(format!("type mismatch: {a} vs {b}")),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn unify_var_with_itself_is_noop() {
+        let mut inf = Infer::default();
+        let v = inf.fresh();
+        assert!(inf.unify(&v, &v).is_ok());
+    }
+
+    #[test]
+    fn unify_var_with_container_of_itself_is_rejected() {
+        let mut inf = Infer::default();
+        let v = inf.fresh();
+        let c = Ty::Array(Box::new(v.clone()));
+        assert!(inf.unify(&v, &c).is_err());
     }
 }

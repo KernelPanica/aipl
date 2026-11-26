@@ -9,6 +9,12 @@ struct ExP:
     pos: int
     err: string
 
+function is_sym(tok, s):
+    return tok.kind == 4 and tok.text == s
+
+function is_ident(tok, s):
+    return tok.kind == 1 and tok.text == s
+
 struct BlkP:
     stmts: array<ast.Stmt>
     pos: int
@@ -28,20 +34,20 @@ function prec_of(ts, p):
         return 0
     ast.Token tok = t[p]
     if tok.kind == 1:
-        if tok.text == "or":
+        if is_ident(tok, "or"):
             return 1
-        if tok.text == "and":
+        if is_ident(tok, "and"):
             return 2
         return 0
     if tok.kind != 4:
         return 0
-    if tok.text == "==" or tok.text == "!=":
+    if is_sym(tok, "==") or is_sym(tok, "!="):
         return 3
-    if tok.text == "<" or tok.text == "<=" or tok.text == ">" or tok.text == ">=":
+    if is_sym(tok, "<") or is_sym(tok, "<=") or is_sym(tok, ">") or is_sym(tok, ">="):
         return 4
-    if tok.text == "+" or tok.text == "-":
+    if is_sym(tok, "+") or is_sym(tok, "-"):
         return 5
-    if tok.text == "*" or tok.text == "/" or tok.text == "%":
+    if is_sym(tok, "*") or is_sym(tok, "/") or is_sym(tok, "%"):
         return 6
     return 0
 
@@ -73,14 +79,14 @@ function parse_expr(ts, pos, prec):
 
 function parse_unary(ts, pos):
     array<ast.Token> t = ts
-    if pos < len(t) and t[pos].text == "-":
+    if pos < len(t) and is_sym(t[pos], "-"):
         ExP e = parse_unary(t, pos + 1)
         if e.err != "":
             return e
         array<ast.Expr> one = []
         push(one, e.value)
         return ExP { value: ast.Expr.eun("-", one), pos: e.pos, err: "" }
-    if pos < len(t) and t[pos].text == "not":
+    if pos < len(t) and is_ident(t[pos], "not"):
         ExP e = parse_unary(t, pos + 1)
         if e.err != "":
             return e
@@ -94,7 +100,7 @@ function call_args(ts, pos):
     array<ast.Token> t = ts
     array<ast.Expr> args = []
     int p = pos + 1
-    if p < len(t) and t[p].text == ")":
+    if p < len(t) and is_sym(t[p], ")"):
         return ExP { value: ast.Expr.earray(args), pos: p + 1, err: "" }
     bool done = false
     ExP out = ExP { value: ast.Expr.earray(args), pos: p, err: "" }
@@ -104,10 +110,10 @@ function call_args(ts, pos):
             return e
         push(args, e.value)
         p = e.pos
-        if p < len(t) and t[p].text == ",":
+        if p < len(t) and is_sym(t[p], ","):
             p = p + 1
             continue
-        if p < len(t) and t[p].text == ")":
+        if p < len(t) and is_sym(t[p], ")"):
             done = true
             p = p + 1
             continue
@@ -123,11 +129,11 @@ function parse_postfix(ts, pos):
     int p = base.pos
     bool done = false
     while not done:
-        if p < len(t) and t[p].text == "[":
+        if p < len(t) and is_sym(t[p], "["):
             ExP idx = parse_expr(t, p + 1, 0)
             if idx.err != "":
                 return idx
-            if idx.pos >= len(t) or t[idx.pos].text != "]":
+            if idx.pos >= len(t) or not is_sym(t[idx.pos], "]"):
                 return exp_err(idx.pos, "expected ]")
             array<ast.Expr> pair = []
             push(pair, node)
@@ -135,7 +141,7 @@ function parse_postfix(ts, pos):
             node = ast.Expr.eindex(pair)
             p = idx.pos + 1
             continue
-        if p + 2 < len(t) and t[p].text == "." and t[p + 1].kind == 1 and t[p + 2].text == "(":
+        if p + 2 < len(t) and is_sym(t[p], ".") and t[p + 1].kind == 1 and is_sym(t[p + 2], "("):
             string dotted = dotted_name(node)
             if dotted == "":
                 return exp_err(p, "only named functions are callable")
@@ -145,13 +151,13 @@ function parse_postfix(ts, pos):
             node = ast.Expr.ecall(dotted + "." + t[p + 1].text, unwrap_exprs(args.value))
             p = args.pos
             continue
-        if p + 1 < len(t) and t[p].text == "." and t[p + 1].kind == 1:
+        if p + 1 < len(t) and is_sym(t[p], ".") and t[p + 1].kind == 1:
             array<ast.Expr> one = []
             push(one, node)
             node = ast.Expr.efield(t[p + 1].text, one)
             p = p + 2
             continue
-        if p < len(t) and t[p].text == "(":
+        if p < len(t) and is_sym(t[p], "("):
             string n = var_name(node)
             if n == "":
                 return exp_err(p, "only named functions are callable")
@@ -201,17 +207,17 @@ function parse_primary(ts, pos):
         return ExP { value: ast.Expr.enum(lexer.digits_to_int(tok.text)), pos: pos + 1, err: "" }
     if tok.kind == 3:
         return ExP { value: ast.Expr.estr(tok.text), pos: pos + 1, err: "" }
-    if tok.text == "(":
+    if is_sym(tok, "("):
         ExP e = parse_expr(t, pos + 1, 0)
         if e.err != "":
             return e
-        if e.pos >= len(t) or t[e.pos].text != ")":
+        if e.pos >= len(t) or not is_sym(t[e.pos], ")"):
             return exp_err(e.pos, "expected )")
         return ExP { value: e.value, pos: e.pos + 1, err: "" }
-    if tok.text == "[":
+    if is_sym(tok, "["):
         array<ast.Expr> items = []
         int p = pos + 1
-        if p < len(t) and t[p].text == "]":
+        if p < len(t) and is_sym(t[p], "]"):
             return ExP { value: ast.Expr.earray(items), pos: p + 1, err: "" }
         bool done = false
         while not done:
@@ -220,64 +226,64 @@ function parse_primary(ts, pos):
                 return e
             push(items, e.value)
             p = e.pos
-            if p < len(t) and t[p].text == ",":
+            if p < len(t) and is_sym(t[p], ","):
                 p = p + 1
                 continue
-            if p < len(t) and t[p].text == "]":
+            if p < len(t) and is_sym(t[p], "]"):
                 done = true
                 p = p + 1
                 continue
             return exp_err(p, "expected , or ]")
         return ExP { value: ast.Expr.earray(items), pos: p, err: "" }
     if tok.kind == 1:
-        if tok.text == "true":
+        if is_ident(tok, "true"):
             return ExP { value: ast.Expr.ebool(true), pos: pos + 1, err: "" }
-        if tok.text == "false":
+        if is_ident(tok, "false"):
             return ExP { value: ast.Expr.ebool(false), pos: pos + 1, err: "" }
-        if tok.text == "none":
+        if is_ident(tok, "none"):
             return ExP { value: ast.Expr.enone, pos: pos + 1, err: "" }
-        if tok.text == "some" or tok.text == "ok" or tok.text == "error":
-            if pos + 1 < len(t) and t[pos + 1].text == "(":
+        if is_ident(tok, "some") or is_ident(tok, "ok") or is_ident(tok, "error"):
+            if pos + 1 < len(t) and is_sym(t[pos + 1], "("):
                 ExP inner = parse_expr(t, pos + 2, 0)
                 if inner.err != "":
                     return inner
-                if inner.pos >= len(t) or t[inner.pos].text != ")":
+                if inner.pos >= len(t) or not is_sym(t[inner.pos], ")"):
                     return exp_err(inner.pos, "expected )")
                 array<ast.Expr> one = []
                 push(one, inner.value)
-                if tok.text == "some":
+                if is_ident(tok, "some"):
                     return ExP { value: ast.Expr.esome(one), pos: inner.pos + 1, err: "" }
-                if tok.text == "ok":
+                if is_ident(tok, "ok"):
                     return ExP { value: ast.Expr.eok(one), pos: inner.pos + 1, err: "" }
                 return ExP { value: ast.Expr.eerr(one), pos: inner.pos + 1, err: "" }
             return exp_err(pos, "expected (")
         # struct literal: Name { ... } или module.Name { ... }
         string qualified = tok.text
         int p = pos + 1
-        if p + 1 < len(t) and t[p].text == "." and t[p + 1].kind == 1 and p + 2 < len(t) and t[p + 2].text == "{":
+        if p + 1 < len(t) and is_sym(t[p], ".") and t[p + 1].kind == 1 and p + 2 < len(t) and is_sym(t[p + 2], "{"):
             qualified = qualified + "." + t[p + 1].text
             p = p + 2
-        if p < len(t) and t[p].text == "{":
+        if p < len(t) and is_sym(t[p], "{"):
             array<ast.FieldInit> fields = []
             p = p + 1
-            if p < len(t) and t[p].text == "}":
+            if p < len(t) and is_sym(t[p], "}"):
                 return ExP { value: ast.Expr.estruct(qualified, fields), pos: p + 1, err: "" }
             bool done = false
             while not done:
                 if p >= len(t) or t[p].kind != 1:
                     return exp_err(p, "expected field name")
                 string fname = t[p].text
-                if p + 1 >= len(t) or t[p + 1].text != ":":
+                if p + 1 >= len(t) or not is_sym(t[p + 1], ":"):
                     return exp_err(p, "expected :")
                 ExP v = parse_expr(t, p + 2, 0)
                 if v.err != "":
                     return v
                 push(fields, ast.FieldInit { name: fname, value: v.value })
                 p = v.pos
-                if p < len(t) and t[p].text == ",":
+                if p < len(t) and is_sym(t[p], ","):
                     p = p + 1
                     continue
-                if p < len(t) and t[p].text == "}":
+                if p < len(t) and is_sym(t[p], "}"):
                     done = true
                     p = p + 1
                     continue
@@ -302,12 +308,12 @@ function parse_type(ts, pos):
     if first == "byte":
         return TyP { ty: ast.Ty.tbyte, pos: pos + 1, valid: true }
     if first == "array" or first == "option":
-        if pos + 1 >= len(t) or t[pos + 1].text != "<":
+        if pos + 1 >= len(t) or not is_sym(t[pos + 1], "<"):
             return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
         TyP inner = parse_type(t, pos + 2)
         if not inner.valid:
             return inner
-        if inner.pos >= len(t) or t[inner.pos].text != ">":
+        if inner.pos >= len(t) or not is_sym(t[inner.pos], ">"):
             return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
         array<ast.Ty> one = []
         push(one, inner.ty)
@@ -315,17 +321,17 @@ function parse_type(ts, pos):
             return TyP { ty: ast.Ty.tarray(one), pos: inner.pos + 1, valid: true }
         return TyP { ty: ast.Ty.toption(one), pos: inner.pos + 1, valid: true }
     if first == "result":
-        if pos + 1 >= len(t) or t[pos + 1].text != "<":
+        if pos + 1 >= len(t) or not is_sym(t[pos + 1], "<"):
             return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
         TyP a = parse_type(t, pos + 2)
         if not a.valid:
             return a
-        if a.pos >= len(t) or t[a.pos].text != ",":
+        if a.pos >= len(t) or not is_sym(t[a.pos], ","):
             return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
         TyP b = parse_type(t, a.pos + 1)
         if not b.valid:
             return b
-        if b.pos >= len(t) or t[b.pos].text != ">":
+        if b.pos >= len(t) or not is_sym(t[b.pos], ">"):
             return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
         array<ast.Ty> pair = []
         push(pair, a.ty)
@@ -335,7 +341,7 @@ function parse_type(ts, pos):
         return TyP { ty: ast.Ty.tint, pos: pos, valid: false }
     string n = first
     int p = pos + 1
-    if p + 1 < len(t) and t[p].text == "." and t[p + 1].kind == 1 and not lexer.is_keyword(t[p + 1].text):
+    if p + 1 < len(t) and is_sym(t[p], ".") and t[p + 1].kind == 1 and not lexer.is_keyword(t[p + 1].text):
         n = n + "." + t[p + 1].text
         p = p + 2
     return TyP { ty: ast.Ty.tnamed(n), pos: p, valid: true }
@@ -348,7 +354,7 @@ function stmt_of(line):
         return BlkP { stmts: [], pos: 0, err: "expected statement" }
     ast.Token first = t[0]
     array<ast.Stmt> one = []
-    if first.text == "return":
+    if is_ident(first, "return"):
         ExP e = parse_expr(t, 1, 0)
         if e.err != "":
             return BlkP { stmts: [], pos: 0, err: e.err }
@@ -358,13 +364,13 @@ function stmt_of(line):
         push(v, e.value)
         push(one, ast.Stmt.sreturn(v))
         return BlkP { stmts: one, pos: 0, err: "" }
-    if first.text == "print":
-        if len(t) < 3 or t[1].text != "(":
+    if is_ident(first, "print"):
+        if len(t) < 3 or not is_sym(t[1], "("):
             return BlkP { stmts: [], pos: 0, err: "expected print(" }
         ExP e = parse_expr(t, 2, 0)
         if e.err != "":
             return BlkP { stmts: [], pos: 0, err: e.err }
-        if e.pos >= len(t) or t[e.pos].text != ")":
+        if e.pos >= len(t) or not is_sym(t[e.pos], ")"):
             return BlkP { stmts: [], pos: 0, err: "expected )" }
         if e.pos + 1 != len(t):
             return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
@@ -372,19 +378,35 @@ function stmt_of(line):
         push(v, e.value)
         push(one, ast.Stmt.sprint(v))
         return BlkP { stmts: one, pos: 0, err: "" }
-    if first.text == "break" and len(t) == 1:
+    if is_ident(first, "exit"):
+        if len(t) < 3 or not is_sym(t[1], "("):
+            return BlkP { stmts: [], pos: 0, err: "expected exit(" }
+        ExP e = parse_expr(t, 2, 0)
+        if e.err != "":
+            return BlkP { stmts: [], pos: 0, err: e.err }
+        if e.pos >= len(t) or not is_sym(t[e.pos], ")"):
+            return BlkP { stmts: [], pos: 0, err: "expected )" }
+        if e.pos + 1 != len(t):
+            return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
+        array<ast.Expr> arg = []
+        push(arg, e.value)
+        array<ast.Expr> call_e = []
+        push(call_e, ast.Expr.ecall("exit", arg))
+        push(one, ast.Stmt.sprint(call_e))
+        return BlkP { stmts: one, pos: 0, err: "" }
+    if is_ident(first, "break") and len(t) == 1:
         push(one, ast.Stmt.sbreak)
         return BlkP { stmts: one, pos: 0, err: "" }
-    if first.text == "continue" and len(t) == 1:
+    if is_ident(first, "continue") and len(t) == 1:
         push(one, ast.Stmt.scontinue)
         return BlkP { stmts: one, pos: 0, err: "" }
-    if first.text == "push":
-        if len(t) < 4 or t[1].text != "(" or t[2].kind != 1 or t[3].text != ",":
+    if is_ident(first, "push"):
+        if len(t) < 4 or not is_sym(t[1], "(") or t[2].kind != 1 or not is_sym(t[3], ","):
             return BlkP { stmts: [], pos: 0, err: "expected push(name, expr)" }
         ExP e = parse_expr(t, 4, 0)
         if e.err != "":
             return BlkP { stmts: [], pos: 0, err: e.err }
-        if e.pos >= len(t) or t[e.pos].text != ")":
+        if e.pos >= len(t) or not is_sym(t[e.pos], ")"):
             return BlkP { stmts: [], pos: 0, err: "expected )" }
         if e.pos + 1 != len(t):
             return BlkP { stmts: [], pos: 0, err: "trailing tokens" }
@@ -392,11 +414,12 @@ function stmt_of(line):
         push(v, e.value)
         push(one, ast.Stmt.spush(t[2].text, v))
         return BlkP { stmts: one, pos: 0, err: "" }
-    if first.kind != 1 or lexer.is_keyword(first.text):
+    if first.kind != 1:
         return BlkP { stmts: [], pos: 0, err: "expected statement" }
+    # ключевые слова-типы (int, bool, ...) допустимы; parse_type отсеет прочие
     # типизированное объявление: <type> <name> = <expr>
     TyP ty = parse_type(t, 0)
-    if ty.valid and ty.pos + 1 < len(t) and t[ty.pos].kind == 1 and not lexer.is_keyword(t[ty.pos].text) and t[ty.pos + 1].text == "=":
+    if ty.valid and ty.pos + 1 < len(t) and t[ty.pos].kind == 1 and not lexer.is_keyword(t[ty.pos].text) and is_sym(t[ty.pos + 1], "="):
         ExP e = parse_expr(t, ty.pos + 2, 0)
         if e.err != "":
             return BlkP { stmts: [], pos: 0, err: e.err }
@@ -407,7 +430,7 @@ function stmt_of(line):
         push(one, ast.Stmt.slet(t[ty.pos].text, ty.ty, v))
         return BlkP { stmts: one, pos: 0, err: "" }
     # x = e | x[i] = e | x.f = e
-    if len(t) >= 3 and t[1].text == "=":
+    if len(t) >= 3 and is_sym(t[1], "="):
         ExP e = parse_expr(t, 2, 0)
         if e.err != "":
             return BlkP { stmts: [], pos: 0, err: e.err }
@@ -417,11 +440,11 @@ function stmt_of(line):
         push(v, e.value)
         push(one, ast.Stmt.ssetvar(first.text, v))
         return BlkP { stmts: one, pos: 0, err: "" }
-    if len(t) >= 5 and t[1].text == "[":
+    if len(t) >= 5 and is_sym(t[1], "["):
         ExP idx = parse_expr(t, 2, 0)
         if idx.err != "":
             return BlkP { stmts: [], pos: 0, err: idx.err }
-        if idx.pos >= len(t) or t[idx.pos].text != "]" or idx.pos + 1 >= len(t) or t[idx.pos + 1].text != "=":
+        if idx.pos >= len(t) or not is_sym(t[idx.pos], "]") or idx.pos + 1 >= len(t) or not is_sym(t[idx.pos + 1], "="):
             return BlkP { stmts: [], pos: 0, err: "expected ] =" }
         ExP e = parse_expr(t, idx.pos + 2, 0)
         if e.err != "":
@@ -433,7 +456,7 @@ function stmt_of(line):
         push(pair, e.value)
         push(one, ast.Stmt.ssetindex(first.text, pair))
         return BlkP { stmts: one, pos: 0, err: "" }
-    if len(t) >= 5 and t[1].text == "." and t[2].kind == 1 and t[3].text == "=":
+    if len(t) >= 5 and is_sym(t[1], ".") and t[2].kind == 1 and is_sym(t[3], "="):
         ExP e = parse_expr(t, 4, 0)
         if e.err != "":
             return BlkP { stmts: [], pos: 0, err: e.err }
@@ -473,8 +496,8 @@ function parse_stmt(lines, pos, indent):
     array<ast.Token> t = line.toks
     ast.Token first = t[0]
     array<ast.Stmt> one = []
-    if first.text == "if" or first.text == "while":
-        if t[len(t) - 1].text != ":":
+    if is_ident(first, "if") or is_ident(first, "while"):
+        if not is_sym(t[len(t) - 1], ":"):
             return BlkP { stmts: [], pos: pos, err: "expected trailing :" }
         array<ast.Token> cond_toks = token_slice(t, 1, len(t) - 1)
         ExP cond = parse_expr(cond_toks, 0, 0)
@@ -485,14 +508,14 @@ function parse_stmt(lines, pos, indent):
         BlkP body = nested_block(ls, pos + 1, indent, line.num)
         if body.err != "":
             return body
-        if first.text == "while":
+        if is_ident(first, "while"):
             array<ast.Expr> c = []
             push(c, cond.value)
             push(one, ast.Stmt.swhile(c, body.stmts))
             return BlkP { stmts: one, pos: body.pos, err: "" }
         array<ast.Stmt> otherwise = []
         int p = body.pos
-        if p < len(ls) and ls[p].indent == indent and len(ls[p].toks) == 2 and ls[p].toks[0].text == "else" and ls[p].toks[1].text == ":":
+        if p < len(ls) and ls[p].indent == indent and len(ls[p].toks) == 2 and is_ident(ls[p].toks[0], "else") and is_sym(ls[p].toks[1], ":"):
             BlkP els = nested_block(ls, p + 1, indent, ls[p].num)
             if els.err != "":
                 return els
@@ -502,10 +525,10 @@ function parse_stmt(lines, pos, indent):
         push(c, cond.value)
         push(one, ast.Stmt.sif(c, body.stmts, otherwise))
         return BlkP { stmts: one, pos: p, err: "" }
-    if first.text == "for":
-        if t[len(t) - 1].text != ":":
+    if is_ident(first, "for"):
+        if not is_sym(t[len(t) - 1], ":"):
             return BlkP { stmts: [], pos: pos, err: "expected trailing :" }
-        if len(t) < 5 or t[1].kind != 1 or lexer.is_keyword(t[1].text) or t[2].text != "in":
+        if len(t) < 5 or t[1].kind != 1 or lexer.is_keyword(t[1].text) or not is_ident(t[2], "in"):
             return BlkP { stmts: [], pos: pos, err: "expected for name in expression:" }
         array<ast.Token> iter_toks = token_slice(t, 3, len(t) - 1)
         ExP iter = parse_expr(iter_toks, 0, 0)
@@ -520,8 +543,8 @@ function parse_stmt(lines, pos, indent):
         push(c, iter.value)
         push(one, ast.Stmt.sfor(t[1].text, c, body.stmts))
         return BlkP { stmts: one, pos: body.pos, err: "" }
-    if first.text == "match":
-        if t[len(t) - 1].text != ":":
+    if is_ident(first, "match"):
+        if not is_sym(t[len(t) - 1], ":"):
             return BlkP { stmts: [], pos: pos, err: "expected trailing :" }
         array<ast.Token> scrut_toks = token_slice(t, 1, len(t) - 1)
         ExP scrut = parse_expr(scrut_toks, 0, 0)
@@ -534,7 +557,7 @@ function parse_stmt(lines, pos, indent):
         while p < len(ls) and ls[p].indent == indent + 4:
             ast.Line aline = ls[p]
             array<ast.Token> at = aline.toks
-            if at[len(at) - 1].text != ":":
+            if not is_sym(at[len(at) - 1], ":"):
                 return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected constructor pattern:" }
             array<string> bindings = []
             string ctor = at[0].text
@@ -545,16 +568,16 @@ function parse_stmt(lines, pos, indent):
                 if at[0].kind != 1:
                     return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected constructor name" }
                 if len(at) > 2:
-                    if at[1].text != "(" or at[len(at) - 2].text != ")":
+                    if not is_sym(at[1], "(") or not is_sym(at[len(at) - 2], ")"):
                         return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected constructor(name, ...)" }
                     int bi = 2
                     while bi < len(at) - 2:
-                        if at[bi].kind != 1 and at[bi].text != "_":
+                        if at[bi].kind != 1 and not is_ident(at[bi], "_"):
                             return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected binding name" }
                         push(bindings, at[bi].text)
                         bi = bi + 1
                         if bi < len(at) - 2:
-                            if at[bi].text != ",":
+                            if not is_sym(at[bi], ","):
                                 return BlkP { stmts: [], pos: p, err: to_string(aline.num) + ": expected ," }
                             bi = bi + 1
             BlkP abody = nested_block(ls, p + 1, indent + 4, aline.num)
@@ -595,13 +618,13 @@ function parse_struct_decl(lines, pos, module, project_in):
     array<ast.Line> ls = lines
     ast.Line line = ls[pos]
     array<ast.Token> t = line.toks
-    if len(t) != 3 or t[2].text != ":" or t[1].kind != 1 or lexer.is_keyword(t[1].text):
+    if len(t) != 3 or not is_sym(t[2], ":") or t[1].kind != 1 or lexer.is_keyword(t[1].text):
         return ProjP { project: project, err: to_string(line.num) + ": expected struct Name:" }
     array<ast.FieldD> fields = []
     int p = pos + 1
     while p < len(ls) and ls[p].indent == 4:
         array<ast.Token> ft = ls[p].toks
-        if len(ft) < 3 or ft[0].kind != 1 or lexer.is_keyword(ft[0].text) or ft[1].text != ":":
+        if len(ft) < 3 or ft[0].kind != 1 or lexer.is_keyword(ft[0].text) or not is_sym(ft[1], ":"):
             return ProjP { project: project, err: to_string(ls[p].num) + ": expected field: type" }
         TyP fty = parse_type(ft, 2)
         if not fty.valid or fty.pos != len(ft):
@@ -626,7 +649,7 @@ function parse_variant_decl(lines, pos, module, project_in):
     array<ast.Line> ls = lines
     ast.Line line = ls[pos]
     array<ast.Token> t = line.toks
-    if len(t) != 3 or t[2].text != ":" or t[1].kind != 1 or lexer.is_keyword(t[1].text):
+    if len(t) != 3 or not is_sym(t[2], ":") or t[1].kind != 1 or lexer.is_keyword(t[1].text):
         return ProjP { project: project, err: to_string(line.num) + ": expected variant Name:" }
     array<ast.CtorD> ctors = []
     int p = pos + 1
@@ -636,7 +659,7 @@ function parse_variant_decl(lines, pos, module, project_in):
             return ProjP { project: project, err: to_string(ls[p].num) + ": expected constructor name" }
         array<ast.Ty> payloads = []
         if len(ct) > 1:
-            if ct[1].text != "(" or ct[len(ct) - 1].text != ")":
+            if not is_sym(ct[1], "(") or not is_sym(ct[len(ct) - 1], ")"):
                 return ProjP { project: project, err: to_string(ls[p].num) + ": expected constructor(type, ...)" }
             array<ast.Token> inner = token_slice(ct, 2, len(ct) - 1)
             array<array<ast.Token>> parts = split_commas(inner)
@@ -670,11 +693,11 @@ function split_commas(toks):
     int depth = 0
     int i = 0
     while i < len(t):
-        if t[i].text == "<":
+        if is_sym(t[i], "<"):
             depth = depth + 1
-        if t[i].text == ">":
+        if is_sym(t[i], ">"):
             depth = depth - 1
-        if t[i].text == "," and depth == 0:
+        if is_sym(t[i], ",") and depth == 0:
             push(parts, cur)
             cur = []
         else:
@@ -688,9 +711,9 @@ function parse_function_decl(lines, pos, module, project_in):
     array<ast.Line> ls = lines
     ast.Line line = ls[pos]
     array<ast.Token> t = line.toks
-    if len(t) < 4 or t[len(t) - 1].text != ":" or t[1].kind != 1 or lexer.is_keyword(t[1].text):
+    if len(t) < 4 or not is_sym(t[len(t) - 1], ":") or t[1].kind != 1 or lexer.is_keyword(t[1].text):
         return ProjP { project: project, err: to_string(line.num) + ": expected function name(args):" }
-    if t[2].text != "(" or t[len(t) - 2].text != ")":
+    if not is_sym(t[2], "(") or not is_sym(t[len(t) - 2], ")"):
         return ProjP { project: project, err: to_string(line.num) + ": expected function name(args):" }
     array<string> args = []
     int i = 3
@@ -701,7 +724,7 @@ function parse_function_decl(lines, pos, module, project_in):
             push(args, t[i].text)
             i = i + 1
             if i < len(t) - 2:
-                if t[i].text != ",":
+                if not is_sym(t[i], ","):
                     return ProjP { project: project, err: to_string(line.num) + ": expected ," }
                 i = i + 1
         else:
@@ -727,7 +750,7 @@ function parse_module(lines, module, project_in):
         if ls[p].indent != 0:
             return ProjP { project: project, err: to_string(ls[p].num) + ": top-level statements must have no indentation" }
         array<ast.Token> t = ls[p].toks
-        if t[0].text == "struct":
+        if is_ident(t[0], "struct"):
             ProjP r = parse_struct_decl(ls, p, module, project)
             if r.err != "":
                 return r
@@ -736,7 +759,7 @@ function parse_module(lines, module, project_in):
             while p < len(ls) and ls[p].indent == 4:
                 p = p + 1
             continue
-        if t[0].text == "variant":
+        if is_ident(t[0], "variant"):
             ProjP r = parse_variant_decl(ls, p, module, project)
             if r.err != "":
                 return r
@@ -745,7 +768,7 @@ function parse_module(lines, module, project_in):
             while p < len(ls) and ls[p].indent == 4:
                 p = p + 1
             continue
-        if t[0].text == "function":
+        if is_ident(t[0], "function"):
             ProjP r = parse_function_decl(ls, p, module, project)
             if r.err != "":
                 return r
@@ -771,7 +794,7 @@ function parse_core(lines, project_in):
         if ls[p].indent != 0:
             return ProjP { project: project, err: to_string(ls[p].num) + ": top-level statements must have no indentation" }
         array<ast.Token> t = ls[p].toks
-        if t[0].text == "use" and not main_seen:
+        if is_ident(t[0], "use") and not main_seen:
             if len(t) != 2 or t[1].kind != 1:
                 return ProjP { project: project, err: to_string(ls[p].num) + ": expected use module" }
             if not ast.list_has(project.modules, t[1].text):
@@ -781,8 +804,8 @@ function parse_core(lines, project_in):
             project.uses = us
             p = p + 1
             continue
-        if t[0].text == "main" and not main_seen:
-            if len(t) != 2 or t[1].text != ":":
+        if is_ident(t[0], "main") and not main_seen:
+            if len(t) != 2 or not is_sym(t[1], ":"):
                 return ProjP { project: project, err: to_string(ls[p].num) + ": expected main:" }
             BlkP body = nested_block(ls, p + 1, 0, ls[p].num)
             if body.err != "":
@@ -804,7 +827,7 @@ function parse_dependencies(lines, project_in):
     int p = 0
     while p < len(ls):
         array<ast.Token> t = ls[p].toks
-        if len(t) < 2 or t[0].text != "dependency":
+        if len(t) < 2 or not is_ident(t[0], "dependency"):
             return ProjP { project: project, err: to_string(ls[p].num) + ": expected dependency" }
         if t[1].kind != 1:
             return ProjP { project: project, err: to_string(ls[p].num) + ": expected dependency name" }
@@ -817,11 +840,11 @@ function parse_dependencies(lines, project_in):
             for m in project.modules:
                 push(consumers, m)
         else:
-            if len(t) < 5 or t[2].text != "for" or t[3].text != "[" or t[len(t) - 1].text != "]":
+            if len(t) < 5 or not is_ident(t[2], "for") or not is_sym(t[3], "[") or not is_sym(t[len(t) - 1], "]"):
                 return ProjP { project: project, err: to_string(ls[p].num) + ": expected dependency name [for [...]]" }
             int i = 4
             while i < len(t) - 1:
-                if i + 2 >= len(t) or t[i].kind != 1 or t[i + 1].text != "." or t[i + 2].text != "aipl":
+                if i + 2 >= len(t) or t[i].kind != 1 or not is_sym(t[i + 1], ".") or not is_ident(t[i + 2], "aipl"):
                     return ProjP { project: project, err: to_string(ls[p].num) + ": expected .aipl filename" }
                 string m = t[i].text
                 if m != "core" and not ast.list_has(project.modules, m):
@@ -829,7 +852,7 @@ function parse_dependencies(lines, project_in):
                 push(consumers, m)
                 i = i + 3
                 if i < len(t) - 1:
-                    if t[i].text != ",":
+                    if not is_sym(t[i], ","):
                         return ProjP { project: project, err: to_string(ls[p].num) + ": expected , between filenames" }
                     i = i + 1
         for consumer in consumers:
@@ -849,7 +872,7 @@ function parse_requirements(lines, project_in):
     int p = 0
     while p < len(ls):
         array<ast.Token> t = ls[p].toks
-        if len(t) < 7 or t[0].text != "require" or t[1].kind != 1 or t[2].text != "." or t[3].kind != 1 or t[4].text != ":" or t[5].text != "result" or t[6].text != "==":
+        if len(t) < 7 or not is_ident(t[0], "require") or t[1].kind != 1 or not is_sym(t[2], ".") or t[3].kind != 1 or not is_sym(t[4], ":") or not is_ident(t[5], "result") or not is_sym(t[6], "=="):
             return ProjP { project: project, err: to_string(ls[p].num) + ": expected require module.function: result == expression" }
         string target = t[1].text + "." + t[3].text
         if not func_exists(project, target):
@@ -910,7 +933,7 @@ function canonicalize_ty(t, module, project):
             else:
                 out = module + "." + n
             if not type_exists(project, out):
-                return TyP { ty: t, pos: 0, valid: false }
+                return TyP { ty: ast.Ty.tnamed(out), pos: 0, valid: false }
             return TyP { ty: ast.Ty.tnamed(out), pos: 0, valid: true }
         tarray(inner):
             TyP r = canonicalize_ty(inner[0], module, project)

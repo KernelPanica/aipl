@@ -1,0 +1,80 @@
+# Коды машиночитаемой диагностики C1 (соответствуют схеме C0).
+
+function code_for(message):
+    if ast.str_contains(message, "invalid character"):
+        return "E0101"
+    if ast.str_contains(message, "unterminated string"):
+        return "E0102"
+    if ast.str_contains(message, "invalid numeric literal"):
+        return "E0103"
+    if ast.str_contains(message, "indentation"):
+        return "E0105"
+    if ast.str_contains(message, "trailing tokens"):
+        return "E0201"
+    if ast.str_contains(message, "expected"):
+        return "E0202"
+    if ast.str_contains(message, "duplicate function"):
+        return "E0203"
+    if ast.str_contains(message, "duplicate parameter"):
+        return "E0204"
+    if ast.str_contains(message, "invalid identifier"):
+        return "E0207"
+    if ast.str_contains(message, "unsupported dependency"):
+        return "E0301"
+    if ast.str_contains(message, "unknown dependency target"):
+        return "E0302"
+    if ast.str_contains(message, "reserved module math"):
+        return "E0303"
+    if ast.str_contains(message, "type mismatch"):
+        return "E0401"
+    if ast.str_contains(message, "cannot infer"):
+        return "E0402"
+    if ast.str_contains(message, "unknown variable"):
+        return "E0403"
+    if ast.str_contains(message, "undeclared variable"):
+        return "E0404"
+    if ast.str_contains(message, "duplicate variable"):
+        return "E0405"
+    if ast.str_contains(message, "unknown field"):
+        return "E0406"
+    if ast.str_contains(message, "unknown type"):
+        return "E0407"
+    if ast.str_contains(message, "recursive type"):
+        return "E0408"
+    if ast.str_contains(message, "cannot assign to parameter"):
+        return "E0501"
+    if ast.str_contains(message, "cannot mutate parameter"):
+        return "E0502"
+    if ast.str_contains(message, "module access denied"):
+        return "E0601"
+    if ast.str_contains(message, "math access denied"):
+        return "E0602"
+    if ast.str_contains(message, "io only allowed in core"):
+        return "E0603"
+    if ast.str_contains(message, "print only allowed in core"):
+        return "E0604"
+    if ast.str_contains(message, "type access denied"):
+        return "E0605"
+    if ast.str_contains(message, "missing return"):
+        return "E0701"
+    if ast.str_contains(message, "unreachable"):
+        return "E0702"
+    if ast.str_contains(message, "outside loop"):
+        return "E0703"
+    if ast.str_contains(message, "non-exhaustive match"):
+        return "E0704"
+    if ast.str_contains(message, "degenerate"):
+        return "E0707"
+    if ast.str_contains(message, "unknown contract target"):
+        return "E0801"
+    if ast.str_contains(message, "contract outside proof fragment"):
+        return "E0802"
+    if ast.str_contains(message, "not all contracts are PROVEN"):
+        return "E0803"
+    if ast.str_contains(message, "native compilation failed"):
+        return "E1001"
+    return "E0001"
+
+function format_error(message):
+    string code = code_for(message)
+    return "AIPL_ERROR[" + code + "]: " + message

@@ -122,6 +122,7 @@ impl<'a> Lowerer<'a> {
                 "char" | "to_string" => Ty::Str,
                 "byte" => Ty::Byte,
                 "range" => Ty::Array(Box::new(Ty::Int)),
+                "exit" => Ty::Int,
                 "read_file" => Ty::Result_(Box::new(Ty::Str), Box::new(Ty::Str)),
                 "write_file" => Ty::Result_(Box::new(Ty::Int), Box::new(Ty::Str)),
                 "args" => Ty::Array(Box::new(Ty::Str)),
@@ -597,6 +598,7 @@ impl<'a> Lowerer<'a> {
                 Some(Ty::Str),
             ],
             "range" => vec![Some(Ty::Int), Some(Ty::Int)],
+            "exit" => vec![Some(Ty::Int)],
             "byte" => vec![Some(Ty::Int)],
             "int" => vec![Some(Ty::Byte)],
             "math.abs" => vec![Some(Ty::Int)],
@@ -628,6 +630,7 @@ impl<'a> Lowerer<'a> {
                 "read_file",
                 Ty::Result_(Box::new(Ty::Str), Box::new(Ty::Str)),
             ),
+            "exit" => ("exit", Ty::Int),
             "write_file" => (
                 "write_file",
                 Ty::Result_(Box::new(Ty::Int), Box::new(Ty::Str)),

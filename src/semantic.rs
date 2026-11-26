@@ -368,6 +368,15 @@ impl<'a> Checker<'a> {
                 }
                 Ok(Ty::Array(Box::new(Ty::Int)))
             }
+            "exit" => {
+                if !io {
+                    return Err("io only allowed in core".into());
+                }
+                arity(name, args, 1)?;
+                let t = self.expr(&args[0], sc, module, io)?;
+                self.infer.unify(&t, &Ty::Int)?;
+                Ok(Ty::Int)
+            }
             "read_file" => {
                 if !io {
                     return Err("io only allowed in core".into());

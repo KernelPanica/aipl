@@ -157,7 +157,8 @@ function lex(src):
                 continue
             err = "invalid character at " + to_string(line_no) + ":" + to_string(col)
         if err == "":
-            push(lines, ast.Line { indent: indent, num: line_no, toks: toks })
+            if len(toks) > 0:
+                push(lines, ast.Line { indent: indent, num: line_no, toks: toks })
     return LexOut { lines: lines, err: err }
 
 function digits_to_int(text):

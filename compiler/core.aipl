@@ -1,22 +1,90 @@
 use lexer
 use ast
 use parser
+use semantic
+use codegen
+use verifier
+use diagnostics
 main:
-    result<string, string> r = read_file("source.aipl")
-    match r:
-        error(msg):
-            print("io: " + msg)
-        ok(src):
-            array<parser.SourceFile> files = []
-            push(files, parser.SourceFile { name: "core.aipl", text: "use calc\nmain:\n    print(calc.add(1, 2))\n" })
-            push(files, parser.SourceFile { name: "calc.aipl", text: "function add(a, b):\n    return a + b\n" })
-            push(files, parser.SourceFile { name: "dependencies.aipl", text: "" })
-            push(files, parser.SourceFile { name: "requirements.aipl", text: "" })
-            parser.ProjP p = parser.load_project(files)
-            if p.err == "":
-                for f in p.project.funcs:
-                    print("fn " + f.name)
-                for s in p.project.main_body:
-                    print("stmt")
-            else:
-                print("error: " + p.err)
+    array<string> argv = args()
+    if len(argv) != 3:
+        print("usage: aiplc-c1 <check|verify|emit|build> <project-dir>")
+    else:
+        string cmd = argv[1]
+        string dir = argv[2]
+        result<array<string>, string> listed = list_dir(dir)
+        match listed:
+            error(msg):
+                print(diagnostics.format_error(msg))
+                exit(1)
+            ok(names):
+                array<parser.SourceFile> files = []
+                int i = 0
+                bool io_ok = true
+                string io_err = ""
+                while i < len(names) and io_ok:
+                    string n = names[i]
+                    if ast.ends_with(n, ".aipl"):
+                        result<string, string> content = read_file(dir + "/" + n)
+                        match content:
+                            error(msg):
+                                io_ok = false
+                                io_err = msg
+                            ok(text):
+                                push(files, parser.SourceFile { name: n, text: text })
+                    i = i + 1
+                if not io_ok:
+                    print(diagnostics.format_error(io_err))
+                    exit(1)
+                else:
+                    parser.ProjP p = parser.load_project(files)
+                    if p.err != "":
+                        print(diagnostics.format_error(p.err))
+                        exit(1)
+                    else:
+                        semantic.SemOut so = semantic.check(p.project)
+                        if so.err != "":
+                            print(diagnostics.format_error(so.err))
+                            exit(1)
+                        else:
+                            if cmd == "check":
+                                print("OK: syntax and semantic checks")
+                            if cmd == "emit":
+                                string rust = codegen.generate(p.project, so.sigs)
+                                print(rust)
+                            if cmd == "verify":
+                                verifier.VerifyOut vo = verifier.verify(p.project)
+                                for line in vo.lines:
+                                    print(line)
+                                if not vo.all_proven:
+                                    print(diagnostics.format_error("not all contracts are PROVEN"))
+                                    exit(1)
+                            if cmd == "build":
+                                verifier.VerifyOut vo = verifier.verify(p.project)
+                                for line in vo.lines:
+                                    print(line)
+                                if not vo.all_proven:
+                                    print(diagnostics.format_error("not all contracts are PROVEN"))
+                                    exit(1)
+                                else:
+                                    string rust = codegen.generate(p.project, so.sigs)
+                                    string out_dir = dir + "/build"
+                                    array<string> mkdir_args = ["-p", out_dir]
+                                    array<string> mkdir_res = run_process("mkdir", mkdir_args, "")
+                                    result<int, string> wr = write_file(out_dir + "/generated.rs", rust)
+                                    match wr:
+                                        error(msg):
+                                            print(diagnostics.format_error(msg))
+                                            exit(1)
+                                        ok(zero):
+                                            array<string> rustc_args = ["--edition=2021", "--crate-name", "aipl_app", "-O", out_dir + "/generated.rs", "-o", out_dir + "/app"]
+                                            array<string> res = run_process("rustc", rustc_args, "")
+                                            if res[0] == "0":
+                                                print("Built " + out_dir + "/app")
+                                            else:
+                                                print(diagnostics.format_error("native compilation failed"))
+                                                print(res[2])
+                                                exit(1)
+                            if cmd != "check" and cmd != "emit" and cmd != "verify" and cmd != "build":
+                                print(diagnostics.format_error("unknown command " + cmd))
+                                exit(1)

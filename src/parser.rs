@@ -354,6 +354,19 @@ pub fn stmt_of(line: &Line) -> R<S> {
             ex.finish()?;
             return Ok(S::Print(e));
         }
+        "exit" => {
+            // exit(code) — оператор завершения процесса (через print-обёртку;
+            // выражение дивергирует, печать не выполняется)
+            let mut ex = Ex {
+                toks: &toks[1..],
+                pos: 0,
+            };
+            ex.need("(")?;
+            let e = ex.expr(0)?;
+            ex.need(")")?;
+            ex.finish()?;
+            return Ok(S::Print(E::Call("exit".into(), vec![e])));
+        }
         "break" if toks.len() == 1 => return Ok(S::Break),
         "continue" if toks.len() == 1 => return Ok(S::Continue),
         "push" => {

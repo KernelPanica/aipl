@@ -1,0 +1,1259 @@
+# Семантический анализ и вывод типов (C1).
+
+struct SemState:
+    subst: array<types.SubstPair>
+    next_var: int
+    deferred: int
+    err: string
+    sigs: array<SigEntry>
+
+struct SigEntry:
+    name: string
+    params: array<ast.Ty>
+    ret: ast.Ty
+
+struct VarEntry:
+    name: string
+    ty: ast.Ty
+
+struct Scope:
+    frames: array<array<VarEntry>>
+    params: array<string>
+
+struct TyR:
+    st: SemState
+    ty: ast.Ty
+
+struct StR:
+    st: SemState
+    sc: Scope
+
+struct LookupR:
+    found: bool
+    ty: ast.Ty
+
+function scope_new():
+    array<array<VarEntry>> frames = []
+    push(frames, [])
+    return Scope { frames: frames, params: [] }
+
+function scope_lookup(sc, n):
+    Scope s = sc
+    int fi = len(s.frames) - 1
+    while fi >= 0:
+        for v in s.frames[fi]:
+            if v.name == n:
+                return LookupR { found: true, ty: v.ty }
+        fi = fi - 1
+    return LookupR { found: false, ty: ast.Ty.tint }
+
+function scope_declare(st, sc, n, t):
+    Scope s = sc
+    int top = len(s.frames) - 1
+    for v in s.frames[top]:
+        if v.name == n:
+            return StR { st: st_set_err(st, "duplicate variable " + n), sc: s }
+    array<VarEntry> frame = s.frames[top]
+    push(frame, VarEntry { name: n, ty: t })
+    array<array<VarEntry>> frames = s.frames
+    frames[top] = frame
+    s.frames = frames
+    return StR { st: st, sc: s }
+
+function scope_push(sc):
+    Scope s = sc
+    array<array<VarEntry>> frames = s.frames
+    push(frames, [])
+    s.frames = frames
+    return s
+
+function scope_pop(sc):
+    Scope s = sc
+    array<array<VarEntry>> frames = s.frames
+    array<array<VarEntry>> out = []
+    int i = 0
+    while i < len(frames) - 1:
+        push(out, frames[i])
+        i = i + 1
+    s.frames = out
+    return s
+
+function st_ok():
+    return SemState { subst: [], next_var: 0, deferred: 0, err: "", sigs: [] }
+
+function st_err_d(msg):
+    return SemState { subst: [], next_var: 0, deferred: 0, err: msg, sigs: [] }
+
+function st_set_err(st, msg):
+    return SemState { subst: st.subst, next_var: st.next_var, deferred: st.deferred, err: msg, sigs: st.sigs }
+
+function st_fresh(st):
+    SemState s = st
+    ast.Ty v = ast.Ty.tvar(s.next_var)
+    s.next_var = s.next_var + 1
+    return TyR { st: s, ty: v }
+
+function st_unify(st, a, b):
+    SemState s = st
+    types.UnifyR r = types.unify(s.subst, a, b)
+    s = st_set_err(s, r.err)
+    s.subst = r.subst
+    return s
+
+function st_defer(st, final_round):
+    SemState s = st
+    if final_round:
+        s = st_set_err(s, "cannot infer type (ambiguous; add a typed local declaration)")
+    else:
+        s.deferred = s.deferred + 1
+    return s
+
+function st_type_of(st, t):
+    return types.ty_resolve(st.subst, t)
+
+# ---------- доступ ----------
+
+function access_allowed(project, owner, consumer):
+    return parser.access_allowed(project, owner, consumer)
+
+function variant_ctor(project, module, name):
+    # возвращает "canonical|ctor" или "" — через строки, чтобы избежать option-структур
+    array<string> parts = split_last_dot(name)
+    if len(parts) != 2:
+        return ""
+    string t = parts[0]
+    string c = parts[1]
+    string canonical = t
+    if not ast.str_contains(t, "."):
+        canonical = module + "." + t
+    for v in project.variants:
+        if v.name == canonical:
+            for cd in v.ctors:
+                if cd.name == c:
+                    return canonical + "|" + c
+    return ""
+
+function split_last_pipe(s):
+    array<string> out = []
+    int i = len(s) - 1
+    while i >= 0:
+        if int(s[i]) == 124:
+            push(out, parser.substring(s, 0, i))
+            push(out, parser.substring(s, i + 1, len(s)))
+            return out
+        i = i - 1
+    return out
+
+function split_last_dot(s):
+    array<string> out = []
+    string cur = s
+    int i = len(s) - 1
+    while i >= 0:
+        if int(s[i]) == 46:
+            push(out, parser.substring(s, 0, i))
+            push(out, parser.substring(s, i + 1, len(s)))
+            return out
+        i = i - 1
+    return out
+
+function ctor_payloads(project, canonical, ctor):
+    for v in project.variants:
+        if v.name == canonical:
+            for cd in v.ctors:
+                if cd.name == ctor:
+                    return cd.payloads
+    return []
+
+function struct_fields(project, canonical):
+    for s in project.structs:
+        if s.name == canonical:
+            return s.fields
+    return []
+
+function flatten_dotted(e):
+    match e:
+        evar(n):
+            return n
+        efield(f, base):
+            string d = flatten_dotted(base[0])
+            if d == "":
+                return ""
+            return d + "." + f
+        _:
+            return ""
+
+# ---------- выражения ----------
+
+function sem_expr(st, sc, project, e, module, io, final_round):
+    match e:
+        enum(n):
+            return TyR { st: st, ty: ast.Ty.tint }
+        ebool(b):
+            return TyR { st: st, ty: ast.Ty.tbool }
+        estr(s):
+            return TyR { st: st, ty: ast.Ty.tstr }
+        evar(n):
+            LookupR r = scope_lookup(sc, n)
+            if r.found:
+                return TyR { st: st, ty: r.ty }
+            return TyR { st: st_set_err(st, "unknown variable " + n), ty: ast.Ty.tint }
+        eun(op, xs):
+            TyR x = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if x.st.err != "":
+                return x
+            if op == "-":
+                SemState s = st_unify(x.st, x.ty, ast.Ty.tint)
+                return TyR { st: s, ty: ast.Ty.tint }
+            SemState s = st_unify(x.st, x.ty, ast.Ty.tbool)
+            return TyR { st: s, ty: ast.Ty.tbool }
+        ebin(op, xs):
+            return sem_binop(st, sc, project, op, xs[0], xs[1], module, io, final_round)
+        ecall(name, args):
+            return sem_call(st, sc, project, name, args, module, io, final_round)
+        eindex(xs):
+            TyR b = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if b.st.err != "":
+                return b
+            TyR i = sem_expr(b.st, sc, project, xs[1], module, io, final_round)
+            if i.st.err != "":
+                return i
+            SemState s = st_unify(i.st, i.ty, ast.Ty.tint)
+            if s.err != "":
+                return TyR { st: s, ty: ast.Ty.tint }
+            ast.Ty bt = st_type_of(s, b.ty)
+            match bt:
+                tstr:
+                    return TyR { st: s, ty: ast.Ty.tbyte }
+                tarray(elem):
+                    return TyR { st: s, ty: elem[0] }
+                tvar(v):
+                    SemState s2 = st_defer(s, final_round)
+                    TyR f = st_fresh(s2)
+                    return f
+                _:
+                    return TyR { st: st_set_err(s, "indexing requires string or array"), ty: ast.Ty.tint }
+        efield(f, xs):
+            # конструктор варианта без полей: Shape.point (переменная имеет приоритет)
+            bool is_var = false
+            match xs[0]:
+                evar(n):
+                    is_var = scope_lookup(sc, n).found
+                _:
+                    is_var = false
+            if not is_var:
+                string dotted = flatten_dotted(xs[0])
+                if dotted != "":
+                    string hit = variant_ctor(project, module, dotted + "." + f)
+                    if hit != "":
+                        array<string> parts = split_last_pipe(hit)
+                        if len(ctor_payloads(project, parts[0], parts[1])) == 0:
+                            return TyR { st: st, ty: ast.Ty.tnamed(parts[0]) }
+            TyR b = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if b.st.err != "":
+                return b
+            ast.Ty bt = st_type_of(b.st, b.ty)
+            match bt:
+                tnamed(canonical):
+                    array<ast.FieldD> fields = struct_fields(project, canonical)
+                    for fd in fields:
+                        if fd.name == f:
+                            return TyR { st: b.st, ty: fd.ty }
+                    return TyR { st: st_set_err(b.st, "unknown field " + f + " of " + canonical), ty: ast.Ty.tint }
+                tvar(v):
+                    SemState s2 = st_defer(b.st, final_round)
+                    TyR fr = st_fresh(s2)
+                    return fr
+                _:
+                    return TyR { st: st_set_err(b.st, "field access requires struct"), ty: ast.Ty.tint }
+        earray(items):
+            TyR fv = st_fresh(st)
+            ast.Ty elem = fv.ty
+            SemState s = fv.st
+            for item in items:
+                if s.err != "":
+                    return TyR { st: s, ty: elem }
+                TyR it = sem_expr(s, sc, project, item, module, io, final_round)
+                s = st_unify(it.st, elem, it.ty)
+            array<ast.Ty> one = []
+            push(one, elem)
+            return TyR { st: s, ty: ast.Ty.tarray(one) }
+        estruct(name, fields):
+            string canonical = name
+            if not ast.str_contains(name, "."):
+                canonical = module + "." + name
+            else:
+                array<string> parts = parser.split_dot(name)
+                if not access_allowed(project, parts[0], module):
+                    return TyR { st: st_set_err(st, "type access denied: " + module + " -> " + parts[0]), ty: ast.Ty.tint }
+            array<ast.FieldD> decl = struct_fields(project, canonical)
+            if len(decl) == 0:
+                return TyR { st: st_set_err(st, "unknown struct " + canonical), ty: ast.Ty.tint }
+            array<string> seen = []
+            SemState s = st
+            for fi in fields:
+                if ast.list_has(seen, fi.name):
+                    return TyR { st: st_set_err(s, "duplicate field " + fi.name), ty: ast.Ty.tint }
+                push(seen, fi.name)
+                ast.Ty declared = field_type_of(decl, fi.name)
+                if ast.ty_eq(declared, ast.Ty.tint) and not field_exists(decl, fi.name):
+                    return TyR { st: st_set_err(s, "unknown field " + fi.name + " of " + canonical), ty: ast.Ty.tint }
+                TyR v = sem_expr(s, sc, project, fi.value, module, io, final_round)
+                if v.st.err != "":
+                    return v
+                s = st_unify(v.st, declared, v.ty)
+            for fd in decl:
+                if not ast.list_has(seen, fd.name):
+                    return TyR { st: st_set_err(s, "missing field " + fd.name + " of " + canonical), ty: ast.Ty.tint }
+            return TyR { st: s, ty: ast.Ty.tnamed(canonical) }
+        esome(xs):
+            TyR x = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if x.st.err != "":
+                return x
+            array<ast.Ty> one = []
+            push(one, x.ty)
+            return TyR { st: x.st, ty: ast.Ty.toption(one) }
+        enone:
+            TyR fv = st_fresh(st)
+            array<ast.Ty> one = []
+            push(one, fv.ty)
+            return TyR { st: fv.st, ty: ast.Ty.toption(one) }
+        eok(xs):
+            TyR x = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if x.st.err != "":
+                return x
+            TyR fv = st_fresh(x.st)
+            array<ast.Ty> pair = []
+            push(pair, x.ty)
+            push(pair, fv.ty)
+            return TyR { st: fv.st, ty: ast.Ty.tresult(pair) }
+        eerr(xs):
+            TyR x = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if x.st.err != "":
+                return x
+            TyR fv = st_fresh(x.st)
+            array<ast.Ty> pair = []
+            push(pair, fv.ty)
+            push(pair, x.ty)
+            return TyR { st: fv.st, ty: ast.Ty.tresult(pair) }
+
+function field_exists(decl, n):
+    for fd in decl:
+        if fd.name == n:
+            return true
+    return false
+
+function field_type_of(decl, n):
+    for fd in decl:
+        if fd.name == n:
+            return fd.ty
+    return ast.Ty.tint
+
+function sem_binop(st, sc, project, op, a, b, module, io, final_round):
+    TyR ta = sem_expr(st, sc, project, a, module, io, final_round)
+    if ta.st.err != "":
+        return ta
+    TyR tb = sem_expr(ta.st, sc, project, b, module, io, final_round)
+    if tb.st.err != "":
+        return tb
+    SemState s = tb.st
+    if op == "+":
+        ast.Ty ra = st_type_of(s, ta.ty)
+        ast.Ty rb = st_type_of(s, tb.ty)
+        if ast.ty_eq(ra, ast.Ty.tstr) or ast.ty_eq(rb, ast.Ty.tstr):
+            s = st_unify(s, ta.ty, ast.Ty.tstr)
+            if s.err != "":
+                return TyR { st: s, ty: ast.Ty.tstr }
+            s = st_unify(s, tb.ty, ast.Ty.tstr)
+            return TyR { st: s, ty: ast.Ty.tstr }
+        s = st_unify(s, ta.ty, ast.Ty.tint)
+        if s.err != "":
+            return TyR { st: s, ty: ast.Ty.tint }
+        s = st_unify(s, tb.ty, ast.Ty.tint)
+        return TyR { st: s, ty: ast.Ty.tint }
+    if op == "-" or op == "*" or op == "/" or op == "%":
+        s = st_unify(s, ta.ty, ast.Ty.tint)
+        if s.err != "":
+            return TyR { st: s, ty: ast.Ty.tint }
+        s = st_unify(s, tb.ty, ast.Ty.tint)
+        return TyR { st: s, ty: ast.Ty.tint }
+    if op == "==" or op == "!=":
+        s = st_unify(s, ta.ty, tb.ty)
+        return TyR { st: s, ty: ast.Ty.tbool }
+    if op == "<" or op == "<=" or op == ">" or op == ">=":
+        ast.Ty ra = st_type_of(s, ta.ty)
+        ast.Ty operand = ast.Ty.tint
+        if ast.ty_eq(ra, ast.Ty.tbyte):
+            operand = ast.Ty.tbyte
+        s = st_unify(s, ta.ty, operand)
+        if s.err != "":
+            return TyR { st: s, ty: ast.Ty.tbool }
+        s = st_unify(s, tb.ty, operand)
+        return TyR { st: s, ty: ast.Ty.tbool }
+    # and / or
+    s = st_unify(s, ta.ty, ast.Ty.tbool)
+    if s.err != "":
+        return TyR { st: s, ty: ast.Ty.tbool }
+    s = st_unify(s, tb.ty, ast.Ty.tbool)
+    return TyR { st: s, ty: ast.Ty.tbool }
+
+function sem_call(st, sc, project, name, args, module, io, final_round):
+    # конструктор варианта: Shape.circle(...) / m.Shape.circle(...)
+    if ast.str_contains(name, "."):
+        string hit = variant_ctor(project, module, name)
+        if hit != "":
+            array<string> parts = split_last_pipe(hit)
+            array<ast.Ty> payloads = ctor_payloads(project, parts[0], parts[1])
+            if len(args) != len(payloads):
+                return TyR { st: st_set_err(st, "wrong constructor argument count: " + name), ty: ast.Ty.tint }
+            SemState s = st
+            int i = 0
+            while i < len(args):
+                TyR a = sem_expr(s, sc, project, args[i], module, io, final_round)
+                if a.st.err != "":
+                    return a
+                s = st_unify(a.st, payloads[i], a.ty)
+                if s.err != "":
+                    return TyR { st: s, ty: ast.Ty.tint }
+                i = i + 1
+            return TyR { st: s, ty: ast.Ty.tnamed(parts[0]) }
+    if name == "len":
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        ast.Ty rt = st_type_of(t.st, t.ty)
+        match rt:
+            tstr:
+                return TyR { st: t.st, ty: ast.Ty.tint }
+            tarray(elem):
+                return TyR { st: t.st, ty: ast.Ty.tint }
+            tvar(v):
+                SemState s2 = st_defer(t.st, final_round)
+                TyR f = st_fresh(s2)
+                return f
+            _:
+                return TyR { st: st_set_err(t.st, "len requires string or array"), ty: ast.Ty.tint }
+    if name == "char":
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        if not ast.ty_eq(st_type_of(t.st, t.ty), ast.Ty.tbyte):
+            SemState s = st_unify(t.st, t.ty, ast.Ty.tint)
+            return TyR { st: s, ty: ast.Ty.tstr }
+        return TyR { st: t.st, ty: ast.Ty.tstr }
+    if name == "to_string":
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        ast.Ty rt = st_type_of(t.st, t.ty)
+        if ast.ty_eq(rt, ast.Ty.tbool) or ast.ty_eq(rt, ast.Ty.tbyte) or ast.ty_eq(rt, ast.Ty.tint) or ast.ty_eq(rt, ast.Ty.tstr):
+            return TyR { st: t.st, ty: ast.Ty.tstr }
+        match rt:
+            tvar(v):
+                SemState s2 = st_defer(t.st, final_round)
+                TyR f = st_fresh(s2)
+                return f
+            _:
+                return TyR { st: st_set_err(t.st, "to_string requires int, bool or byte"), ty: ast.Ty.tint }
+    if name == "int":
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        SemState s = st_unify(t.st, t.ty, ast.Ty.tbyte)
+        return TyR { st: s, ty: ast.Ty.tint }
+    if name == "byte":
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        SemState s = st_unify(t.st, t.ty, ast.Ty.tint)
+        return TyR { st: s, ty: ast.Ty.tbyte }
+    if name == "range":
+        if len(args) != 2:
+            return arity_err(st, name)
+        SemState s = st
+        int i = 0
+        while i < 2:
+            TyR a = sem_expr(s, sc, project, args[i], module, io, final_round)
+            if a.st.err != "":
+                return a
+            s = st_unify(a.st, a.ty, ast.Ty.tint)
+            if s.err != "":
+                return TyR { st: s, ty: ast.Ty.tint }
+            i = i + 1
+        array<ast.Ty> one = []
+        push(one, ast.Ty.tint)
+        return TyR { st: s, ty: ast.Ty.tarray(one) }
+    if name == "exit":
+        if not io:
+            return TyR { st: st_set_err(st, "io only allowed in core"), ty: ast.Ty.tint }
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        SemState s = st_unify(t.st, t.ty, ast.Ty.tint)
+        return TyR { st: s, ty: ast.Ty.tint }
+    if name == "read_file" or name == "write_file" or name == "args" or name == "list_dir" or name == "run_process":
+        return sem_io_call(st, sc, project, name, args, module, io, final_round)
+    if name == "math.abs":
+        if not access_allowed(project, "math", module):
+            return TyR { st: st_set_err(st, "math access denied: " + module), ty: ast.Ty.tint }
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        SemState s = st_unify(t.st, t.ty, ast.Ty.tint)
+        return TyR { st: s, ty: ast.Ty.tint }
+    # пользовательская функция
+    string key = name
+    if not ast.str_contains(name, "."):
+        key = module + "." + name
+    string owner = parser.split_dot(key)[0]
+    if not access_allowed(project, owner, module):
+        return TyR { st: st_set_err(st, "module access denied: " + module + " -> " + owner), ty: ast.Ty.tint }
+    if not parser.func_exists(project, key):
+        return TyR { st: st_set_err(st, "unknown or unavailable function " + key), ty: ast.Ty.tint }
+    array<ast.Ty> params = sig_params_of(st, key)
+    if len(args) != len(params):
+        return TyR { st: st_set_err(st, "wrong argument count: " + key), ty: ast.Ty.tint }
+    SemState s = st
+    int i = 0
+    while i < len(args):
+        TyR a = sem_expr(s, sc, project, args[i], module, io, final_round)
+        if a.st.err != "":
+            return a
+        s = st_unify(a.st, params[i], a.ty)
+        if s.err != "":
+            return TyR { st: s, ty: ast.Ty.tint }
+        i = i + 1
+    return TyR { st: s, ty: sig_ret_of(st, key) }
+
+function sig_params_of(st, key):
+    for sig in st.sigs:
+        if sig.name == key:
+            return sig.params
+    return []
+
+function sig_ret_of(st, key):
+    for sig in st.sigs:
+        if sig.name == key:
+            return sig.ret
+    return ast.Ty.tint
+
+function arity_err(st, name):
+    return TyR { st: st_set_err(st, "wrong argument count: " + name), ty: ast.Ty.tint }
+
+function sem_io_call(st, sc, project, name, args, module, io, final_round):
+    if not io:
+        return TyR { st: st_set_err(st, "io only allowed in core"), ty: ast.Ty.tint }
+    if name == "read_file" or name == "list_dir":
+        if len(args) != 1:
+            return arity_err(st, name)
+        TyR t = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t.st.err != "":
+            return t
+        SemState s = st_unify(t.st, t.ty, ast.Ty.tstr)
+        array<ast.Ty> inner = []
+        if name == "read_file":
+            push(inner, ast.Ty.tstr)
+        else:
+            array<ast.Ty> arr = []
+            push(arr, ast.Ty.tstr)
+            push(inner, ast.Ty.tarray(arr))
+        array<ast.Ty> pair = []
+        push(pair, inner[0])
+        push(pair, ast.Ty.tstr)
+        return TyR { st: s, ty: ast.Ty.tresult(pair) }
+    if name == "write_file":
+        if len(args) != 2:
+            return arity_err(st, name)
+        SemState s = st
+        int i = 0
+        while i < 2:
+            TyR a = sem_expr(s, sc, project, args[i], module, io, final_round)
+            if a.st.err != "":
+                return a
+            s = st_unify(a.st, a.ty, ast.Ty.tstr)
+            if s.err != "":
+                return TyR { st: s, ty: ast.Ty.tint }
+            i = i + 1
+        array<ast.Ty> pair = []
+        push(pair, ast.Ty.tint)
+        push(pair, ast.Ty.tstr)
+        return TyR { st: s, ty: ast.Ty.tresult(pair) }
+    if name == "args":
+        if len(args) != 0:
+            return arity_err(st, name)
+        array<ast.Ty> one = []
+        push(one, ast.Ty.tstr)
+        return TyR { st: st, ty: ast.Ty.tarray(one) }
+    if name == "run_process":
+        if len(args) != 3:
+            return arity_err(st, name)
+        TyR t0 = sem_expr(st, sc, project, args[0], module, io, final_round)
+        if t0.st.err != "":
+            return t0
+        SemState s = st_unify(t0.st, t0.ty, ast.Ty.tstr)
+        if s.err != "":
+            return TyR { st: s, ty: ast.Ty.tint }
+        TyR t1 = sem_expr(s, sc, project, args[1], module, io, final_round)
+        if t1.st.err != "":
+            return t1
+        array<ast.Ty> arr = []
+        push(arr, ast.Ty.tstr)
+        s = st_unify(t1.st, t1.ty, ast.Ty.tarray(arr))
+        if s.err != "":
+            return TyR { st: s, ty: ast.Ty.tint }
+        TyR t2 = sem_expr(s, sc, project, args[2], module, io, final_round)
+        if t2.st.err != "":
+            return t2
+        s = st_unify(t2.st, t2.ty, ast.Ty.tstr)
+        array<ast.Ty> one = []
+        push(one, ast.Ty.tstr)
+        return TyR { st: s, ty: ast.Ty.tarray(one) }
+    return TyR { st: st_set_err(st, "unknown builtin " + name), ty: ast.Ty.tint }
+
+# ---------- операторы ----------
+
+function sem_body(st, sc, project, stmts, module, ret, loop_depth, io, final_round):
+    SemState s = st
+    Scope scope = sc
+    int i = 0
+    while i < len(stmts):
+        if i > 0 and definitely_returns_prefix(stmts, i):
+            return StR { st: st_set_err(s, "unreachable statement"), sc: scope }
+        StR r = sem_stmt(s, scope, project, stmts[i], module, ret, loop_depth, io, final_round)
+        if r.st.err != "":
+            return r
+        s = r.st
+        scope = r.sc
+        i = i + 1
+    return StR { st: s, sc: scope }
+
+function definitely_returns_prefix(stmts, upto):
+    if upto == 0:
+        return false
+    return definitely_returns_one(stmts[upto - 1])
+
+function definitely_returns(stmts):
+    if len(stmts) == 0:
+        return false
+    return definitely_returns_one(stmts[len(stmts) - 1])
+
+function definitely_returns_one(s):
+    match s:
+        sreturn(v):
+            return true
+        sif(c, then_b, else_b):
+            if len(else_b) == 0:
+                return false
+            return definitely_returns(then_b) and definitely_returns(else_b)
+        smatch(c, arms):
+            for a in arms:
+                if not definitely_returns(a.body):
+                    return false
+            return true
+        _:
+            return false
+
+function sem_stmt(st, sc, project, s, module, ret, loop_depth, io, final_round):
+    match s:
+        slet(n, t, value):
+            parser.TyP ct = parser.canonicalize_ty(t, module, project)
+            if not ct.valid:
+                SemState s0 = st
+                s0.err = "unknown type in declaration of " + n
+                return StR { st: s0, sc: sc }
+            TyR v = sem_expr(st, sc, project, value[0], module, io, final_round)
+            if v.st.err != "":
+                return StR { st: v.st, sc: sc }
+            SemState s2 = st_unify(v.st, ct.ty, v.ty)
+            if s2.err != "":
+                return StR { st: s2, sc: sc }
+            return scope_declare(s2, sc, n, ct.ty)
+        ssetvar(n, value):
+            if ast.list_has(sc.params, n):
+                SemState s0 = st
+                s0.err = "cannot assign to parameter " + n
+                return StR { st: s0, sc: sc }
+            LookupR r = scope_lookup(sc, n)
+            if not r.found:
+                SemState s0 = st
+                s0.err = "undeclared variable " + n
+                return StR { st: s0, sc: sc }
+            TyR v = sem_expr(st, sc, project, value[0], module, io, final_round)
+            if v.st.err != "":
+                return StR { st: v.st, sc: sc }
+            SemState s2 = st_unify(v.st, r.ty, v.ty)
+            return StR { st: s2, sc: sc }
+        ssetindex(n, xs):
+            if ast.list_has(sc.params, n):
+                SemState s0 = st
+                s0.err = "cannot mutate parameter " + n
+                return StR { st: s0, sc: sc }
+            LookupR r = scope_lookup(sc, n)
+            if not r.found:
+                SemState s0 = st
+                s0.err = "undeclared variable " + n
+                return StR { st: s0, sc: sc }
+            TyR idx = sem_expr(st, sc, project, xs[0], module, io, final_round)
+            if idx.st.err != "":
+                return StR { st: idx.st, sc: sc }
+            SemState s2 = st_unify(idx.st, idx.ty, ast.Ty.tint)
+            if s2.err != "":
+                return StR { st: s2, sc: sc }
+            TyR v = sem_expr(s2, sc, project, xs[1], module, io, final_round)
+            if v.st.err != "":
+                return StR { st: v.st, sc: sc }
+            ast.Ty bt = st_type_of(v.st, r.ty)
+            match bt:
+                tarray(elem):
+                    SemState s3 = st_unify(v.st, elem[0], v.ty)
+                    return StR { st: s3, sc: sc }
+                tvar(x):
+                    SemState s3 = st_defer(v.st, final_round)
+                    return StR { st: s3, sc: sc }
+                _:
+                    SemState s3 = v.st
+                    s3.err = "indexed assignment requires array"
+                    return StR { st: s3, sc: sc }
+        ssetfield(n, f, value):
+            if ast.list_has(sc.params, n):
+                SemState s0 = st
+                s0.err = "cannot mutate parameter " + n
+                return StR { st: s0, sc: sc }
+            LookupR r = scope_lookup(sc, n)
+            if not r.found:
+                SemState s0 = st
+                s0.err = "undeclared variable " + n
+                return StR { st: s0, sc: sc }
+            ast.Ty bt = st_type_of(st, r.ty)
+            match bt:
+                tnamed(canonical):
+                    if not field_exists(struct_fields(project, canonical), f):
+                        SemState s0 = st
+                        s0.err = "unknown field " + f + " of " + canonical
+                        return StR { st: s0, sc: sc }
+                    ast.Ty declared = field_type_of(struct_fields(project, canonical), f)
+                    TyR v = sem_expr(st, sc, project, value[0], module, io, final_round)
+                    if v.st.err != "":
+                        return StR { st: v.st, sc: sc }
+                    SemState s2 = st_unify(v.st, declared, v.ty)
+                    return StR { st: s2, sc: sc }
+                tvar(x):
+                    SemState s3 = st_defer(st, final_round)
+                    return StR { st: s3, sc: sc }
+                _:
+                    SemState s3 = st
+                    s3.err = "field assignment requires struct"
+                    return StR { st: s3, sc: sc }
+        sreturn(value):
+            match ret:
+                toption(rt):
+                    TyR v = sem_expr(st, sc, project, value[0], module, io, final_round)
+                    if v.st.err != "":
+                        return StR { st: v.st, sc: sc }
+                    SemState s2 = st_unify(v.st, rt[0], v.ty)
+                    return StR { st: s2, sc: sc }
+                _:
+                    SemState s0 = st
+                    s0.err = "return in main"
+                    return StR { st: s0, sc: sc }
+        sprint(value):
+            if not io:
+                SemState s0 = st
+                s0.err = "print only allowed in core"
+                return StR { st: s0, sc: sc }
+            TyR v = sem_expr(st, sc, project, value[0], module, io, final_round)
+            if v.st.err != "":
+                return StR { st: v.st, sc: sc }
+            ast.Ty pt = st_type_of(v.st, v.ty)
+            match pt:
+                tint:
+                    return StR { st: v.st, sc: sc }
+                tstr:
+                    return StR { st: v.st, sc: sc }
+                tbool:
+                    return StR { st: v.st, sc: sc }
+                tbyte:
+                    return StR { st: v.st, sc: sc }
+                tvar(x):
+                    SemState s3 = st_defer(v.st, final_round)
+                    return StR { st: s3, sc: sc }
+                _:
+                    SemState s3 = v.st
+                    s3.err = "cannot print value"
+                    return StR { st: s3, sc: sc }
+        spush(n, value):
+            if ast.list_has(sc.params, n):
+                SemState s0 = st
+                s0.err = "cannot mutate parameter " + n
+                return StR { st: s0, sc: sc }
+            LookupR r = scope_lookup(sc, n)
+            if not r.found:
+                SemState s0 = st
+                s0.err = "undeclared variable " + n
+                return StR { st: s0, sc: sc }
+            TyR v = sem_expr(st, sc, project, value[0], module, io, final_round)
+            if v.st.err != "":
+                return StR { st: v.st, sc: sc }
+            ast.Ty bt = st_type_of(v.st, r.ty)
+            match bt:
+                tarray(elem):
+                    SemState s3 = st_unify(v.st, elem[0], v.ty)
+                    return StR { st: s3, sc: sc }
+                tvar(x):
+                    SemState s3 = st_defer(v.st, final_round)
+                    return StR { st: s3, sc: sc }
+                _:
+                    SemState s3 = v.st
+                    s3.err = "push requires array"
+                    return StR { st: s3, sc: sc }
+        sif(c, then_b, else_b):
+            TyR ct = sem_expr(st, sc, project, c[0], module, io, final_round)
+            if ct.st.err != "":
+                return StR { st: ct.st, sc: sc }
+            SemState s2 = st_unify(ct.st, ct.ty, ast.Ty.tbool)
+            if s2.err != "":
+                return StR { st: s2, sc: sc }
+            Scope sc1 = scope_push(sc)
+            StR r1 = sem_body(s2, sc1, project, then_b, module, ret, loop_depth, io, final_round)
+            if r1.st.err != "":
+                return r1
+            Scope sc2 = scope_push(sc)
+            StR r2 = sem_body(r1.st, sc2, project, else_b, module, ret, loop_depth, io, final_round)
+            if r2.st.err != "":
+                return r2
+            return StR { st: r2.st, sc: sc }
+        swhile(c, body):
+            TyR ct = sem_expr(st, sc, project, c[0], module, io, final_round)
+            if ct.st.err != "":
+                return StR { st: ct.st, sc: sc }
+            SemState s2 = st_unify(ct.st, ct.ty, ast.Ty.tbool)
+            if s2.err != "":
+                return StR { st: s2, sc: sc }
+            Scope sc1 = scope_push(sc)
+            StR r1 = sem_body(s2, sc1, project, body, module, ret, loop_depth + 1, io, final_round)
+            if r1.st.err != "":
+                return r1
+            return StR { st: r1.st, sc: sc }
+        sfor(n, iter, body):
+            TyR it = sem_expr(st, sc, project, iter[0], module, io, final_round)
+            if it.st.err != "":
+                return StR { st: it.st, sc: sc }
+            ast.Ty bt = st_type_of(it.st, it.ty)
+            match bt:
+                tarray(elem):
+                    Scope sc1 = scope_push(sc)
+                    StR d = scope_declare(it.st, sc1, n, elem[0])
+                    if d.st.err != "":
+                        return d
+                    StR r1 = sem_body(it.st, d.sc, project, body, module, ret, loop_depth + 1, io, final_round)
+                    if r1.st.err != "":
+                        return r1
+                    return StR { st: r1.st, sc: sc }
+                tvar(x):
+                    SemState s3 = st_defer(it.st, final_round)
+                    Scope sc1 = scope_push(sc)
+                    TyR fv = st_fresh(s3)
+                    StR d = scope_declare(fv.st, sc1, n, fv.ty)
+                    if d.st.err != "":
+                        return d
+                    StR r1 = sem_body(fv.st, d.sc, project, body, module, ret, loop_depth + 1, io, final_round)
+                    if r1.st.err != "":
+                        return r1
+                    return StR { st: r1.st, sc: sc }
+                _:
+                    SemState s3 = it.st
+                    s3.err = "for requires array"
+                    return StR { st: s3, sc: sc }
+        smatch(scrut_e, arms):
+            match scrut_e[0]:
+                esome(x):
+                    SemState s0 = st
+                    s0.err = "match on inline constructor is degenerate; bind it to a variable first"
+                    return StR { st: s0, sc: sc }
+                enone:
+                    SemState s0 = st
+                    s0.err = "match on inline constructor is degenerate; bind it to a variable first"
+                    return StR { st: s0, sc: sc }
+                eok(x):
+                    SemState s0 = st
+                    s0.err = "match on inline constructor is degenerate; bind it to a variable first"
+                    return StR { st: s0, sc: sc }
+                eerr(x):
+                    SemState s0 = st
+                    s0.err = "match on inline constructor is degenerate; bind it to a variable first"
+                    return StR { st: s0, sc: sc }
+                _:
+                    TyR sv = sem_expr(st, sc, project, scrut_e[0], module, io, final_round)
+                    if sv.st.err != "":
+                        return StR { st: sv.st, sc: sc }
+                    SemState s2 = sv.st
+                    if is_tvar(st_type_of(s2, sv.ty)):
+                        s2 = infer_scrutinee_from_ctors(s2, sv.ty, arms, project, module)
+                    if s2.err != "":
+                        return StR { st: s2, sc: sc }
+                    ast.Ty rt = st_type_of(s2, sv.ty)
+                    if is_tvar(rt):
+                        SemState s3 = st_defer(s2, final_round)
+                        Scope sc1 = scope_push(sc)
+                        StR r0 = sem_body(s3, sc1, project, [], module, ret, loop_depth, io, final_round)
+                        return StR { st: r0.st, sc: sc }
+                    return sem_match_arms(s2, sc, project, rt, arms, module, ret, loop_depth, io, final_round)
+        sbreak:
+            if loop_depth == 0:
+                SemState s0 = st
+                s0.err = "break/continue outside loop"
+                return StR { st: s0, sc: sc }
+            return StR { st: st, sc: sc }
+        scontinue:
+            if loop_depth == 0:
+                SemState s0 = st
+                s0.err = "break/continue outside loop"
+                return StR { st: s0, sc: sc }
+            return StR { st: st, sc: sc }
+
+function is_tvar(t):
+    match t:
+        tvar(v):
+            return true
+        _:
+            return false
+
+function infer_scrutinee_from_ctors(st, sv_ty, arms, project, module):
+    array<string> names = []
+    for a in arms:
+        if a.ctor != "_":
+            push(names, a.ctor)
+    if len(names) == 0:
+        return st
+    bool all_opt = true
+    bool all_res = true
+    for n in names:
+        if n != "some" and n != "none":
+            all_opt = false
+        if n != "ok" and n != "error":
+            all_res = false
+    if all_opt:
+        TyR fv = st_fresh(st)
+        array<ast.Ty> one = []
+        push(one, fv.ty)
+        return st_unify(fv.st, sv_ty, ast.Ty.toption(one))
+    if all_res:
+        TyR a = st_fresh(st)
+        TyR e = st_fresh(a.st)
+        array<ast.Ty> pair = []
+        push(pair, a.ty)
+        push(pair, e.ty)
+        return st_unify(e.st, sv_ty, ast.Ty.tresult(pair))
+    array<string> candidates = []
+    for v in project.variants:
+        string owner = parser.split_dot(v.name)[0]
+        if owner == module or (module == "core" and ast.list_has(project.uses, owner)) or access_allowed(project, owner, module):
+            bool has_all = true
+            for n in names:
+                bool found = false
+                for cd in v.ctors:
+                    if cd.name == n:
+                        found = true
+                if not found:
+                    has_all = false
+            if has_all:
+                push(candidates, v.name)
+    if len(candidates) == 1:
+        return st_unify(st, sv_ty, ast.Ty.tnamed(candidates[0]))
+    return st
+
+function sem_match_arms(st, sc, project, st_ty, arms, module, ret, loop_depth, io, final_round):
+    # список конструкторов типа: имена с пейлоадами
+    array<string> ctor_names = []
+    array<array<ast.Ty>> ctor_pays = []
+    match st_ty:
+        tnamed(canonical):
+            for v in project.variants:
+                if v.name == canonical:
+                    for cd in v.ctors:
+                        push(ctor_names, cd.name)
+                        push(ctor_pays, cd.payloads)
+        toption(elem):
+            push(ctor_names, "some")
+            push(ctor_pays, [elem[0]])
+            push(ctor_names, "none")
+            push(ctor_pays, [])
+        tresult(pair):
+            push(ctor_names, "ok")
+            push(ctor_pays, [pair[0]])
+            push(ctor_names, "error")
+            push(ctor_pays, [pair[1]])
+        _:
+            SemState s0 = st
+            s0.err = "match requires variant"
+            return StR { st: s0, sc: sc }
+    array<string> covered = []
+    bool wildcard = false
+    SemState s = st
+    int ai = 0
+    while ai < len(arms):
+        ast.Arm arm = arms[ai]
+        if wildcard:
+            return StR { st: st_set_err(s, "unreachable branch after _"), sc: sc }
+        if arm.ctor == "_":
+            if ai + 1 != len(arms):
+                return StR { st: st_set_err(s, "_ must be the last branch"), sc: sc }
+            if len(arm.bindings) != 0:
+                return StR { st: st_set_err(s, "_ takes no bindings"), sc: sc }
+            wildcard = true
+            Scope sc1 = scope_push(sc)
+            StR r = sem_body(s, sc1, project, arm.body, module, ret, loop_depth, io, final_round)
+            if r.st.err != "":
+                return r
+            s = r.st
+            ai = ai + 1
+            continue
+        int ci = index_of(ctor_names, arm.ctor)
+        if ci < 0:
+            return StR { st: st_set_err(s, "unknown constructor " + arm.ctor), sc: sc }
+        if ast.list_has(covered, arm.ctor):
+            return StR { st: st_set_err(s, "duplicate branch " + arm.ctor), sc: sc }
+        push(covered, arm.ctor)
+        if len(arm.bindings) != len(ctor_pays[ci]):
+            return StR { st: st_set_err(s, "constructor " + arm.ctor + " expects different number of bindings"), sc: sc }
+        Scope sc1 = scope_push(sc)
+        int bi = 0
+        bool decl_failed = false
+        StR dcur = StR { st: s, sc: sc1 }
+        while bi < len(arm.bindings):
+            if arm.bindings[bi] != "_":
+                StR d = scope_declare(dcur.st, dcur.sc, arm.bindings[bi], ctor_pays[ci][bi])
+                if d.st.err != "":
+                    return d
+                dcur = d
+            bi = bi + 1
+        StR r = sem_body(dcur.st, dcur.sc, project, arm.body, module, ret, loop_depth, io, final_round)
+        if r.st.err != "":
+            return r
+        s = r.st
+        ai = ai + 1
+    if not wildcard and len(covered) != len(ctor_names):
+        return StR { st: st_set_err(s, "non-exhaustive match"), sc: sc }
+    return StR { st: s, sc: sc }
+
+function index_of(items, x):
+    int i = 0
+    while i < len(items):
+        if items[i] == x:
+            return i
+        i = i + 1
+    return 0 - 1
+
+# ---------- контракты ----------
+
+function check_contract_expr(e, args):
+    match e:
+        enum(n):
+            return ""
+        evar(n):
+            if ast.list_has(args, n):
+                return ""
+            return "unknown parameter " + n
+        eun(op, xs):
+            if op == "-":
+                return check_contract_expr(xs[0], args)
+            return "contract outside proof fragment"
+        ebin(op, xs):
+            if op != "+" and op != "-" and op != "*":
+                return "contract outside proof fragment"
+            string a = check_contract_expr(xs[0], args)
+            if a != "":
+                return a
+            return check_contract_expr(xs[1], args)
+        _:
+            return "contract outside proof fragment"
+
+# ---------- рекурсия типов ----------
+
+struct EdgeOut:
+    names: array<string>
+    flags: array<bool>
+
+function type_edges(t, through_array):
+    array<string> names = []
+    array<bool> flags = []
+    match t:
+        tnamed(n):
+            push(names, n)
+            push(flags, through_array)
+            return EdgeOut { names: names, flags: flags }
+        tarray(x):
+            return type_edges(x[0], true)
+        toption(x):
+            return type_edges(x[0], through_array)
+        tresult(x):
+            EdgeOut a = type_edges(x[0], through_array)
+            EdgeOut b = type_edges(x[1], through_array)
+            for n in a.names:
+                push(names, n)
+            for f in a.flags:
+                push(flags, f)
+            for n in b.names:
+                push(names, n)
+            for f in b.flags:
+                push(flags, f)
+            return EdgeOut { names: names, flags: flags }
+        _:
+            return EdgeOut { names: names, flags: flags }
+
+function find_type_cycle(project, start):
+    # DFS: ищем цикл из start без array-индирекции
+    array<string> path = [start]
+    return dfs_cycle(project, start, path)
+
+function dfs_cycle(project, node, path):
+    array<string> direct = []
+    for sd in project.structs:
+        if sd.name == node:
+            for fd in sd.fields:
+                semantic.EdgeOut eo = type_edges(fd.ty, false)
+                int k = 0
+                while k < len(eo.names):
+                    if not eo.flags[k]:
+                        push(direct, eo.names[k])
+                    k = k + 1
+    for vd in project.variants:
+        if vd.name == node:
+            for cd in vd.ctors:
+                for pt in cd.payloads:
+                    semantic.EdgeOut eo = type_edges(pt, false)
+                    int k = 0
+                    while k < len(eo.names):
+                        if not eo.flags[k]:
+                            push(direct, eo.names[k])
+                        k = k + 1
+    for next in direct:
+        if ast.list_has(path, next):
+            return true
+        array<string> path2 = path
+        push(path2, next)
+        if dfs_cycle(project, next, path2):
+            return true
+    return false
+
+function check_type_recursion(project):
+    for sd in project.structs:
+        if find_type_cycle(project, sd.name):
+            return "recursive type " + sd.name + " requires array indirection in the cycle"
+    for vd in project.variants:
+        if find_type_cycle(project, vd.name):
+            return "recursive type " + vd.name + " requires array indirection in the cycle"
+    return ""
+
+# ---------- верхний уровень ----------
+
+struct SemOut:
+    sigs: array<SigEntry>
+    err: string
+
+function check(project):
+    string rec_err = check_type_recursion(project)
+    if rec_err != "":
+        return SemOut { sigs: [], err: rec_err }
+    # дубликаты имён типов
+    array<string> type_names = []
+    for sd in project.structs:
+        if ast.list_has(type_names, sd.name):
+            return SemOut { sigs: [], err: "duplicate type name " + sd.name }
+        push(type_names, sd.name)
+    for vd in project.variants:
+        if ast.list_has(type_names, vd.name):
+            return SemOut { sigs: [], err: "duplicate type name " + vd.name }
+        push(type_names, vd.name)
+    # sig vars
+    array<SigEntry> sig_vars = []
+    SemState st0 = st_ok()
+    SemState st = st0
+    for f in project.funcs:
+        array<ast.Ty> ps = []
+        for a in f.args:
+            TyR fv = st_fresh(st)
+            st = fv.st
+            push(ps, fv.ty)
+        TyR rv = st_fresh(st)
+        st = rv.st
+        push(sig_vars, SigEntry { name: f.name, params: ps, ret: rv.ty })
+    st.sigs = sig_vars
+    # missing return — структурно, до раундов
+    for f in project.funcs:
+        if not definitely_returns(f.body):
+            return SemOut { sigs: [], err: f.name + ": missing return" }
+    int round = 0
+    while round < 16:
+        bool final_round = round == 15
+        SemState s = st
+        s.deferred = 0
+        int fi = 0
+        while fi < len(project.funcs):
+            ast.Func f = project.funcs[fi]
+            string module = parser.split_dot(f.name)[0]
+            Scope sc = scope_new()
+            int pi = 0
+            bool bad = false
+            while pi < len(f.args):
+                StR d = scope_declare(s, sc, f.args[pi], s.sigs[fi].params[pi])
+                if d.st.err != "":
+                    return SemOut { sigs: [], err: f.name + ": " + d.st.err }
+                sc = d.sc
+                array<string> ps2 = sc.params
+                push(ps2, f.args[pi])
+                sc.params = ps2
+                pi = pi + 1
+            array<ast.Ty> rt_opt = []
+            push(rt_opt, s.sigs[fi].ret)
+            StR r = sem_body(s, sc, project, f.body, module, ast.Ty.toption(rt_opt), 0, false, final_round)
+            if r.st.err != "":
+                return SemOut { sigs: [], err: f.name + ": " + r.st.err }
+            s = r.st
+            fi = fi + 1
+        Scope sc_main = scope_new()
+        StR rm = sem_body(s, sc_main, project, project.main_body, "core", ast.Ty.tint, 0, true, final_round)
+        if rm.st.err != "":
+            return SemOut { sigs: [], err: "core: " + rm.st.err }
+        s = rm.st
+        if s.deferred == 0:
+            array<SigEntry> out = []
+            for sig in s.sigs:
+                array<ast.Ty> cps = []
+                for pt in sig.params:
+                    ast.Ty r = types.ty_resolve(s.subst, pt)
+                    if is_tvar(r):
+                        return SemOut { sigs: [], err: sig.name + ": cannot infer parameter types" }
+                    push(cps, r)
+                ast.Ty rr = types.ty_resolve(s.subst, sig.ret)
+                if is_tvar(rr):
+                    return SemOut { sigs: [], err: sig.name + ": cannot infer return type" }
+                push(out, SigEntry { name: sig.name, params: cps, ret: rr })
+            for c in project.contracts:
+                array<string> fargs = func_args_of(project, c.target)
+                string cerr = check_contract_expr(c.expr, fargs)
+                if cerr != "":
+                    return SemOut { sigs: [], err: "contract " + c.target + ": " + cerr }
+            return SemOut { sigs: out, err: "" }
+        st = s
+        round = round + 1
+    return SemOut { sigs: [], err: "cannot infer types (too many indirection rounds)" }
+
+function func_args_of(project, key):
+    for f in project.funcs:
+        if f.name == key:
+            return f.args
+    return []

@@ -165,7 +165,7 @@ impl<'a> FnGen<'a> {
             } => {
                 let rendered: Vec<String> = match func.as_str() {
                     "char" | "to_string" | "int" | "byte" | "math.abs" | "read_file"
-                    | "write_file" | "range" | "args" | "list_dir" | "run_process" => {
+                    | "write_file" | "range" | "args" | "list_dir" | "run_process" | "exit" => {
                         args.iter().map(|a| read(*a)).collect()
                     }
                     _ => {
@@ -195,6 +195,7 @@ impl<'a> FnGen<'a> {
                     "write_file" => format!("aipl_write_file(&{}, &{})", rendered[0], rendered[1]),
                     "math.abs" => format!("({}).wrapping_abs()", rendered[0]),
                     "args" => "aipl_args()".to_string(),
+                    "exit" => format!("std::process::exit({} as i32)", rendered[0]),
                     "list_dir" => format!("aipl_list_dir(&{})", rendered[0]),
                     "run_process" => format!(
                         "aipl_run_process(&{}, &{}, &{})",

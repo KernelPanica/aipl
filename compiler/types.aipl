@@ -1,0 +1,155 @@
+# Унификация типов (C1).
+
+struct SubstPair:
+    var: int
+    ty: ast.Ty
+
+struct UnifyR:
+    subst: array<SubstPair>
+    err: string
+
+function has_var(subst, v):
+    for p in subst:
+        if p.var == v:
+            return true
+    return false
+
+function lookup_var(subst, v):
+    for p in subst:
+        if p.var == v:
+            return p.ty
+    return ast.Ty.tint
+
+function ty_resolve(subst, t):
+    array<SubstPair> s = subst
+    match t:
+        tvar(v):
+            if has_var(s, v):
+                ast.Ty bound = lookup_var(s, v)
+                # циклическая подстановка: возвращаем как есть, без рекурсии
+                match bound:
+                    tvar(w):
+                        if v == w:
+                            return t
+                        return ty_resolve(s, bound)
+                    _:
+                        return ty_resolve(s, bound)
+            return t
+        tarray(x):
+            array<ast.Ty> one = []
+            push(one, ty_resolve(s, x[0]))
+            return ast.Ty.tarray(one)
+        toption(x):
+            array<ast.Ty> one = []
+            push(one, ty_resolve(s, x[0]))
+            return ast.Ty.toption(one)
+        tresult(x):
+            array<ast.Ty> pair = []
+            push(pair, ty_resolve(s, x[0]))
+            push(pair, ty_resolve(s, x[1]))
+            return ast.Ty.tresult(pair)
+        _:
+            return t
+
+function ty_occurs(subst, v, t):
+    ast.Ty r = ty_resolve(subst, t)
+    match r:
+        tvar(x):
+            return x == v
+        tarray(inner):
+            return ty_occurs(subst, v, inner[0])
+        toption(inner):
+            return ty_occurs(subst, v, inner[0])
+        tresult(inner):
+            return ty_occurs(subst, v, inner[0]) or ty_occurs(subst, v, inner[1])
+        _:
+            return false
+
+function unify(subst_in, a, b):
+    array<SubstPair> subst = subst_in
+    ast.Ty ra = ty_resolve(subst, a)
+    ast.Ty rb = ty_resolve(subst, b)
+    match ra:
+        tvar(v):
+            match rb:
+                tvar(w):
+                    if v == w:
+                        return UnifyR { subst: subst, err: "" }
+                    return bind_var(subst, v, rb)
+                _:
+                    return bind_var(subst, v, rb)
+        _:
+            match rb:
+                tvar(w):
+                    return bind_var(subst, w, ra)
+                _:
+                    return unify_known(subst, ra, rb)
+
+function bind_var(subst, v, t):
+    array<SubstPair> s = subst
+    if ty_occurs(s, v, t):
+        return UnifyR { subst: s, err: "" }
+    push(s, SubstPair { var: v, ty: t })
+    return UnifyR { subst: s, err: "" }
+
+function unify_known(subst, a, b):
+    array<SubstPair> s = subst
+    match a:
+        tint:
+            match b:
+                tint:
+                    return UnifyR { subst: s, err: "" }
+                _:
+                    return mismatch(s, a, b)
+        tbool:
+            match b:
+                tbool:
+                    return UnifyR { subst: s, err: "" }
+                _:
+                    return mismatch(s, a, b)
+        tstr:
+            match b:
+                tstr:
+                    return UnifyR { subst: s, err: "" }
+                _:
+                    return mismatch(s, a, b)
+        tbyte:
+            match b:
+                tbyte:
+                    return UnifyR { subst: s, err: "" }
+                _:
+                    return mismatch(s, a, b)
+        tnamed(n):
+            match b:
+                tnamed(m):
+                    if n == m:
+                        return UnifyR { subst: s, err: "" }
+                    return mismatch(s, a, b)
+                _:
+                    return mismatch(s, a, b)
+        tarray(x):
+            match b:
+                tarray(y):
+                    return unify(s, x[0], y[0])
+                _:
+                    return mismatch(s, a, b)
+        toption(x):
+            match b:
+                toption(y):
+                    return unify(s, x[0], y[0])
+                _:
+                    return mismatch(s, a, b)
+        tresult(x):
+            match b:
+                tresult(y):
+                    UnifyR r1 = unify(s, x[0], y[0])
+                    if r1.err != "":
+                        return r1
+                    return unify(r1.subst, x[1], y[1])
+                _:
+                    return mismatch(s, a, b)
+        tvar(v):
+            return unify(s, ast.Ty.tvar(v), b)
+
+function mismatch(s, a, b):
+    return UnifyR { subst: s, err: "type mismatch: " + ast.ty_show(a) + " vs " + ast.ty_show(b) }

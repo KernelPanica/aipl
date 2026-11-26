@@ -228,3 +228,16 @@ function list_has(items, x):
         if item == x:
             return true
     return false
+
+function ends_with(s, suffix):
+    string a = s
+    string b = suffix
+    if len(a) < len(b):
+        return false
+    int offset = len(a) - len(b)
+    int i = 0
+    while i < len(b):
+        if a[offset + i] != b[i]:
+            return false
+        i = i + 1
+    return true

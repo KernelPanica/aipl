@@ -1,0 +1,663 @@
+# Кодогенерация C1: AST -> Rust с учётом типов (value semantics).
+
+struct VarTy:
+    name: string
+    ty: ast.Ty
+
+struct GenEnv:
+    vars: array<VarTy>
+    params: array<string>
+    module: string
+
+function env_new(module, params, param_tys):
+    array<VarTy> vars = []
+    int i = 0
+    while i < len(params):
+        push(vars, VarTy { name: params[i], ty: param_tys[i] })
+        i = i + 1
+    return GenEnv { vars: vars, params: params, module: module }
+
+function env_add(env, n, t):
+    GenEnv e = env
+    array<VarTy> vars = e.vars
+    push(vars, VarTy { name: n, ty: t })
+    e.vars = vars
+    return e
+
+function env_lookup(env, n):
+    GenEnv e = env
+    int i = len(e.vars) - 1
+    while i >= 0:
+        if e.vars[i].name == n:
+            return e.vars[i].ty
+        i = i - 1
+    return ast.Ty.tint
+
+function is_param(env, n):
+    GenEnv e = env
+    for p in e.params:
+        if p == n:
+            return true
+    return false
+
+# 0 — скаляр (int/bool/byte), 1 — string, 2 — array, 3 — прочий композит
+function ty_kind(t):
+    match t:
+        tint:
+            return 0
+        tbool:
+            return 0
+        tbyte:
+            return 0
+        tstr:
+            return 1
+        tarray(x):
+            return 2
+        _:
+            return 3
+
+function is_scalar_ty(t):
+    return ty_kind(t) == 0
+
+function rust_ty(t):
+    match t:
+        tint:
+            return "i64"
+        tbool:
+            return "bool"
+        tstr:
+            return "String"
+        tbyte:
+            return "u8"
+        tarray(inner):
+            return "Vec<" + rust_ty(inner[0]) + ">"
+        tnamed(n):
+            return short_name(n)
+        toption(inner):
+            return "Option<" + rust_ty(inner[0]) + ">"
+        tresult(inner):
+            return "Result<" + rust_ty(inner[0]) + ", " + rust_ty(inner[1]) + ">"
+        tvar(v):
+            return "??"
+
+function short_name(canonical):
+    array<string> parts = split_dot(canonical)
+    return parts[len(parts) - 1]
+
+function split_dot(s):
+    array<string> out = []
+    string cur = ""
+    int i = 0
+    while i < len(s):
+        if int(s[i]) == 46:
+            push(out, cur)
+            cur = ""
+        else:
+            cur = cur + char(s[i])
+        i = i + 1
+    push(out, cur)
+    return out
+
+function rust_str(s):
+    string out = "\""
+    int i = 0
+    while i < len(s):
+        int c = int(s[i])
+        if c == 34:
+            out = out + "\\\""
+        else:
+            if c == 92:
+                out = out + "\\\\"
+            else:
+                if c == 10:
+                    out = out + "\\n"
+                else:
+                    if c == 9:
+                        out = out + "\\t"
+                    else:
+                        out = out + char(c)
+        i = i + 1
+    return out + "\""
+
+function rust_name(s):
+    return "a_" + s
+
+function fn_rust_name(key):
+    array<string> parts = split_dot(key)
+    if len(parts) == 2:
+        return "f_" + to_string(len(parts[0])) + "_" + parts[0] + "_" + parts[1]
+    return "f_" + key
+
+function sig_params_of(sigs, name):
+    int k = 0
+    while k < len(sigs):
+        if sigs[k].name == name:
+            return sigs[k].params
+        k = k + 1
+    return []
+
+function sig_ret_of(sigs, name):
+    int k = 0
+    while k < len(sigs):
+        if sigs[k].name == name:
+            return sigs[k].ret
+        k = k + 1
+    return ast.Ty.tint
+
+function struct_fields_of(project, canonical):
+    for sd in project.structs:
+        if sd.name == canonical:
+            return sd.fields
+    return []
+
+function variant_of(project, canonical):
+    for vd in project.variants:
+        if vd.name == canonical:
+            return vd
+    return ast.VariantD { name: "", ctors: [] }
+
+function builtin_ret_ty(name):
+    if name == "len" or name == "int" or name == "byte" or name == "math.abs" or name == "exit":
+        return ast.Ty.tint
+    if name == "char" or name == "to_string":
+        return ast.Ty.tstr
+    if name == "range":
+        array<ast.Ty> one = []
+        push(one, ast.Ty.tint)
+        return ast.Ty.tarray(one)
+    if name == "args":
+        array<ast.Ty> one = []
+        push(one, ast.Ty.tstr)
+        return ast.Ty.tarray(one)
+    if name == "list_dir" or name == "read_file" or name == "write_file":
+        return ast.Ty.tint
+    if name == "run_process":
+        array<ast.Ty> one = []
+        push(one, ast.Ty.tstr)
+        return ast.Ty.tarray(one)
+    return ast.Ty.tint
+
+function expr_ty(project, sigs, env, e):
+    match e:
+        enum(n):
+            return ast.Ty.tint
+        ebool(b):
+            return ast.Ty.tbool
+        estr(s):
+            return ast.Ty.tstr
+        evar(n):
+            return env_lookup(env, n)
+        eun(op, xs):
+            if op == "-":
+                return ast.Ty.tint
+            return ast.Ty.tbool
+        ebin(op, xs):
+            if op == "+":
+                ast.Ty lt = expr_ty(project, sigs, env, xs[0])
+                if ast.ty_eq(lt, ast.Ty.tstr):
+                    return ast.Ty.tstr
+                return ast.Ty.tint
+            if op == "-" or op == "*" or op == "/" or op == "%":
+                return ast.Ty.tint
+            return ast.Ty.tbool
+        ecall(name, args):
+            if name == "some" or name == "ok" or name == "error" or name == "none":
+                return ast.Ty.tint
+            if is_builtin(name):
+                return builtin_ret_ty(name)
+            string key = name
+            if not ast.str_contains(name, "."):
+                key = env.module + "." + name
+            return sig_ret_of(sigs, key)
+        eindex(xs):
+            ast.Ty bt = expr_ty(project, sigs, env, xs[0])
+            match bt:
+                tstr:
+                    return ast.Ty.tbyte
+                tarray(elem):
+                    return elem[0]
+                _:
+                    return ast.Ty.tint
+        efield(f, xs):
+            ast.Ty bt = expr_ty(project, sigs, env, xs[0])
+            match bt:
+                tnamed(c):
+                    array<ast.FieldD> fields = struct_fields_of(project, c)
+                    for fd in fields:
+                        if fd.name == f:
+                            return fd.ty
+                    return ast.Ty.tint
+                _:
+                    return ast.Ty.tint
+        earray(items):
+            array<ast.Ty> one = []
+            push(one, ast.Ty.tint)
+            return ast.Ty.tarray(one)
+        estruct(name, fields):
+            string c = name
+            if not ast.str_contains(name, "."):
+                c = env.module + "." + name
+            return ast.Ty.tnamed(c)
+        esome(xs):
+            array<ast.Ty> one = []
+            push(one, ast.Ty.tint)
+            return ast.Ty.toption(one)
+        enone:
+            array<ast.Ty> one = []
+            push(one, ast.Ty.tint)
+            return ast.Ty.toption(one)
+        eok(xs):
+            array<ast.Ty> pair = []
+            push(pair, ast.Ty.tint)
+            push(pair, ast.Ty.tstr)
+            return ast.Ty.tresult(pair)
+        eerr(xs):
+            array<ast.Ty> pair = []
+            push(pair, ast.Ty.tint)
+            push(pair, ast.Ty.tstr)
+            return ast.Ty.tresult(pair)
+
+function func_exists_key(project, key):
+    for f in project.funcs:
+        if f.name == key:
+            return true
+    return false
+
+function is_builtin(name):
+    if name == "len" or name == "char" or name == "to_string" or name == "int" or name == "byte" or name == "range" or name == "read_file" or name == "write_file" or name == "args" or name == "list_dir" or name == "run_process" or name == "exit" or name == "math.abs":
+        return true
+    return false
+
+# место (заимствование): для Var — имя, для Field — цепочка
+function expr_place(project, sigs, env, e):
+    match e:
+        evar(n):
+            return rust_name(n)
+        efield(f, xs):
+            return expr_place(project, sigs, env, xs[0]) + "." + f
+        _:
+            return expr_value(project, sigs, env, e)
+
+# значение (владение): композиты клонируются
+function expr_value(project, sigs, env, e):
+    ast.Ty t = expr_ty(project, sigs, env, e)
+    int kind = ty_kind(t)
+    match e:
+        evar(n):
+            if kind == 0:
+                return rust_name(n)
+            if is_param(env, n):
+                return "(*" + rust_name(n) + ").clone()"
+            return rust_name(n) + ".clone()"
+        _:
+            return expr_owned(project, sigs, env, e)
+
+function expr_owned(project, sigs, env, e):
+    match e:
+        enum(n):
+            return to_string(n) + "i64"
+        ebool(b):
+            if b:
+                return "true"
+            return "false"
+        estr(s):
+            return "String::from(" + rust_str(s) + ")"
+        evar(n):
+            return expr_value(project, sigs, env, e)
+        eun(op, xs):
+            string a = expr_value(project, sigs, env, xs[0])
+            if op == "-":
+                return "(" + a + ").wrapping_neg()"
+            return "!(" + a + ")"
+        ebin(op, xs):
+            string l = expr_value(project, sigs, env, xs[0])
+            string r = expr_value(project, sigs, env, xs[1])
+            if op == "+":
+                ast.Ty lt = expr_ty(project, sigs, env, xs[0])
+                if ast.ty_eq(lt, ast.Ty.tstr):
+                    return "format!(\"{}{}\", " + l + ", " + r + ")"
+                return "(" + l + ").wrapping_add(" + r + ")"
+            if op == "-":
+                return "(" + l + ").wrapping_sub(" + r + ")"
+            if op == "*":
+                return "(" + l + ").wrapping_mul(" + r + ")"
+            if op == "/":
+                return "aipl_div(" + l + ", " + r + ")"
+            if op == "%":
+                return "aipl_mod(" + l + ", " + r + ")"
+            if op == "==":
+                return "(" + l + ") == (" + r + ")"
+            if op == "!=":
+                return "(" + l + ") != (" + r + ")"
+            if op == "<":
+                return "(" + l + ") < (" + r + ")"
+            if op == "<=":
+                return "(" + l + ") <= (" + r + ")"
+            if op == ">":
+                return "(" + l + ") > (" + r + ")"
+            if op == ">=":
+                return "(" + l + ") >= (" + r + ")"
+            if op == "and":
+                return "(" + l + ") && (" + r + ")"
+            return "(" + l + ") || (" + r + ")"
+        ecall(name, args):
+            return call_rust(project, sigs, env, name, args)
+        eindex(xs):
+            string b = expr_place(project, sigs, env, xs[0])
+            string i = expr_value(project, sigs, env, xs[1])
+            ast.Ty bt = expr_ty(project, sigs, env, xs[0])
+            if ast.ty_eq(bt, ast.Ty.tstr):
+                return "aipl_index_str(" + b + ".as_str(), " + i + ")"
+            return "aipl_index_vec(&" + b + ", " + i + ")"
+        efield(f, xs):
+            string b = expr_place(project, sigs, env, xs[0])
+            ast.Ty t = expr_ty(project, sigs, env, e)
+            if ty_kind(t) == 0:
+                return b + "." + f
+            return b + "." + f + ".clone()"
+        earray(items):
+            string inner = ""
+            int k = 0
+            while k < len(items):
+                if k > 0:
+                    inner = inner + ", "
+                inner = inner + expr_value(project, sigs, env, items[k])
+                k = k + 1
+            return "vec![" + inner + "]"
+        estruct(name, fields):
+            string c = name
+            if not ast.str_contains(name, "."):
+                c = env.module + "." + name
+            string inner = ""
+            int k = 0
+            while k < len(fields):
+                if k > 0:
+                    inner = inner + ", "
+                inner = inner + fields[k].name + ": " + expr_value(project, sigs, env, fields[k].value)
+                k = k + 1
+            return short_name(c) + " { " + inner + " }"
+        esome(xs):
+            return "Some(" + expr_value(project, sigs, env, xs[0]) + ")"
+        enone:
+            return "None"
+        eok(xs):
+            return "Ok(" + expr_value(project, sigs, env, xs[0]) + ")"
+        eerr(xs):
+            return "Err(" + expr_value(project, sigs, env, xs[0]) + ")"
+
+function call_rust(project, sigs, env, name, args):
+    string rendered = ""
+    int i = 0
+    while i < len(args):
+        if i > 0:
+            rendered = rendered + ", "
+        rendered = rendered + expr_value(project, sigs, env, args[i])
+        i = i + 1
+    if name == "math.abs":
+        return "(" + rendered + ").wrapping_abs()"
+    if name == "write_file":
+        return "aipl_write_file(&" + expr_value(project, sigs, env, args[0]) + ", &" + expr_value(project, sigs, env, args[1]) + ")"
+    if name == "list_dir":
+        return "aipl_list_dir(&" + expr_value(project, sigs, env, args[0]) + ")"
+    if name == "run_process":
+        return "aipl_run_process(&" + expr_value(project, sigs, env, args[0]) + ", &" + expr_value(project, sigs, env, args[1]) + ", &" + expr_value(project, sigs, env, args[2]) + ")"
+    if name == "len":
+        return "(" + expr_place(project, sigs, env, args[0]) + ").len() as i64"
+    if name == "print":
+        return "println!(\"{}\", " + rendered + ")"
+    if name == "to_string":
+        return "format!(\"{}\", " + rendered + ")"
+    if name == "int":
+        return "(" + rendered + ") as i64"
+    if name == "byte":
+        return "(" + rendered + ") as u8"
+    if name == "char":
+        return "String::from((" + rendered + " as u8) as char)"
+    if name == "range":
+        return "aipl_range(" + rendered + ")"
+    if name == "read_file":
+        return "aipl_read_file(&" + rendered + ")"
+    if name == "args":
+        return "aipl_args()"
+    if name == "exit":
+        return "std::process::exit(" + rendered + " as i32)"
+    # функция или конструктор варианта: сначала функция
+    if ast.str_contains(name, "."):
+        if func_exists_key(project, name):
+            return user_call(project, sigs, env, name, args)
+        array<string> parts = split_dot(name)
+        if len(parts) == 2:
+            return short_name(parts[0]) + "::" + parts[1] + "(" + rendered + ")"
+        if len(parts) == 3:
+            return short_name(parts[0] + "." + parts[1]) + "::" + parts[2] + "(" + rendered + ")"
+    return user_call(project, sigs, env, env.module + "." + name, args)
+
+function user_call(project, sigs, env, key, args):
+    array<ast.Ty> params = sig_params_of(sigs, key)
+    string out = ""
+    int i = 0
+    while i < len(args):
+        if i > 0:
+            out = out + ", "
+        if i < len(params) and ty_kind(params[i]) != 0:
+            out = out + "&" + expr_place(project, sigs, env, args[i])
+        else:
+            out = out + expr_value(project, sigs, env, args[i])
+        i = i + 1
+    return fn_rust_name(key) + "(" + out + ")"
+
+struct GenStm:
+    code: string
+    env: GenEnv
+
+function gen_stmts(project, sigs, env, stmts):
+    string out = ""
+    GenEnv e = env
+    int k = 0
+    while k < len(stmts):
+        GenStm g = gen_stmt(project, sigs, e, stmts[k])
+        out = out + g.code
+        e = g.env
+        k = k + 1
+    return GenStm { code: out, env: e }
+
+function block_rust(project, sigs, env, stmts):
+    return gen_stmts(project, sigs, env, stmts).code
+
+function gen_stmt(project, sigs, env, s):
+    match s:
+        slet(n, t, value):
+            string v = expr_value(project, sigs, env, value[0])
+            GenEnv e2 = env_add(env, n, t)
+            return GenStm { code: "let mut " + rust_name(n) + ": " + rust_ty(t) + " = " + v + ";\n", env: e2 }
+        ssetvar(n, value):
+            return GenStm { code: rust_name(n) + " = " + expr_value(project, sigs, env, value[0]) + ";\n", env: env }
+        ssetindex(n, xs):
+            return GenStm { code: "{ let __i: i64 = " + expr_value(project, sigs, env, xs[1]) + "; if __i < 0 || __i as usize >= " + rust_name(n) + ".len() { aipl_trap(\"index out of bounds\"); } " + rust_name(n) + "[__i as usize] = " + expr_value(project, sigs, env, xs[0]) + "; }\n", env: env }
+        ssetfield(n, f, value):
+            return GenStm { code: rust_name(n) + "." + f + " = " + expr_value(project, sigs, env, value[0]) + ";\n", env: env }
+        sreturn(value):
+            return GenStm { code: "return " + expr_value(project, sigs, env, value[0]) + ";\n", env: env }
+        sprint(value):
+            return GenStm { code: "println!(\"{}\", " + expr_value(project, sigs, env, value[0]) + ");\n", env: env }
+        spush(n, value):
+            return GenStm { code: rust_name(n) + ".push(" + expr_value(project, sigs, env, value[0]) + ");\n", env: env }
+        sif(c, then_b, else_b):
+            string out = "if " + expr_value(project, sigs, env, c[0]) + " {\n"
+            out = out + block_rust(project, sigs, env, then_b)
+            out = out + "} else {\n"
+            out = out + block_rust(project, sigs, env, else_b)
+            out = out + "}\n"
+            return GenStm { code: out, env: env }
+        swhile(c, body):
+            string out = "while " + expr_value(project, sigs, env, c[0]) + " {\n"
+            out = out + block_rust(project, sigs, env, body)
+            out = out + "}\n"
+            return GenStm { code: out, env: env }
+        sfor(n, iter, body):
+            string out = "for " + rust_name(n) + " in " + expr_value(project, sigs, env, iter[0]) + ".into_iter() {\n"
+            ast.Ty it = expr_ty(project, sigs, env, iter[0])
+            GenEnv e2 = env
+            match it:
+                tarray(elem):
+                    e2 = env_add(env, n, elem[0])
+                _:
+                    e2 = env_add(env, n, ast.Ty.tint)
+            out = out + block_rust(project, sigs, e2, body)
+            out = out + "}\n"
+            return GenStm { code: out, env: env }
+        smatch(scrut, arms):
+            ast.Ty st = expr_ty(project, sigs, env, scrut[0])
+            string out = "match " + expr_value(project, sigs, env, scrut[0]) + " {\n"
+            int k = 0
+            while k < len(arms):
+                ast.Arm arm = arms[k]
+                GenEnv e2 = env
+                string pat = match_pattern(project, st, arm)
+                array<ast.Ty> pays = arm_payload_tys(project, st, arm.ctor)
+                int bi = 0
+                while bi < len(arm.bindings):
+                    if arm.bindings[bi] != "_":
+                        if bi < len(pays):
+                            e2 = env_add(e2, arm.bindings[bi], pays[bi])
+                        else:
+                            e2 = env_add(e2, arm.bindings[bi], ast.Ty.tint)
+                    bi = bi + 1
+                out = out + pat + " => {\n"
+                out = out + block_rust(project, sigs, e2, arm.body)
+                out = out + "}\n"
+                k = k + 1
+            out = out + "}\n"
+            return GenStm { code: out, env: env }
+        sbreak:
+            return GenStm { code: "break;\n", env: env }
+        scontinue:
+            return GenStm { code: "continue;\n", env: env }
+
+function match_pattern(project, st, arm):
+    if arm.ctor == "_":
+        return "_"
+    string binds = ""
+    int bi = 0
+    while bi < len(arm.bindings):
+        if bi > 0:
+            binds = binds + ", "
+        binds = binds + rust_name(arm.bindings[bi])
+        bi = bi + 1
+    match st:
+        tnamed(c):
+            ast.VariantD vd = variant_of(project, c)
+            if vd.name == "":
+                return arm.ctor + "(" + binds + ")"
+            if len(arm.bindings) == 0:
+                return short_name(c) + "::" + arm.ctor
+            return short_name(c) + "::" + arm.ctor + "(" + binds + ")"
+        toption(x):
+            if arm.ctor == "some":
+                if len(arm.bindings) == 0:
+                    return "Some"
+                return "Some(" + binds + ")"
+            return "None"
+        tresult(x):
+            if arm.ctor == "ok":
+                return "Ok(" + binds + ")"
+            return "Err(" + binds + ")"
+        _:
+            return arm.ctor + "(" + binds + ")"
+
+function arm_payload_tys(project, st, ctor):
+    array<ast.Ty> out = []
+    match st:
+        tnamed(c):
+            ast.VariantD vd = variant_of(project, c)
+            for cd in vd.ctors:
+                if cd.name == ctor:
+                    return cd.payloads
+        toption(x):
+            if ctor == "some":
+                push(out, x[0])
+            return out
+        tresult(x):
+            if ctor == "ok":
+                push(out, x[0])
+            else:
+                push(out, x[1])
+            return out
+        _:
+            return out
+    return out
+
+function struct_rust(sd):
+    string fields = ""
+    int k = 0
+    while k < len(sd.fields):
+        if k > 0:
+            fields = fields + ", "
+        fields = fields + sd.fields[k].name + ": " + rust_ty(sd.fields[k].ty)
+        k = k + 1
+    return "#[derive(Clone, Debug, PartialEq)]\npub struct " + short_name(sd.name) + " { " + fields + " }\n"
+
+function variant_rust(vd):
+    string ctors = ""
+    int k = 0
+    while k < len(vd.ctors):
+        if k > 0:
+            ctors = ctors + ", "
+        ast.CtorD cd = vd.ctors[k]
+        if len(cd.payloads) == 0:
+            ctors = ctors + cd.name
+        else:
+            string ps = ""
+            int p = 0
+            while p < len(cd.payloads):
+                if p > 0:
+                    ps = ps + ", "
+                ps = ps + rust_ty(cd.payloads[p])
+                p = p + 1
+            ctors = ctors + cd.name + "(" + ps + ")"
+        k = k + 1
+    return "#[derive(Clone, Debug, PartialEq)]\npub enum " + short_name(vd.name) + " { " + ctors + " }\n"
+
+function func_rust(project, sigs, f, params, ret):
+    GenEnv env = env_new(f.name, f.args, params)
+    string args = ""
+    int k = 0
+    while k < len(f.args):
+        if k > 0:
+            args = args + ", "
+        string pn = rust_name(f.args[k])
+        if ty_kind(params[k]) == 0:
+            args = args + "mut " + pn + ": " + rust_ty(params[k])
+        else:
+            args = args + pn + ": &" + rust_ty(params[k])
+        k = k + 1
+    string body = gen_stmts(project, sigs, env, f.body).code
+    return "fn " + fn_rust_name(f.name) + "(" + args + ") -> " + rust_ty(ret) + " {\n" + body + "}\n"
+
+function main_rust(project, sigs, stmts):
+    GenEnv env = env_new("core", [], [])
+    string body = gen_stmts(project, sigs, env, stmts).code
+    return "fn main() {\n" + body + "}\n"
+
+function prelude():
+    return "#![forbid(unsafe_code)]\n#![allow(unused_mut, dead_code, unused_variables, unused_parens, unused_assignments, non_camel_case_types)]\nfn aipl_trap(msg: &str) -> ! {\n    eprintln!(\"AIPL_RUNTIME_ERROR: {msg}\");\n    std::process::exit(3);\n}\nfn aipl_div(a: i64, b: i64) -> i64 {\n    if b == 0 { aipl_trap(\"division by zero\"); }\n    a.wrapping_div(b)\n}\nfn aipl_mod(a: i64, b: i64) -> i64 {\n    if b == 0 { aipl_trap(\"remainder by zero\"); }\n    a.wrapping_rem(b)\n}\nfn aipl_range(a: i64, b: i64) -> Vec<i64> {\n    let mut v = Vec::new();\n    let mut i = a;\n    while i < b { v.push(i); i = i.wrapping_add(1); }\n    v\n}\nfn aipl_index_vec<T: Clone>(v: &[T], i: i64) -> T {\n    if i < 0 || i as usize >= v.len() { aipl_trap(\"index out of bounds\"); }\n    v[i as usize].clone()\n}\nfn aipl_index_str(s: &str, i: i64) -> u8 {\n    if i < 0 || i as usize >= s.len() { aipl_trap(\"index out of bounds\"); }\n    s.as_bytes()[i as usize]\n}\nfn aipl_read_file(path: &str) -> Result<String, String> {\n    std::fs::read_to_string(path).map_err(|e| e.to_string())\n}\nfn aipl_write_file(path: &str, content: &str) -> Result<i64, String> {\n    std::fs::write(path, content).map(|_| 0).map_err(|e| e.to_string())\n}\nfn aipl_args() -> Vec<String> {\n    std::env::args().collect()\n}\nfn aipl_list_dir(path: &str) -> Result<Vec<String>, String> {\n    let mut entries = Vec::new();\n    for e in std::fs::read_dir(path).map_err(|e| e.to_string())? {\n        let e = e.map_err(|e| e.to_string())?;\n        entries.push(e.file_name().to_string_lossy().into_owned());\n    }\n    entries.sort();\n    Ok(entries)\n}\nfn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> Vec<String> {\n    use std::io::Write;\n    let child = std::process::Command::new(program).args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn();\n    let mut child = match child { Ok(c) => c, Err(e) => return vec![\"-1\".into(), String::new(), e.to_string()] };\n    if let Some(mut pipe) = child.stdin.take() { let _ = pipe.write_all(stdin_text.as_bytes()); }\n    match child.wait_with_output() { Ok(o) => vec![o.status.code().unwrap_or(-1).to_string(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned()], Err(e) => vec![\"-1\".into(), String::new(), e.to_string()] }\n}\n"
+
+function generate(project, sigs):
+    string out = prelude()
+    int k = 0
+    while k < len(project.structs):
+        out = out + struct_rust(project.structs[k])
+        k = k + 1
+    k = 0
+    while k < len(project.variants):
+        out = out + variant_rust(project.variants[k])
+        k = k + 1
+    k = 0
+    while k < len(project.funcs):
+        ast.Func f = project.funcs[k]
+        array<ast.Ty> params = sig_params_of(sigs, f.name)
+        ast.Ty ret = sig_ret_of(sigs, f.name)
+        out = out + func_rust(project, sigs, f, params, ret)
+        k = k + 1
+    out = out + main_rust(project, sigs, project.main_body)
+    return out
