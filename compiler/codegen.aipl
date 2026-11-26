@@ -119,6 +119,11 @@ function rust_str(s):
         i = i + 1
     return out + "\""
 
+function rust_ctor(name):
+    if name == "as" or name == "break" or name == "const" or name == "continue" or name == "crate" or name == "else" or name == "enum" or name == "extern" or name == "false" or name == "fn" or name == "for" or name == "if" or name == "impl" or name == "in" or name == "let" or name == "loop" or name == "match" or name == "mod" or name == "move" or name == "mut" or name == "pub" or name == "ref" or name == "return" or name == "self" or name == "static" or name == "struct" or name == "super" or name == "trait" or name == "true" or name == "type" or name == "unsafe" or name == "use" or name == "where" or name == "while" or name == "async" or name == "await" or name == "dyn" or name == "box" or name == "try":
+        return "_" + name
+    return name
+
 function rust_name(s):
     return "a_" + s
 
@@ -427,9 +432,9 @@ function call_rust(project, sigs, env, name, args):
             return user_call(project, sigs, env, name, args)
         array<string> parts = split_dot(name)
         if len(parts) == 2:
-            return short_name(parts[0]) + "::" + parts[1] + "(" + rendered + ")"
+            return short_name(parts[0]) + "::" + rust_ctor(parts[1]) + "(" + rendered + ")"
         if len(parts) == 3:
-            return short_name(parts[0] + "." + parts[1]) + "::" + parts[2] + "(" + rendered + ")"
+            return short_name(parts[0] + "." + parts[1]) + "::" + rust_ctor(parts[2]) + "(" + rendered + ")"
     return user_call(project, sigs, env, env.module + "." + name, args)
 
 function user_call(project, sigs, env, key, args):
@@ -550,8 +555,8 @@ function match_pattern(project, st, arm):
             if vd.name == "":
                 return arm.ctor + "(" + binds + ")"
             if len(arm.bindings) == 0:
-                return short_name(c) + "::" + arm.ctor
-            return short_name(c) + "::" + arm.ctor + "(" + binds + ")"
+                return short_name(c) + "::" + rust_ctor(arm.ctor)
+            return short_name(c) + "::" + rust_ctor(arm.ctor) + "(" + binds + ")"
         toption(x):
             if arm.ctor == "some":
                 if len(arm.bindings) == 0:
@@ -605,7 +610,7 @@ function variant_rust(vd):
             ctors = ctors + ", "
         ast.CtorD cd = vd.ctors[k]
         if len(cd.payloads) == 0:
-            ctors = ctors + cd.name
+            ctors = ctors + rust_ctor(cd.name)
         else:
             string ps = ""
             int p = 0
@@ -614,12 +619,12 @@ function variant_rust(vd):
                     ps = ps + ", "
                 ps = ps + rust_ty(cd.payloads[p])
                 p = p + 1
-            ctors = ctors + cd.name + "(" + ps + ")"
+            ctors = ctors + rust_ctor(cd.name) + "(" + ps + ")"
         k = k + 1
     return "#[derive(Clone, Debug, PartialEq)]\npub enum " + short_name(vd.name) + " { " + ctors + " }\n"
 
 function func_rust(project, sigs, f, params, ret):
-    GenEnv env = env_new(f.name, f.args, params)
+    GenEnv env = env_new(split_dot(f.name)[0], f.args, params)
     string args = ""
     int k = 0
     while k < len(f.args):
