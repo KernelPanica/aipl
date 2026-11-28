@@ -1,0 +1,71 @@
+
+running 17 tests
+test corpus_memory_error_rejected ... ok
+test corpus_type_error_rejected ... ok
+test corpus_contract_violated ... ok
+test corpus_contract_unknown_blocks ... ok
+test corpus_cli_wrong_arity_rejected ... ok
+test corpus_contract_proven ... ok
+test corpus_multimodule_dependency ... ok
+test corpus_positive_arithmetic ... ok
+test corpus_same_type_names_in_distinct_modules ... ok
+test corpus_structs_variants_match ... ok
+test corpus_unicode_string_literals ... ok
+test corpus_wrapping_boundary ... ok
+test corpus_array_index_assignment_order ... ok
+test corpus_control_flow ... ok
+test corpus_io_and_file ... ok
+test corpus_runtime_traps ... ok
+test corpus_scoped_shadowing_preserves_outer_values ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.65s
+
+
+running 2 tests
+test array_self_alias_updates_preserve_value_semantics ... ok
+test binaries_are_reproducible_across_project_paths ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s
+
+
+running 21 tests
+test ir_block_shadow_restores_outer_binding ... ok
+test ir_array_of_unit_variants ... ok
+test ir_contextual_array_variants ... ok
+test ir_if_return_paths ... ok
+test ir_local_named_type_is_canonical ... ok
+test ir_arithmetic_calls_and_contracts ... ok
+test ir_contract_order_is_canonical ... ok
+test ir_for_unconditional_continue ... ok
+test ir_shadow_after_outer_assignment ... ok
+test ir_lazy_logic_and_traps ... ok
+test ir_loop_and_match_bindings_restore_outer ... ok
+test ir_option_result_context ... ok
+test ir_if_multiple_phi ... ok
+test ir_io_result_types ... ok
+test ir_multimodule_dependencies ... ok
+test ir_for_break_continue ... ok
+test ir_strings_and_arrays ... ok
+test ir_struct_updates ... ok
+test ir_variant_match ... ok
+test ir_unicode_and_control_literals ... ok
+test ir_while_break_continue ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+
+running 11 tests
+test branch_assignments_preserve_outer_scope ... ok
+test opaque_unused_value_does_not_prevent_proof ... ok
+test identical_branch_returns_are_proven ... ok
+test infeasible_branch_inputs_are_not_counterexamples ... ok
+test reachable_branch_violation_has_a_witness ... ok
+test commuted_expression_remains_unknown ... ok
+test unsupported_return_does_not_fabricate_counterexample ... ok
+test three_parameters_do_not_trap_in_counterexample_search ... ok
+test non_integer_parameters_do_not_get_integer_witnesses ... ok
+test loops_remain_unknown ... ok
+test zero_parameter_violation_blocks_build ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+

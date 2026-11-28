@@ -1164,6 +1164,14 @@ struct SemOut:
     sigs: array<SigEntry>
     err: string
 
+# Recursive expression checking needs declarations, not function bodies. Keeping
+# the immutable context small avoids copying the entire AST at every call.
+function checking_context(project):
+    array<ast.Func> names = []
+    for f in project.funcs:
+        push(names, ast.Func { name: f.name, args: [], body: [] })
+    return ast.Project { funcs: names, structs: project.structs, variants: project.variants, main_body: [], contracts: [], modules: project.modules, deps: project.deps, uses: project.uses }
+
 function check(project):
     string rec_err = check_type_recursion(project)
     if rec_err != "":
@@ -1196,6 +1204,7 @@ function check(project):
     for f in project.funcs:
         if not definitely_returns(f.body):
             return SemOut { sigs: [], err: f.name + ": missing return" }
+    ast.Project context = checking_context(project)
     int round = 0
     while round < 16:
         bool final_round = round == 15
@@ -1219,13 +1228,13 @@ function check(project):
                 pi = pi + 1
             array<ast.Ty> rt_opt = []
             push(rt_opt, s.sigs[fi].ret)
-            StR r = sem_body(s, sc, project, f.body, module, ast.Ty.toption(rt_opt), 0, false, final_round)
+            StR r = sem_body(s, sc, context, f.body, module, ast.Ty.toption(rt_opt), 0, false, final_round)
             if r.st.err != "":
                 return SemOut { sigs: [], err: f.name + ": " + r.st.err }
             s = r.st
             fi = fi + 1
         Scope sc_main = scope_new()
-        StR rm = sem_body(s, sc_main, project, project.main_body, "core", ast.Ty.tint, 0, true, final_round)
+        StR rm = sem_body(s, sc_main, context, project.main_body, "core", ast.Ty.tint, 0, true, final_round)
         if rm.st.err != "":
             return SemOut { sigs: [], err: "core: " + rm.st.err }
         s = rm.st

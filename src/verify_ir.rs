@@ -253,15 +253,18 @@ fn judge(f: &IrFunc, params: &[String], expected: &E, out: PathOut) -> Verdict {
         PathOut::Unknown(w) => Verdict::Unknown(w),
         PathOut::Traps => Verdict::Unknown("all paths trap in proof"),
         PathOut::Returns(actuals) => {
-            let _ = f;
             let mut unknown = false;
             for actual in &actuals {
                 if actual == expected {
                     continue;
                 }
                 for tuple in input_tuples(params.len()) {
-                    let point: BTreeMap<String, i64> = params.iter().cloned().zip(tuple).collect();
-                    if let (Some(a), Some(b)) = (eval(actual, &point), eval(expected, &point)) {
+                    let point: BTreeMap<String, i64> =
+                        params.iter().cloned().zip(tuple.iter().copied()).collect();
+                    // A symbolic return can belong to an infeasible branch for
+                    // this tuple. Replay the function before claiming a witness.
+                    if let (Some(a), Some(b)) = (concrete_return(f, &tuple), eval(expected, &point))
+                    {
                         if a != b {
                             let witness = params
                                 .iter()
@@ -280,6 +283,97 @@ fn judge(f: &IrFunc, params: &[String], expected: &E, out: PathOut) -> Verdict {
                 Verdict::Proven
             }
         }
+    }
+}
+
+/// Conservative witness replay. Unsupported values remain opaque; only an
+/// actual integer return on the chosen control-flow path can refute a contract.
+fn concrete_return(f: &IrFunc, tuple: &[i64]) -> Option<i64> {
+    if f.params.iter().any(|(_, ty)| *ty != crate::types::Ty::Int) {
+        return None;
+    }
+    let mut env: BTreeMap<ValueId, Option<IrConst>> = f
+        .param_values
+        .iter()
+        .copied()
+        .zip(tuple.iter().map(|n| Some(IrConst::Int(*n))))
+        .collect();
+    let mut pc = 0usize;
+    let mut from = None;
+    for _ in 0..MAX_STEPS {
+        let block = f.blocks.get(pc)?;
+        if let Some(pred) = from {
+            let incoming: Vec<_> = block
+                .phis
+                .iter()
+                .map(|phi| {
+                    let (_, v) = phi.incoming.iter().find(|(b, _)| *b == pred)?;
+                    Some((phi.dst, env.get(v)?.clone()))
+                })
+                .collect::<Option<_>>()?;
+            env.extend(incoming);
+        }
+        for instr in &block.instrs {
+            let value = match instr {
+                IrInstr::Const { val, .. } => Some(val.clone()),
+                IrInstr::Bin { op, a, b, .. } => {
+                    concrete_bin(*op, env.get(a)?.as_ref()?, env.get(b)?.as_ref()?)
+                }
+                IrInstr::Un { op, a, .. } => match (op, env.get(a)?.as_ref()?) {
+                    (UnOp::Neg, IrConst::Int(n)) => Some(IrConst::Int(n.wrapping_neg())),
+                    (UnOp::Not, IrConst::Bool(b)) => Some(IrConst::Bool(!b)),
+                    _ => None,
+                },
+                _ => None,
+            };
+            if let Some(dst) = instr.dst() {
+                env.insert(dst, value);
+            }
+        }
+        from = Some(pc as BlockId);
+        pc = match &block.term {
+            IrTerm::Jump(target) => *target as usize,
+            IrTerm::Branch {
+                cond,
+                then_b,
+                else_b,
+            } => match env.get(cond)?.as_ref()? {
+                IrConst::Bool(true) => *then_b as usize,
+                IrConst::Bool(false) => *else_b as usize,
+                _ => return None,
+            },
+            IrTerm::Return(v) => match env.get(v)?.as_ref()? {
+                IrConst::Int(n) => return Some(*n),
+                _ => return None,
+            },
+            IrTerm::Match { .. } | IrTerm::Trap(_) => return None,
+        };
+    }
+    None
+}
+
+fn concrete_bin(op: BinOp, a: &IrConst, b: &IrConst) -> Option<IrConst> {
+    match (a, b) {
+        (IrConst::Int(x), IrConst::Int(y)) => Some(match op {
+            BinOp::Add => IrConst::Int(x.wrapping_add(*y)),
+            BinOp::Sub => IrConst::Int(x.wrapping_sub(*y)),
+            BinOp::Mul => IrConst::Int(x.wrapping_mul(*y)),
+            BinOp::Eq => IrConst::Bool(x == y),
+            BinOp::Ne => IrConst::Bool(x != y),
+            BinOp::Lt => IrConst::Bool(x < y),
+            BinOp::Le => IrConst::Bool(x <= y),
+            BinOp::Gt => IrConst::Bool(x > y),
+            BinOp::Ge => IrConst::Bool(x >= y),
+            _ => return None,
+        }),
+        (IrConst::Bool(x), IrConst::Bool(y)) => Some(IrConst::Bool(match op {
+            BinOp::Eq => x == y,
+            BinOp::Ne => x != y,
+            BinOp::And => *x && *y,
+            BinOp::Or => *x || *y,
+            _ => return None,
+        })),
+        _ => None,
     }
 }
 

@@ -1,0 +1,10 @@
+test_checks_each_generation_and_c0 (test_bootstrap.ContractChecks.test_checks_each_generation_and_c0) ... ok
+test_rejects_executable_on_failed_build (test_bootstrap.ContractChecks.test_rejects_executable_on_failed_build) ... ok
+test_rejects_missing_verdict (test_bootstrap.ContractChecks.test_rejects_missing_verdict) ... ok
+test_actual_process_wrong_exit_persists_evidence (test_bootstrap.RunnerChecks.test_actual_process_wrong_exit_persists_evidence) ... ok
+test_exact_ir_header_and_stage_gate (test_bootstrap.RunnerChecks.test_exact_ir_header_and_stage_gate) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.022s
+
+OK

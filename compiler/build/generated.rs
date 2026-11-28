@@ -83,6 +83,26 @@ pub struct T_7_codegen_GenStm { pub code: String, pub env: T_7_codegen_GenEnv }
 #[derive(Clone, Debug, PartialEq)]
 pub struct T_7_codegen_VarTy { pub name: String, pub ty: T_3_ast_Ty }
 #[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Block { pub phis: Vec<T_2_ir_Phi>, pub instrs: Vec<T_2_ir_Instr>, pub term: String }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Func { pub name: String, pub params: Vec<String>, pub param_tys: Vec<T_3_ast_Ty>, pub ret: T_3_ast_Ty, pub effect: String, pub blocks: Vec<T_2_ir_Block>, pub value_types: Vec<T_3_ast_Ty> }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Incoming { pub block: i64, pub value: i64 }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Instr { pub dst: i64, pub op: String, pub args: Vec<i64>, pub ty: T_3_ast_Ty, pub text: String, pub names: Vec<String> }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Loop { pub header: i64, pub exit_block: i64, pub continues: Vec<T_2_ir_Side>, pub breaks: Vec<T_2_ir_Side> }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Phi { pub dst: i64, pub ty: T_3_ast_Ty, pub incoming: Vec<T_2_ir_Incoming> }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Project { pub funcs: Vec<T_2_ir_Func>, pub contracts: Vec<String>, pub err: String }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Side { pub block: i64, pub vars: Vec<T_2_ir_Value> }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_State { pub loops: Vec<T_2_ir_Loop>, pub blocks: Vec<T_2_ir_Block>, pub vars: Vec<T_2_ir_Value>, pub value_types: Vec<T_3_ast_Ty>, pub cur: i64, pub value: i64, pub env: T_7_codegen_GenEnv, pub ret: T_3_ast_Ty, pub err: String }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_2_ir_Value { pub name: String, pub id: i64, pub ty: T_3_ast_Ty }
+#[derive(Clone, Debug, PartialEq)]
 pub struct T_5_lexer_LexOut { pub lines: Vec<T_3_ast_Line>, pub err: String }
 #[derive(Clone, Debug, PartialEq)]
 pub struct T_6_parser_BlkP { pub stmts: Vec<T_3_ast_Stmt>, pub pos: i64, pub err: String }
@@ -118,6 +138,10 @@ pub struct T_5_types_SubstPair { pub var: i64, pub ty: T_3_ast_Ty }
 pub struct T_5_types_UnifyR { pub subst: Vec<T_5_types_SubstPair>, pub err: String }
 #[derive(Clone, Debug, PartialEq)]
 pub struct T_8_verifier_BindPair { pub name: String, pub expr: T_3_ast_Expr }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_8_verifier_ProofCondition { pub expr: T_3_ast_Expr, pub taken: bool }
+#[derive(Clone, Debug, PartialEq)]
+pub struct T_8_verifier_ProofPath { pub conditions: Vec<T_8_verifier_ProofCondition>, pub binds: Vec<T_8_verifier_BindPair>, pub returns: Vec<T_3_ast_Expr>, pub unknown: bool }
 #[derive(Clone, Debug, PartialEq)]
 pub struct T_8_verifier_VerifyOut { pub lines: Vec<String>, pub all_proven: bool }
 #[derive(Clone, Debug, PartialEq)]
@@ -1514,8 +1538,8 @@ let mut v3: Option<String> = None;
 let mut v4: Option<Vec<T_3_ast_Expr>> = None;
 let mut v5: Option<String> = None;
 let mut v6: Option<i64> = None;
-let mut v7: Option<String> = None;
-let mut v8: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<String> = None;
 let mut v9: Option<i64> = None;
 let mut v10: Option<bool> = None;
 let mut v11: Option<i64> = None;
@@ -1764,16 +1788,16 @@ loop {
         0 => {
             v5 = Some(String::from(""));
             v6 = Some(0i64);
-            let __pm0 = (*aipl_read(&v5)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v5)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); pc = 1;
         }
         1 => {
             v9 = Some(((*aipl_read(&v4)).clone()).len() as i64);
-            v10 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v9)).clone()));
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v9)).clone()));
             if (*aipl_read(&v10)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v11 = Some(0i64);
-            v12 = Some(((*aipl_read(&v8)).clone()) > ((*aipl_read(&v11)).clone()));
+            v12 = Some(((*aipl_read(&v7)).clone()) > ((*aipl_read(&v11)).clone()));
             if (*aipl_read(&v12)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
@@ -1783,17 +1807,17 @@ loop {
         }
         4 => {
             v13 = Some(String::from(", "));
-            v14 = Some(format!("{}{}", (*aipl_read(&v7)).clone(), (*aipl_read(&v13)).clone()));
+            v14 = Some(format!("{}{}", (*aipl_read(&v8)).clone(), (*aipl_read(&v13)).clone()));
             let __pm0 = (*aipl_read(&v14)).clone(); v15 = Some(__pm0); pc = 6;
         }
         5 => {
-            let __pm0 = (*aipl_read(&v7)).clone(); v15 = Some(__pm0); pc = 6;
+            let __pm0 = (*aipl_read(&v8)).clone(); v15 = Some(__pm0); pc = 6;
         }
         6 => {
             v16 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v17 = Some(0i64);
-            v18 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v17)).clone()));
-            v19 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v16)).clone()));
+            v18 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v17)).clone()));
+            v19 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v16)).clone()));
             v20 = Some(((*aipl_read(&v18)).clone()) || ((*aipl_read(&v19)).clone()));
             if (*aipl_read(&v20)).clone() {  pc = 7; } else {  pc = 8; }
         }
@@ -1801,16 +1825,16 @@ loop {
             aipl_trap("index out of bounds");
         }
         8 => {
-            v21 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
+            v21 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
             v22 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v21)));
             v23 = Some(format!("{}{}", (*aipl_read(&v15)).clone(), (*aipl_read(&v22)).clone()));
             v24 = Some(1i64);
-            v25 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v24)).clone()));
-            let __pm0 = (*aipl_read(&v23)).clone(); let __pm1 = (*aipl_read(&v25)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); pc = 1;
+            v25 = Some(((*aipl_read(&v7)).clone()).wrapping_add((*aipl_read(&v24)).clone()));
+            let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v23)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); pc = 1;
         }
         9 => {
             v28 = Some(String::from("("));
-            v29 = Some(format!("{}{}", (*aipl_read(&v28)).clone(), (*aipl_read(&v7)).clone()));
+            v29 = Some(format!("{}{}", (*aipl_read(&v28)).clone(), (*aipl_read(&v8)).clone()));
             v30 = Some(String::from(").wrapping_abs()"));
             v31 = Some(format!("{}{}", (*aipl_read(&v29)).clone(), (*aipl_read(&v30)).clone()));
             return (*aipl_read(&v31)).clone();
@@ -1992,7 +2016,7 @@ loop {
         }
         38 => {
             v123 = Some(String::from("println!(\"{}\", "));
-            v124 = Some(format!("{}{}", (*aipl_read(&v123)).clone(), (*aipl_read(&v7)).clone()));
+            v124 = Some(format!("{}{}", (*aipl_read(&v123)).clone(), (*aipl_read(&v8)).clone()));
             v125 = Some(String::from(")"));
             v126 = Some(format!("{}{}", (*aipl_read(&v124)).clone(), (*aipl_read(&v125)).clone()));
             return (*aipl_read(&v126)).clone();
@@ -2007,7 +2031,7 @@ loop {
         }
         41 => {
             v129 = Some(String::from("format!(\"{}\", "));
-            v130 = Some(format!("{}{}", (*aipl_read(&v129)).clone(), (*aipl_read(&v7)).clone()));
+            v130 = Some(format!("{}{}", (*aipl_read(&v129)).clone(), (*aipl_read(&v8)).clone()));
             v131 = Some(String::from(")"));
             v132 = Some(format!("{}{}", (*aipl_read(&v130)).clone(), (*aipl_read(&v131)).clone()));
             return (*aipl_read(&v132)).clone();
@@ -2022,7 +2046,7 @@ loop {
         }
         44 => {
             v135 = Some(String::from("("));
-            v136 = Some(format!("{}{}", (*aipl_read(&v135)).clone(), (*aipl_read(&v7)).clone()));
+            v136 = Some(format!("{}{}", (*aipl_read(&v135)).clone(), (*aipl_read(&v8)).clone()));
             v137 = Some(String::from(") as i64"));
             v138 = Some(format!("{}{}", (*aipl_read(&v136)).clone(), (*aipl_read(&v137)).clone()));
             return (*aipl_read(&v138)).clone();
@@ -2037,7 +2061,7 @@ loop {
         }
         47 => {
             v141 = Some(String::from("("));
-            v142 = Some(format!("{}{}", (*aipl_read(&v141)).clone(), (*aipl_read(&v7)).clone()));
+            v142 = Some(format!("{}{}", (*aipl_read(&v141)).clone(), (*aipl_read(&v8)).clone()));
             v143 = Some(String::from(") as u8"));
             v144 = Some(format!("{}{}", (*aipl_read(&v142)).clone(), (*aipl_read(&v143)).clone()));
             return (*aipl_read(&v144)).clone();
@@ -2052,7 +2076,7 @@ loop {
         }
         50 => {
             v147 = Some(String::from("String::from(("));
-            v148 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v7)).clone()));
+            v148 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v8)).clone()));
             v149 = Some(String::from(" as u8) as char)"));
             v150 = Some(format!("{}{}", (*aipl_read(&v148)).clone(), (*aipl_read(&v149)).clone()));
             return (*aipl_read(&v150)).clone();
@@ -2067,7 +2091,7 @@ loop {
         }
         53 => {
             v153 = Some(String::from("aipl_range("));
-            v154 = Some(format!("{}{}", (*aipl_read(&v153)).clone(), (*aipl_read(&v7)).clone()));
+            v154 = Some(format!("{}{}", (*aipl_read(&v153)).clone(), (*aipl_read(&v8)).clone()));
             v155 = Some(String::from(")"));
             v156 = Some(format!("{}{}", (*aipl_read(&v154)).clone(), (*aipl_read(&v155)).clone()));
             return (*aipl_read(&v156)).clone();
@@ -2082,7 +2106,7 @@ loop {
         }
         56 => {
             v159 = Some(String::from("aipl_read_file(&"));
-            v160 = Some(format!("{}{}", (*aipl_read(&v159)).clone(), (*aipl_read(&v7)).clone()));
+            v160 = Some(format!("{}{}", (*aipl_read(&v159)).clone(), (*aipl_read(&v8)).clone()));
             v161 = Some(String::from(")"));
             v162 = Some(format!("{}{}", (*aipl_read(&v160)).clone(), (*aipl_read(&v161)).clone()));
             return (*aipl_read(&v162)).clone();
@@ -2109,7 +2133,7 @@ loop {
         }
         62 => {
             v168 = Some(String::from("std::process::exit("));
-            v169 = Some(format!("{}{}", (*aipl_read(&v168)).clone(), (*aipl_read(&v7)).clone()));
+            v169 = Some(format!("{}{}", (*aipl_read(&v168)).clone(), (*aipl_read(&v8)).clone()));
             v170 = Some(String::from(" as i32)"));
             v171 = Some(format!("{}{}", (*aipl_read(&v169)).clone(), (*aipl_read(&v170)).clone()));
             return (*aipl_read(&v171)).clone();
@@ -2180,7 +2204,7 @@ loop {
             v198 = Some(format!("{}{}", (*aipl_read(&v189)).clone(), (*aipl_read(&v197)).clone()));
             v199 = Some(String::from("("));
             v200 = Some(format!("{}{}", (*aipl_read(&v198)).clone(), (*aipl_read(&v199)).clone()));
-            v201 = Some(format!("{}{}", (*aipl_read(&v200)).clone(), (*aipl_read(&v7)).clone()));
+            v201 = Some(format!("{}{}", (*aipl_read(&v200)).clone(), (*aipl_read(&v8)).clone()));
             v202 = Some(String::from(")"));
             v203 = Some(format!("{}{}", (*aipl_read(&v201)).clone(), (*aipl_read(&v202)).clone()));
             return (*aipl_read(&v203)).clone();
@@ -2244,7 +2268,7 @@ loop {
             v235 = Some(format!("{}{}", (*aipl_read(&v226)).clone(), (*aipl_read(&v234)).clone()));
             v236 = Some(String::from("("));
             v237 = Some(format!("{}{}", (*aipl_read(&v235)).clone(), (*aipl_read(&v236)).clone()));
-            v238 = Some(format!("{}{}", (*aipl_read(&v237)).clone(), (*aipl_read(&v7)).clone()));
+            v238 = Some(format!("{}{}", (*aipl_read(&v237)).clone(), (*aipl_read(&v8)).clone()));
             v239 = Some(String::from(")"));
             v240 = Some(format!("{}{}", (*aipl_read(&v238)).clone(), (*aipl_read(&v239)).clone()));
             return (*aipl_read(&v240)).clone();
@@ -2259,6 +2283,217 @@ loop {
             v244 = Some(format!("{}{}", (*aipl_read(&v243)).clone(), (*aipl_read(&v3)).clone()));
             v245 = Some(f_7_codegen_user_call(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v244), aipl_read(&v4)));
             return (*aipl_read(&v245)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_7_codegen_efield_ctor_code(a_project: &T_3_ast_Project, a_module: &String, a_base: &T_3_ast_Expr, a_f: &String) -> String {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<T_3_ast_Expr> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<String> = None;
+let mut v6: Option<bool> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<String> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<String> = None;
+let mut v11: Option<Vec<String>> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<bool> = None;
+let mut v28: Option<bool> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<String> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<String> = None;
+let mut v36: Option<String> = None;
+let mut v37: Option<T_3_ast_VariantD> = None;
+let mut v38: Option<String> = None;
+let mut v39: Option<String> = None;
+let mut v40: Option<bool> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<Vec<T_3_ast_CtorD>> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<bool> = None;
+let mut v47: Option<T_3_ast_CtorD> = None;
+let mut v48: Option<String> = None;
+let mut v49: Option<bool> = None;
+let mut v50: Option<Vec<T_3_ast_Ty>> = None;
+let mut v51: Option<i64> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<bool> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<String> = None;
+let mut v58: Option<String> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<String> = None;
+v0 = Some((*a_project).clone());
+v1 = Some((*a_module).clone());
+v2 = Some((*a_base).clone());
+v3 = Some((*a_f).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v4 = Some(f_7_codegen_flatten_dotted(aipl_read(&v2)));
+            v5 = Some(String::from(""));
+            v6 = Some(((*aipl_read(&v4)).clone()) == ((*aipl_read(&v5)).clone()));
+            if (*aipl_read(&v6)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v7 = Some(String::from(""));
+            return (*aipl_read(&v7)).clone();
+        }
+        2 => {
+             pc = 3;
+        }
+        3 => {
+            v8 = Some(String::from("."));
+            v9 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v8)).clone()));
+            v10 = Some(format!("{}{}", (*aipl_read(&v9)).clone(), (*aipl_read(&v3)).clone()));
+            v11 = Some(f_7_codegen_split_last(aipl_read(&v10)));
+            v12 = Some(((*aipl_read(&v11)).clone()).len() as i64);
+            v13 = Some(2i64);
+            v14 = Some(((*aipl_read(&v12)).clone()) != ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        4 => {
+            v15 = Some(String::from(""));
+            return (*aipl_read(&v15)).clone();
+        }
+        5 => {
+             pc = 6;
+        }
+        6 => {
+            v16 = Some(0i64);
+            v17 = Some(((*aipl_read(&v11)).clone()).len() as i64);
+            v18 = Some(0i64);
+            v19 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v18)).clone()));
+            v20 = Some(((*aipl_read(&v16)).clone()) >= ((*aipl_read(&v17)).clone()));
+            v21 = Some(((*aipl_read(&v19)).clone()) || ((*aipl_read(&v20)).clone()));
+            if (*aipl_read(&v21)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        7 => {
+            aipl_trap("index out of bounds");
+        }
+        8 => {
+            v22 = Some(((*aipl_read(&v11)).clone())[((*aipl_read(&v16)).clone()) as usize].clone());
+            v23 = Some(1i64);
+            v24 = Some(((*aipl_read(&v11)).clone()).len() as i64);
+            v25 = Some(0i64);
+            v26 = Some(((*aipl_read(&v23)).clone()) < ((*aipl_read(&v25)).clone()));
+            v27 = Some(((*aipl_read(&v23)).clone()) >= ((*aipl_read(&v24)).clone()));
+            v28 = Some(((*aipl_read(&v26)).clone()) || ((*aipl_read(&v27)).clone()));
+            if (*aipl_read(&v28)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        9 => {
+            aipl_trap("index out of bounds");
+        }
+        10 => {
+            v29 = Some(((*aipl_read(&v11)).clone())[((*aipl_read(&v23)).clone()) as usize].clone());
+            v30 = Some(String::from("."));
+            v31 = Some(f_3_ast_str_contains(aipl_read(&v22), aipl_read(&v30)));
+            v32 = Some(!((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        11 => {
+            v33 = Some(String::from("."));
+            v34 = Some(format!("{}{}", (*aipl_read(&v1)).clone(), (*aipl_read(&v33)).clone()));
+            v35 = Some(format!("{}{}", (*aipl_read(&v34)).clone(), (*aipl_read(&v22)).clone()));
+            let __pm0 = (*aipl_read(&v35)).clone(); v36 = Some(__pm0); pc = 13;
+        }
+        12 => {
+            let __pm0 = (*aipl_read(&v22)).clone(); v36 = Some(__pm0); pc = 13;
+        }
+        13 => {
+            v37 = Some(f_7_codegen_variant_of(aipl_read(&v0), aipl_read(&v36)));
+            v38 = Some(((*aipl_read(&v37)).clone()).name.clone());
+            v39 = Some(String::from(""));
+            v40 = Some(((*aipl_read(&v38)).clone()) == ((*aipl_read(&v39)).clone()));
+            if (*aipl_read(&v40)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        14 => {
+            v41 = Some(String::from(""));
+            return (*aipl_read(&v41)).clone();
+        }
+        15 => {
+             pc = 16;
+        }
+        16 => {
+            v42 = Some(((*aipl_read(&v37)).clone()).ctors.clone());
+            v43 = Some(((*aipl_read(&v42)).clone()).len() as i64);
+            v44 = Some(0i64);
+            let __pm0 = (*aipl_read(&v44)).clone(); v45 = Some(__pm0); pc = 17;
+        }
+        17 => {
+            v46 = Some(((*aipl_read(&v45)).clone()) < ((*aipl_read(&v43)).clone()));
+            if (*aipl_read(&v46)).clone() {  pc = 18; } else {  pc = 20; }
+        }
+        18 => {
+            v47 = Some(((*aipl_read(&v42)).clone())[((*aipl_read(&v45)).clone()) as usize].clone());
+            v48 = Some(((*aipl_read(&v47)).clone()).name.clone());
+            v49 = Some(((*aipl_read(&v48)).clone()) == ((*aipl_read(&v29)).clone()));
+            if (*aipl_read(&v49)).clone() {  pc = 21; } else {  pc = 22; }
+        }
+        19 => {
+            v59 = Some(1i64);
+            v60 = Some(((*aipl_read(&v45)).clone()).wrapping_add((*aipl_read(&v59)).clone()));
+            let __pm0 = (*aipl_read(&v60)).clone(); v45 = Some(__pm0); pc = 17;
+        }
+        20 => {
+            v61 = Some(String::from(""));
+            return (*aipl_read(&v61)).clone();
+        }
+        21 => {
+            v50 = Some(((*aipl_read(&v47)).clone()).payloads.clone());
+            v51 = Some(((*aipl_read(&v50)).clone()).len() as i64);
+            v52 = Some(0i64);
+            v53 = Some(((*aipl_read(&v51)).clone()) == ((*aipl_read(&v52)).clone()));
+            if (*aipl_read(&v53)).clone() {  pc = 23; } else {  pc = 24; }
+        }
+        22 => {
+             pc = 26;
+        }
+        23 => {
+            v54 = Some(f_7_codegen_short_name(aipl_read(&v36)));
+            v55 = Some(String::from("::"));
+            v56 = Some(format!("{}{}", (*aipl_read(&v54)).clone(), (*aipl_read(&v55)).clone()));
+            v57 = Some(f_7_codegen_rust_ctor(aipl_read(&v29)));
+            v58 = Some(format!("{}{}", (*aipl_read(&v56)).clone(), (*aipl_read(&v57)).clone()));
+            return (*aipl_read(&v58)).clone();
+        }
+        24 => {
+             pc = 25;
+        }
+        25 => {
+             pc = 26;
+        }
+        26 => {
+             pc = 19;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -2705,140 +2940,164 @@ let mut v231: Option<String> = None;
 let mut v232: Option<String> = None;
 let mut v233: Option<String> = None;
 let mut v234: Option<Vec<T_3_ast_Expr>> = None;
-let mut v235: Option<i64> = None;
+let mut v235: Option<bool> = None;
 let mut v236: Option<i64> = None;
 let mut v237: Option<i64> = None;
-let mut v238: Option<bool> = None;
+let mut v238: Option<i64> = None;
 let mut v239: Option<bool> = None;
 let mut v240: Option<bool> = None;
-let mut v241: Option<T_3_ast_Expr> = None;
-let mut v242: Option<String> = None;
-let mut v243: Option<T_3_ast_Ty> = None;
-let mut v244: Option<i64> = None;
-let mut v245: Option<i64> = None;
+let mut v241: Option<bool> = None;
+let mut v242: Option<T_3_ast_Expr> = None;
+let mut v243: Option<String> = None;
+let mut v244: Option<bool> = None;
+let mut v245: Option<bool> = None;
 let mut v246: Option<bool> = None;
-let mut v247: Option<String> = None;
+let mut v247: Option<bool> = None;
 let mut v248: Option<String> = None;
-let mut v249: Option<String> = None;
-let mut v250: Option<String> = None;
-let mut v251: Option<String> = None;
-let mut v252: Option<String> = None;
-let mut v253: Option<String> = None;
-let mut v254: Option<String> = None;
-let mut v255: Option<Vec<T_3_ast_Expr>> = None;
+let mut v249: Option<i64> = None;
+let mut v250: Option<i64> = None;
+let mut v251: Option<i64> = None;
+let mut v252: Option<bool> = None;
+let mut v253: Option<bool> = None;
+let mut v254: Option<bool> = None;
+let mut v255: Option<T_3_ast_Expr> = None;
 let mut v256: Option<String> = None;
-let mut v257: Option<i64> = None;
-let mut v258: Option<String> = None;
+let mut v257: Option<String> = None;
+let mut v258: Option<bool> = None;
 let mut v259: Option<i64> = None;
 let mut v260: Option<i64> = None;
-let mut v261: Option<bool> = None;
-let mut v262: Option<i64> = None;
+let mut v261: Option<i64> = None;
+let mut v262: Option<bool> = None;
 let mut v263: Option<bool> = None;
-let mut v264: Option<String> = None;
-let mut v265: Option<String> = None;
+let mut v264: Option<bool> = None;
+let mut v265: Option<T_3_ast_Expr> = None;
 let mut v266: Option<String> = None;
-let mut v267: Option<i64> = None;
+let mut v267: Option<T_3_ast_Ty> = None;
 let mut v268: Option<i64> = None;
-let mut v269: Option<bool> = None;
+let mut v269: Option<i64> = None;
 let mut v270: Option<bool> = None;
-let mut v271: Option<bool> = None;
-let mut v272: Option<T_3_ast_Expr> = None;
+let mut v271: Option<String> = None;
+let mut v272: Option<String> = None;
 let mut v273: Option<String> = None;
 let mut v274: Option<String> = None;
-let mut v275: Option<i64> = None;
-let mut v276: Option<i64> = None;
+let mut v275: Option<String> = None;
+let mut v276: Option<String> = None;
 let mut v277: Option<String> = None;
 let mut v278: Option<String> = None;
-let mut v279: Option<String> = None;
+let mut v279: Option<Vec<T_3_ast_Expr>> = None;
 let mut v280: Option<String> = None;
-let mut v281: Option<String> = None;
-let mut v282: Option<Vec<T_3_ast_FieldInit>> = None;
-let mut v283: Option<String> = None;
-let mut v284: Option<bool> = None;
+let mut v281: Option<i64> = None;
+let mut v282: Option<String> = None;
+let mut v283: Option<i64> = None;
+let mut v284: Option<i64> = None;
 let mut v285: Option<bool> = None;
-let mut v286: Option<String> = None;
-let mut v287: Option<String> = None;
+let mut v286: Option<i64> = None;
+let mut v287: Option<bool> = None;
 let mut v288: Option<String> = None;
 let mut v289: Option<String> = None;
 let mut v290: Option<String> = None;
-let mut v291: Option<String> = None;
+let mut v291: Option<i64> = None;
 let mut v292: Option<i64> = None;
-let mut v293: Option<String> = None;
-let mut v294: Option<i64> = None;
-let mut v295: Option<i64> = None;
-let mut v296: Option<bool> = None;
-let mut v297: Option<i64> = None;
-let mut v298: Option<bool> = None;
-let mut v299: Option<String> = None;
-let mut v300: Option<String> = None;
+let mut v293: Option<bool> = None;
+let mut v294: Option<bool> = None;
+let mut v295: Option<bool> = None;
+let mut v296: Option<T_3_ast_Expr> = None;
+let mut v297: Option<String> = None;
+let mut v298: Option<String> = None;
+let mut v299: Option<i64> = None;
+let mut v300: Option<i64> = None;
 let mut v301: Option<String> = None;
-let mut v302: Option<i64> = None;
-let mut v303: Option<i64> = None;
-let mut v304: Option<bool> = None;
-let mut v305: Option<bool> = None;
-let mut v306: Option<bool> = None;
-let mut v307: Option<T_3_ast_FieldInit> = None;
-let mut v308: Option<String> = None;
-let mut v309: Option<String> = None;
+let mut v302: Option<String> = None;
+let mut v303: Option<String> = None;
+let mut v304: Option<String> = None;
+let mut v305: Option<String> = None;
+let mut v306: Option<Vec<T_3_ast_FieldInit>> = None;
+let mut v307: Option<String> = None;
+let mut v308: Option<bool> = None;
+let mut v309: Option<bool> = None;
 let mut v310: Option<String> = None;
 let mut v311: Option<String> = None;
-let mut v312: Option<i64> = None;
-let mut v313: Option<i64> = None;
-let mut v314: Option<bool> = None;
-let mut v315: Option<bool> = None;
-let mut v316: Option<bool> = None;
-let mut v317: Option<T_3_ast_FieldInit> = None;
-let mut v318: Option<T_3_ast_Expr> = None;
-let mut v319: Option<String> = None;
-let mut v320: Option<String> = None;
+let mut v312: Option<String> = None;
+let mut v313: Option<String> = None;
+let mut v314: Option<String> = None;
+let mut v315: Option<String> = None;
+let mut v316: Option<i64> = None;
+let mut v317: Option<String> = None;
+let mut v318: Option<i64> = None;
+let mut v319: Option<i64> = None;
+let mut v320: Option<bool> = None;
 let mut v321: Option<i64> = None;
-let mut v322: Option<i64> = None;
+let mut v322: Option<bool> = None;
 let mut v323: Option<String> = None;
 let mut v324: Option<String> = None;
 let mut v325: Option<String> = None;
-let mut v326: Option<String> = None;
-let mut v327: Option<String> = None;
-let mut v328: Option<String> = None;
-let mut v329: Option<Vec<T_3_ast_Expr>> = None;
-let mut v330: Option<String> = None;
-let mut v331: Option<i64> = None;
-let mut v332: Option<i64> = None;
-let mut v333: Option<i64> = None;
-let mut v334: Option<bool> = None;
-let mut v335: Option<bool> = None;
-let mut v336: Option<bool> = None;
-let mut v337: Option<T_3_ast_Expr> = None;
-let mut v338: Option<String> = None;
-let mut v339: Option<String> = None;
-let mut v340: Option<String> = None;
-let mut v341: Option<String> = None;
-let mut v342: Option<String> = None;
-let mut v343: Option<Vec<T_3_ast_Expr>> = None;
+let mut v326: Option<i64> = None;
+let mut v327: Option<i64> = None;
+let mut v328: Option<bool> = None;
+let mut v329: Option<bool> = None;
+let mut v330: Option<bool> = None;
+let mut v331: Option<T_3_ast_FieldInit> = None;
+let mut v332: Option<String> = None;
+let mut v333: Option<String> = None;
+let mut v334: Option<String> = None;
+let mut v335: Option<String> = None;
+let mut v336: Option<i64> = None;
+let mut v337: Option<i64> = None;
+let mut v338: Option<bool> = None;
+let mut v339: Option<bool> = None;
+let mut v340: Option<bool> = None;
+let mut v341: Option<T_3_ast_FieldInit> = None;
+let mut v342: Option<T_3_ast_Expr> = None;
+let mut v343: Option<String> = None;
 let mut v344: Option<String> = None;
 let mut v345: Option<i64> = None;
 let mut v346: Option<i64> = None;
-let mut v347: Option<i64> = None;
-let mut v348: Option<bool> = None;
-let mut v349: Option<bool> = None;
-let mut v350: Option<bool> = None;
-let mut v351: Option<T_3_ast_Expr> = None;
+let mut v347: Option<String> = None;
+let mut v348: Option<String> = None;
+let mut v349: Option<String> = None;
+let mut v350: Option<String> = None;
+let mut v351: Option<String> = None;
 let mut v352: Option<String> = None;
-let mut v353: Option<String> = None;
+let mut v353: Option<Vec<T_3_ast_Expr>> = None;
 let mut v354: Option<String> = None;
-let mut v355: Option<String> = None;
-let mut v356: Option<Vec<T_3_ast_Expr>> = None;
-let mut v357: Option<String> = None;
-let mut v358: Option<i64> = None;
-let mut v359: Option<i64> = None;
-let mut v360: Option<i64> = None;
-let mut v361: Option<bool> = None;
-let mut v362: Option<bool> = None;
-let mut v363: Option<bool> = None;
-let mut v364: Option<T_3_ast_Expr> = None;
+let mut v355: Option<i64> = None;
+let mut v356: Option<i64> = None;
+let mut v357: Option<i64> = None;
+let mut v358: Option<bool> = None;
+let mut v359: Option<bool> = None;
+let mut v360: Option<bool> = None;
+let mut v361: Option<T_3_ast_Expr> = None;
+let mut v362: Option<String> = None;
+let mut v363: Option<String> = None;
+let mut v364: Option<String> = None;
 let mut v365: Option<String> = None;
 let mut v366: Option<String> = None;
-let mut v367: Option<String> = None;
+let mut v367: Option<Vec<T_3_ast_Expr>> = None;
 let mut v368: Option<String> = None;
+let mut v369: Option<i64> = None;
+let mut v370: Option<i64> = None;
+let mut v371: Option<i64> = None;
+let mut v372: Option<bool> = None;
+let mut v373: Option<bool> = None;
+let mut v374: Option<bool> = None;
+let mut v375: Option<T_3_ast_Expr> = None;
+let mut v376: Option<String> = None;
+let mut v377: Option<String> = None;
+let mut v378: Option<String> = None;
+let mut v379: Option<String> = None;
+let mut v380: Option<Vec<T_3_ast_Expr>> = None;
+let mut v381: Option<String> = None;
+let mut v382: Option<i64> = None;
+let mut v383: Option<i64> = None;
+let mut v384: Option<i64> = None;
+let mut v385: Option<bool> = None;
+let mut v386: Option<bool> = None;
+let mut v387: Option<bool> = None;
+let mut v388: Option<T_3_ast_Expr> = None;
+let mut v389: Option<String> = None;
+let mut v390: Option<String> = None;
+let mut v391: Option<String> = None;
+let mut v392: Option<String> = None;
 v0 = Some((*a_project).clone());
 v1 = Some((*a_sigs).clone());
 v2 = Some((*a_env).clone());
@@ -2915,64 +3174,65 @@ loop {
         9 => {
             v233 = Some(match aipl_read(&v3) { T_3_ast_Expr::efield(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
             v234 = Some(match aipl_read(&v3) { T_3_ast_Expr::efield(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
-            v235 = Some(0i64);
-            v236 = Some(((*aipl_read(&v234)).clone()).len() as i64);
-            v237 = Some(0i64);
-            v238 = Some(((*aipl_read(&v235)).clone()) < ((*aipl_read(&v237)).clone()));
-            v239 = Some(((*aipl_read(&v235)).clone()) >= ((*aipl_read(&v236)).clone()));
-            v240 = Some(((*aipl_read(&v238)).clone()) || ((*aipl_read(&v239)).clone()));
-            if (*aipl_read(&v240)).clone() {  pc = 78; } else {  pc = 79; }
+            v235 = Some(false);
+            v236 = Some(0i64);
+            v237 = Some(((*aipl_read(&v234)).clone()).len() as i64);
+            v238 = Some(0i64);
+            v239 = Some(((*aipl_read(&v236)).clone()) < ((*aipl_read(&v238)).clone()));
+            v240 = Some(((*aipl_read(&v236)).clone()) >= ((*aipl_read(&v237)).clone()));
+            v241 = Some(((*aipl_read(&v239)).clone()) || ((*aipl_read(&v240)).clone()));
+            if (*aipl_read(&v241)).clone() {  pc = 78; } else {  pc = 79; }
         }
         10 => {
-            v255 = Some(match aipl_read(&v3) { T_3_ast_Expr::earray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v256 = Some(String::from(""));
-            v257 = Some(0i64);
-            let __pm0 = (*aipl_read(&v256)).clone(); let __pm1 = (*aipl_read(&v257)).clone(); v258 = Some(__pm0); v259 = Some(__pm1); pc = 83;
+            v279 = Some(match aipl_read(&v3) { T_3_ast_Expr::earray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v280 = Some(String::from(""));
+            v281 = Some(0i64);
+            let __pm0 = (*aipl_read(&v280)).clone(); let __pm1 = (*aipl_read(&v281)).clone(); v282 = Some(__pm0); v283 = Some(__pm1); pc = 96;
         }
         11 => {
-            v281 = Some(match aipl_read(&v3) { T_3_ast_Expr::estruct(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v282 = Some(match aipl_read(&v3) { T_3_ast_Expr::estruct(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
-            v283 = Some(String::from("."));
-            v284 = Some(f_3_ast_str_contains(aipl_read(&v281), aipl_read(&v283)));
-            v285 = Some(!((*aipl_read(&v284)).clone()));
-            if (*aipl_read(&v285)).clone() {  pc = 91; } else {  pc = 92; }
+            v305 = Some(match aipl_read(&v3) { T_3_ast_Expr::estruct(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v306 = Some(match aipl_read(&v3) { T_3_ast_Expr::estruct(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v307 = Some(String::from("."));
+            v308 = Some(f_3_ast_str_contains(aipl_read(&v305), aipl_read(&v307)));
+            v309 = Some(!((*aipl_read(&v308)).clone()));
+            if (*aipl_read(&v309)).clone() {  pc = 104; } else {  pc = 105; }
         }
         12 => {
-            v329 = Some(match aipl_read(&v3) { T_3_ast_Expr::esome(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v330 = Some(String::from("Some("));
-            v331 = Some(0i64);
-            v332 = Some(((*aipl_read(&v329)).clone()).len() as i64);
-            v333 = Some(0i64);
-            v334 = Some(((*aipl_read(&v331)).clone()) < ((*aipl_read(&v333)).clone()));
-            v335 = Some(((*aipl_read(&v331)).clone()) >= ((*aipl_read(&v332)).clone()));
-            v336 = Some(((*aipl_read(&v334)).clone()) || ((*aipl_read(&v335)).clone()));
-            if (*aipl_read(&v336)).clone() {  pc = 104; } else {  pc = 105; }
+            v353 = Some(match aipl_read(&v3) { T_3_ast_Expr::esome(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v354 = Some(String::from("Some("));
+            v355 = Some(0i64);
+            v356 = Some(((*aipl_read(&v353)).clone()).len() as i64);
+            v357 = Some(0i64);
+            v358 = Some(((*aipl_read(&v355)).clone()) < ((*aipl_read(&v357)).clone()));
+            v359 = Some(((*aipl_read(&v355)).clone()) >= ((*aipl_read(&v356)).clone()));
+            v360 = Some(((*aipl_read(&v358)).clone()) || ((*aipl_read(&v359)).clone()));
+            if (*aipl_read(&v360)).clone() {  pc = 117; } else {  pc = 118; }
         }
         13 => {
-            v342 = Some(String::from("None"));
-            return (*aipl_read(&v342)).clone();
+            v366 = Some(String::from("None"));
+            return (*aipl_read(&v366)).clone();
         }
         14 => {
-            v343 = Some(match aipl_read(&v3) { T_3_ast_Expr::eok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v344 = Some(String::from("Ok("));
-            v345 = Some(0i64);
-            v346 = Some(((*aipl_read(&v343)).clone()).len() as i64);
-            v347 = Some(0i64);
-            v348 = Some(((*aipl_read(&v345)).clone()) < ((*aipl_read(&v347)).clone()));
-            v349 = Some(((*aipl_read(&v345)).clone()) >= ((*aipl_read(&v346)).clone()));
-            v350 = Some(((*aipl_read(&v348)).clone()) || ((*aipl_read(&v349)).clone()));
-            if (*aipl_read(&v350)).clone() {  pc = 106; } else {  pc = 107; }
+            v367 = Some(match aipl_read(&v3) { T_3_ast_Expr::eok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v368 = Some(String::from("Ok("));
+            v369 = Some(0i64);
+            v370 = Some(((*aipl_read(&v367)).clone()).len() as i64);
+            v371 = Some(0i64);
+            v372 = Some(((*aipl_read(&v369)).clone()) < ((*aipl_read(&v371)).clone()));
+            v373 = Some(((*aipl_read(&v369)).clone()) >= ((*aipl_read(&v370)).clone()));
+            v374 = Some(((*aipl_read(&v372)).clone()) || ((*aipl_read(&v373)).clone()));
+            if (*aipl_read(&v374)).clone() {  pc = 119; } else {  pc = 120; }
         }
         15 => {
-            v356 = Some(match aipl_read(&v3) { T_3_ast_Expr::eerr(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v357 = Some(String::from("Err("));
-            v358 = Some(0i64);
-            v359 = Some(((*aipl_read(&v356)).clone()).len() as i64);
-            v360 = Some(0i64);
-            v361 = Some(((*aipl_read(&v358)).clone()) < ((*aipl_read(&v360)).clone()));
-            v362 = Some(((*aipl_read(&v358)).clone()) >= ((*aipl_read(&v359)).clone()));
-            v363 = Some(((*aipl_read(&v361)).clone()) || ((*aipl_read(&v362)).clone()));
-            if (*aipl_read(&v363)).clone() {  pc = 108; } else {  pc = 109; }
+            v380 = Some(match aipl_read(&v3) { T_3_ast_Expr::eerr(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v381 = Some(String::from("Err("));
+            v382 = Some(0i64);
+            v383 = Some(((*aipl_read(&v380)).clone()).len() as i64);
+            v384 = Some(0i64);
+            v385 = Some(((*aipl_read(&v382)).clone()) < ((*aipl_read(&v384)).clone()));
+            v386 = Some(((*aipl_read(&v382)).clone()) >= ((*aipl_read(&v383)).clone()));
+            v387 = Some(((*aipl_read(&v385)).clone()) || ((*aipl_read(&v386)).clone()));
+            if (*aipl_read(&v387)).clone() {  pc = 121; } else {  pc = 122; }
         }
         16 => {
             v9 = Some(String::from("true"));
@@ -3354,185 +3614,246 @@ loop {
             aipl_trap("index out of bounds");
         }
         79 => {
-            v241 = Some(((*aipl_read(&v234)).clone())[((*aipl_read(&v235)).clone()) as usize].clone());
-            v242 = Some(f_7_codegen_expr_place(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v241)));
-            v243 = Some(f_7_codegen_expr_ty(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3)));
-            v244 = Some(f_7_codegen_ty_kind(aipl_read(&v243)));
-            v245 = Some(0i64);
-            v246 = Some(((*aipl_read(&v244)).clone()) == ((*aipl_read(&v245)).clone()));
-            if (*aipl_read(&v246)).clone() {  pc = 80; } else {  pc = 81; }
+            v242 = Some(((*aipl_read(&v234)).clone())[((*aipl_read(&v236)).clone()) as usize].clone());
+            match (*aipl_read(&v242)).clone() {T_3_ast_Expr::evar(..) => {  pc = 80; } _ => {  pc = 81; } }
         }
         80 => {
-            v247 = Some(String::from("."));
-            v248 = Some(format!("{}{}", (*aipl_read(&v242)).clone(), (*aipl_read(&v247)).clone()));
-            v249 = Some(format!("{}{}", (*aipl_read(&v248)).clone(), (*aipl_read(&v233)).clone()));
-            return (*aipl_read(&v249)).clone();
+            v243 = Some(match aipl_read(&v242) { T_3_ast_Expr::evar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v244 = Some(true);
+            let __pm0 = (*aipl_read(&v244)).clone(); v246 = Some(__pm0); pc = 82;
         }
         81 => {
-             pc = 82;
+            v245 = Some(false);
+            let __pm0 = (*aipl_read(&v245)).clone(); v246 = Some(__pm0); pc = 82;
         }
         82 => {
-            v250 = Some(String::from("."));
-            v251 = Some(format!("{}{}", (*aipl_read(&v242)).clone(), (*aipl_read(&v250)).clone()));
-            v252 = Some(format!("{}{}", (*aipl_read(&v251)).clone(), (*aipl_read(&v233)).clone()));
-            v253 = Some(String::from(".clone()"));
-            v254 = Some(format!("{}{}", (*aipl_read(&v252)).clone(), (*aipl_read(&v253)).clone()));
-            return (*aipl_read(&v254)).clone();
+            v247 = Some(!((*aipl_read(&v246)).clone()));
+            if (*aipl_read(&v247)).clone() {  pc = 83; } else {  pc = 84; }
         }
         83 => {
-            v260 = Some(((*aipl_read(&v255)).clone()).len() as i64);
-            v261 = Some(((*aipl_read(&v259)).clone()) < ((*aipl_read(&v260)).clone()));
-            if (*aipl_read(&v261)).clone() {  pc = 84; } else {  pc = 85; }
+            v248 = Some(((*aipl_read(&v2)).clone()).module.clone());
+            v249 = Some(0i64);
+            v250 = Some(((*aipl_read(&v234)).clone()).len() as i64);
+            v251 = Some(0i64);
+            v252 = Some(((*aipl_read(&v249)).clone()) < ((*aipl_read(&v251)).clone()));
+            v253 = Some(((*aipl_read(&v249)).clone()) >= ((*aipl_read(&v250)).clone()));
+            v254 = Some(((*aipl_read(&v252)).clone()) || ((*aipl_read(&v253)).clone()));
+            if (*aipl_read(&v254)).clone() {  pc = 85; } else {  pc = 86; }
         }
         84 => {
-            v262 = Some(0i64);
-            v263 = Some(((*aipl_read(&v259)).clone()) > ((*aipl_read(&v262)).clone()));
-            if (*aipl_read(&v263)).clone() {  pc = 86; } else {  pc = 87; }
+             pc = 90;
         }
         85 => {
-            v277 = Some(String::from("vec!["));
-            v278 = Some(format!("{}{}", (*aipl_read(&v277)).clone(), (*aipl_read(&v258)).clone()));
-            v279 = Some(String::from("]"));
-            v280 = Some(format!("{}{}", (*aipl_read(&v278)).clone(), (*aipl_read(&v279)).clone()));
-            return (*aipl_read(&v280)).clone();
+            aipl_trap("index out of bounds");
         }
         86 => {
-            v264 = Some(String::from(", "));
-            v265 = Some(format!("{}{}", (*aipl_read(&v258)).clone(), (*aipl_read(&v264)).clone()));
-            let __pm0 = (*aipl_read(&v265)).clone(); v266 = Some(__pm0); pc = 88;
+            v255 = Some(((*aipl_read(&v234)).clone())[((*aipl_read(&v249)).clone()) as usize].clone());
+            v256 = Some(f_7_codegen_efield_ctor_code(aipl_read(&v0), aipl_read(&v248), aipl_read(&v255), aipl_read(&v233)));
+            v257 = Some(String::from(""));
+            v258 = Some(((*aipl_read(&v256)).clone()) != ((*aipl_read(&v257)).clone()));
+            if (*aipl_read(&v258)).clone() {  pc = 87; } else {  pc = 88; }
         }
         87 => {
-            let __pm0 = (*aipl_read(&v258)).clone(); v266 = Some(__pm0); pc = 88;
+            return (*aipl_read(&v256)).clone();
         }
         88 => {
-            v267 = Some(((*aipl_read(&v255)).clone()).len() as i64);
-            v268 = Some(0i64);
-            v269 = Some(((*aipl_read(&v259)).clone()) < ((*aipl_read(&v268)).clone()));
-            v270 = Some(((*aipl_read(&v259)).clone()) >= ((*aipl_read(&v267)).clone()));
-            v271 = Some(((*aipl_read(&v269)).clone()) || ((*aipl_read(&v270)).clone()));
-            if (*aipl_read(&v271)).clone() {  pc = 89; } else {  pc = 90; }
+             pc = 89;
         }
         89 => {
-            aipl_trap("index out of bounds");
+             pc = 90;
         }
         90 => {
-            v272 = Some(((*aipl_read(&v255)).clone())[((*aipl_read(&v259)).clone()) as usize].clone());
-            v273 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v272)));
-            v274 = Some(format!("{}{}", (*aipl_read(&v266)).clone(), (*aipl_read(&v273)).clone()));
-            v275 = Some(1i64);
-            v276 = Some(((*aipl_read(&v259)).clone()).wrapping_add((*aipl_read(&v275)).clone()));
-            let __pm0 = (*aipl_read(&v274)).clone(); let __pm1 = (*aipl_read(&v276)).clone(); v258 = Some(__pm0); v259 = Some(__pm1); pc = 83;
+            v259 = Some(0i64);
+            v260 = Some(((*aipl_read(&v234)).clone()).len() as i64);
+            v261 = Some(0i64);
+            v262 = Some(((*aipl_read(&v259)).clone()) < ((*aipl_read(&v261)).clone()));
+            v263 = Some(((*aipl_read(&v259)).clone()) >= ((*aipl_read(&v260)).clone()));
+            v264 = Some(((*aipl_read(&v262)).clone()) || ((*aipl_read(&v263)).clone()));
+            if (*aipl_read(&v264)).clone() {  pc = 91; } else {  pc = 92; }
         }
         91 => {
-            v286 = Some(((*aipl_read(&v2)).clone()).module.clone());
-            v287 = Some(String::from("."));
-            v288 = Some(format!("{}{}", (*aipl_read(&v286)).clone(), (*aipl_read(&v287)).clone()));
-            v289 = Some(format!("{}{}", (*aipl_read(&v288)).clone(), (*aipl_read(&v281)).clone()));
-            let __pm0 = (*aipl_read(&v289)).clone(); v290 = Some(__pm0); pc = 93;
-        }
-        92 => {
-            let __pm0 = (*aipl_read(&v281)).clone(); v290 = Some(__pm0); pc = 93;
-        }
-        93 => {
-            v291 = Some(String::from(""));
-            v292 = Some(0i64);
-            let __pm0 = (*aipl_read(&v291)).clone(); let __pm1 = (*aipl_read(&v292)).clone(); v293 = Some(__pm0); v294 = Some(__pm1); pc = 94;
-        }
-        94 => {
-            v295 = Some(((*aipl_read(&v282)).clone()).len() as i64);
-            v296 = Some(((*aipl_read(&v294)).clone()) < ((*aipl_read(&v295)).clone()));
-            if (*aipl_read(&v296)).clone() {  pc = 95; } else {  pc = 96; }
-        }
-        95 => {
-            v297 = Some(0i64);
-            v298 = Some(((*aipl_read(&v294)).clone()) > ((*aipl_read(&v297)).clone()));
-            if (*aipl_read(&v298)).clone() {  pc = 97; } else {  pc = 98; }
-        }
-        96 => {
-            v323 = Some(f_7_codegen_short_name(aipl_read(&v290)));
-            v324 = Some(String::from(" { "));
-            v325 = Some(format!("{}{}", (*aipl_read(&v323)).clone(), (*aipl_read(&v324)).clone()));
-            v326 = Some(format!("{}{}", (*aipl_read(&v325)).clone(), (*aipl_read(&v293)).clone()));
-            v327 = Some(String::from(" }"));
-            v328 = Some(format!("{}{}", (*aipl_read(&v326)).clone(), (*aipl_read(&v327)).clone()));
-            return (*aipl_read(&v328)).clone();
-        }
-        97 => {
-            v299 = Some(String::from(", "));
-            v300 = Some(format!("{}{}", (*aipl_read(&v293)).clone(), (*aipl_read(&v299)).clone()));
-            let __pm0 = (*aipl_read(&v300)).clone(); v301 = Some(__pm0); pc = 99;
-        }
-        98 => {
-            let __pm0 = (*aipl_read(&v293)).clone(); v301 = Some(__pm0); pc = 99;
-        }
-        99 => {
-            v302 = Some(((*aipl_read(&v282)).clone()).len() as i64);
-            v303 = Some(0i64);
-            v304 = Some(((*aipl_read(&v294)).clone()) < ((*aipl_read(&v303)).clone()));
-            v305 = Some(((*aipl_read(&v294)).clone()) >= ((*aipl_read(&v302)).clone()));
-            v306 = Some(((*aipl_read(&v304)).clone()) || ((*aipl_read(&v305)).clone()));
-            if (*aipl_read(&v306)).clone() {  pc = 100; } else {  pc = 101; }
-        }
-        100 => {
             aipl_trap("index out of bounds");
         }
+        92 => {
+            v265 = Some(((*aipl_read(&v234)).clone())[((*aipl_read(&v259)).clone()) as usize].clone());
+            v266 = Some(f_7_codegen_expr_place(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v265)));
+            v267 = Some(f_7_codegen_expr_ty(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3)));
+            v268 = Some(f_7_codegen_ty_kind(aipl_read(&v267)));
+            v269 = Some(0i64);
+            v270 = Some(((*aipl_read(&v268)).clone()) == ((*aipl_read(&v269)).clone()));
+            if (*aipl_read(&v270)).clone() {  pc = 93; } else {  pc = 94; }
+        }
+        93 => {
+            v271 = Some(String::from("."));
+            v272 = Some(format!("{}{}", (*aipl_read(&v266)).clone(), (*aipl_read(&v271)).clone()));
+            v273 = Some(format!("{}{}", (*aipl_read(&v272)).clone(), (*aipl_read(&v233)).clone()));
+            return (*aipl_read(&v273)).clone();
+        }
+        94 => {
+             pc = 95;
+        }
+        95 => {
+            v274 = Some(String::from("."));
+            v275 = Some(format!("{}{}", (*aipl_read(&v266)).clone(), (*aipl_read(&v274)).clone()));
+            v276 = Some(format!("{}{}", (*aipl_read(&v275)).clone(), (*aipl_read(&v233)).clone()));
+            v277 = Some(String::from(".clone()"));
+            v278 = Some(format!("{}{}", (*aipl_read(&v276)).clone(), (*aipl_read(&v277)).clone()));
+            return (*aipl_read(&v278)).clone();
+        }
+        96 => {
+            v284 = Some(((*aipl_read(&v279)).clone()).len() as i64);
+            v285 = Some(((*aipl_read(&v283)).clone()) < ((*aipl_read(&v284)).clone()));
+            if (*aipl_read(&v285)).clone() {  pc = 97; } else {  pc = 98; }
+        }
+        97 => {
+            v286 = Some(0i64);
+            v287 = Some(((*aipl_read(&v283)).clone()) > ((*aipl_read(&v286)).clone()));
+            if (*aipl_read(&v287)).clone() {  pc = 99; } else {  pc = 100; }
+        }
+        98 => {
+            v301 = Some(String::from("vec!["));
+            v302 = Some(format!("{}{}", (*aipl_read(&v301)).clone(), (*aipl_read(&v282)).clone()));
+            v303 = Some(String::from("]"));
+            v304 = Some(format!("{}{}", (*aipl_read(&v302)).clone(), (*aipl_read(&v303)).clone()));
+            return (*aipl_read(&v304)).clone();
+        }
+        99 => {
+            v288 = Some(String::from(", "));
+            v289 = Some(format!("{}{}", (*aipl_read(&v282)).clone(), (*aipl_read(&v288)).clone()));
+            let __pm0 = (*aipl_read(&v289)).clone(); v290 = Some(__pm0); pc = 101;
+        }
+        100 => {
+            let __pm0 = (*aipl_read(&v282)).clone(); v290 = Some(__pm0); pc = 101;
+        }
         101 => {
-            v307 = Some(((*aipl_read(&v282)).clone())[((*aipl_read(&v294)).clone()) as usize].clone());
-            v308 = Some(((*aipl_read(&v307)).clone()).name.clone());
-            v309 = Some(format!("{}{}", (*aipl_read(&v301)).clone(), (*aipl_read(&v308)).clone()));
-            v310 = Some(String::from(": "));
-            v311 = Some(format!("{}{}", (*aipl_read(&v309)).clone(), (*aipl_read(&v310)).clone()));
-            v312 = Some(((*aipl_read(&v282)).clone()).len() as i64);
-            v313 = Some(0i64);
-            v314 = Some(((*aipl_read(&v294)).clone()) < ((*aipl_read(&v313)).clone()));
-            v315 = Some(((*aipl_read(&v294)).clone()) >= ((*aipl_read(&v312)).clone()));
-            v316 = Some(((*aipl_read(&v314)).clone()) || ((*aipl_read(&v315)).clone()));
-            if (*aipl_read(&v316)).clone() {  pc = 102; } else {  pc = 103; }
+            v291 = Some(((*aipl_read(&v279)).clone()).len() as i64);
+            v292 = Some(0i64);
+            v293 = Some(((*aipl_read(&v283)).clone()) < ((*aipl_read(&v292)).clone()));
+            v294 = Some(((*aipl_read(&v283)).clone()) >= ((*aipl_read(&v291)).clone()));
+            v295 = Some(((*aipl_read(&v293)).clone()) || ((*aipl_read(&v294)).clone()));
+            if (*aipl_read(&v295)).clone() {  pc = 102; } else {  pc = 103; }
         }
         102 => {
             aipl_trap("index out of bounds");
         }
         103 => {
-            v317 = Some(((*aipl_read(&v282)).clone())[((*aipl_read(&v294)).clone()) as usize].clone());
-            v318 = Some(((*aipl_read(&v317)).clone()).value.clone());
-            v319 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v318)));
-            v320 = Some(format!("{}{}", (*aipl_read(&v311)).clone(), (*aipl_read(&v319)).clone()));
-            v321 = Some(1i64);
-            v322 = Some(((*aipl_read(&v294)).clone()).wrapping_add((*aipl_read(&v321)).clone()));
-            let __pm0 = (*aipl_read(&v320)).clone(); let __pm1 = (*aipl_read(&v322)).clone(); v293 = Some(__pm0); v294 = Some(__pm1); pc = 94;
+            v296 = Some(((*aipl_read(&v279)).clone())[((*aipl_read(&v283)).clone()) as usize].clone());
+            v297 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v296)));
+            v298 = Some(format!("{}{}", (*aipl_read(&v290)).clone(), (*aipl_read(&v297)).clone()));
+            v299 = Some(1i64);
+            v300 = Some(((*aipl_read(&v283)).clone()).wrapping_add((*aipl_read(&v299)).clone()));
+            let __pm0 = (*aipl_read(&v298)).clone(); let __pm1 = (*aipl_read(&v300)).clone(); v282 = Some(__pm0); v283 = Some(__pm1); pc = 96;
         }
         104 => {
-            aipl_trap("index out of bounds");
+            v310 = Some(((*aipl_read(&v2)).clone()).module.clone());
+            v311 = Some(String::from("."));
+            v312 = Some(format!("{}{}", (*aipl_read(&v310)).clone(), (*aipl_read(&v311)).clone()));
+            v313 = Some(format!("{}{}", (*aipl_read(&v312)).clone(), (*aipl_read(&v305)).clone()));
+            let __pm0 = (*aipl_read(&v313)).clone(); v314 = Some(__pm0); pc = 106;
         }
         105 => {
-            v337 = Some(((*aipl_read(&v329)).clone())[((*aipl_read(&v331)).clone()) as usize].clone());
-            v338 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v337)));
-            v339 = Some(format!("{}{}", (*aipl_read(&v330)).clone(), (*aipl_read(&v338)).clone()));
-            v340 = Some(String::from(")"));
-            v341 = Some(format!("{}{}", (*aipl_read(&v339)).clone(), (*aipl_read(&v340)).clone()));
-            return (*aipl_read(&v341)).clone();
+            let __pm0 = (*aipl_read(&v305)).clone(); v314 = Some(__pm0); pc = 106;
         }
         106 => {
-            aipl_trap("index out of bounds");
+            v315 = Some(String::from(""));
+            v316 = Some(0i64);
+            let __pm0 = (*aipl_read(&v315)).clone(); let __pm1 = (*aipl_read(&v316)).clone(); v317 = Some(__pm0); v318 = Some(__pm1); pc = 107;
         }
         107 => {
-            v351 = Some(((*aipl_read(&v343)).clone())[((*aipl_read(&v345)).clone()) as usize].clone());
-            v352 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v351)));
-            v353 = Some(format!("{}{}", (*aipl_read(&v344)).clone(), (*aipl_read(&v352)).clone()));
-            v354 = Some(String::from(")"));
-            v355 = Some(format!("{}{}", (*aipl_read(&v353)).clone(), (*aipl_read(&v354)).clone()));
-            return (*aipl_read(&v355)).clone();
+            v319 = Some(((*aipl_read(&v306)).clone()).len() as i64);
+            v320 = Some(((*aipl_read(&v318)).clone()) < ((*aipl_read(&v319)).clone()));
+            if (*aipl_read(&v320)).clone() {  pc = 108; } else {  pc = 109; }
         }
         108 => {
-            aipl_trap("index out of bounds");
+            v321 = Some(0i64);
+            v322 = Some(((*aipl_read(&v318)).clone()) > ((*aipl_read(&v321)).clone()));
+            if (*aipl_read(&v322)).clone() {  pc = 110; } else {  pc = 111; }
         }
         109 => {
-            v364 = Some(((*aipl_read(&v356)).clone())[((*aipl_read(&v358)).clone()) as usize].clone());
-            v365 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v364)));
-            v366 = Some(format!("{}{}", (*aipl_read(&v357)).clone(), (*aipl_read(&v365)).clone()));
-            v367 = Some(String::from(")"));
-            v368 = Some(format!("{}{}", (*aipl_read(&v366)).clone(), (*aipl_read(&v367)).clone()));
-            return (*aipl_read(&v368)).clone();
+            v347 = Some(f_7_codegen_short_name(aipl_read(&v314)));
+            v348 = Some(String::from(" { "));
+            v349 = Some(format!("{}{}", (*aipl_read(&v347)).clone(), (*aipl_read(&v348)).clone()));
+            v350 = Some(format!("{}{}", (*aipl_read(&v349)).clone(), (*aipl_read(&v317)).clone()));
+            v351 = Some(String::from(" }"));
+            v352 = Some(format!("{}{}", (*aipl_read(&v350)).clone(), (*aipl_read(&v351)).clone()));
+            return (*aipl_read(&v352)).clone();
+        }
+        110 => {
+            v323 = Some(String::from(", "));
+            v324 = Some(format!("{}{}", (*aipl_read(&v317)).clone(), (*aipl_read(&v323)).clone()));
+            let __pm0 = (*aipl_read(&v324)).clone(); v325 = Some(__pm0); pc = 112;
+        }
+        111 => {
+            let __pm0 = (*aipl_read(&v317)).clone(); v325 = Some(__pm0); pc = 112;
+        }
+        112 => {
+            v326 = Some(((*aipl_read(&v306)).clone()).len() as i64);
+            v327 = Some(0i64);
+            v328 = Some(((*aipl_read(&v318)).clone()) < ((*aipl_read(&v327)).clone()));
+            v329 = Some(((*aipl_read(&v318)).clone()) >= ((*aipl_read(&v326)).clone()));
+            v330 = Some(((*aipl_read(&v328)).clone()) || ((*aipl_read(&v329)).clone()));
+            if (*aipl_read(&v330)).clone() {  pc = 113; } else {  pc = 114; }
+        }
+        113 => {
+            aipl_trap("index out of bounds");
+        }
+        114 => {
+            v331 = Some(((*aipl_read(&v306)).clone())[((*aipl_read(&v318)).clone()) as usize].clone());
+            v332 = Some(((*aipl_read(&v331)).clone()).name.clone());
+            v333 = Some(format!("{}{}", (*aipl_read(&v325)).clone(), (*aipl_read(&v332)).clone()));
+            v334 = Some(String::from(": "));
+            v335 = Some(format!("{}{}", (*aipl_read(&v333)).clone(), (*aipl_read(&v334)).clone()));
+            v336 = Some(((*aipl_read(&v306)).clone()).len() as i64);
+            v337 = Some(0i64);
+            v338 = Some(((*aipl_read(&v318)).clone()) < ((*aipl_read(&v337)).clone()));
+            v339 = Some(((*aipl_read(&v318)).clone()) >= ((*aipl_read(&v336)).clone()));
+            v340 = Some(((*aipl_read(&v338)).clone()) || ((*aipl_read(&v339)).clone()));
+            if (*aipl_read(&v340)).clone() {  pc = 115; } else {  pc = 116; }
+        }
+        115 => {
+            aipl_trap("index out of bounds");
+        }
+        116 => {
+            v341 = Some(((*aipl_read(&v306)).clone())[((*aipl_read(&v318)).clone()) as usize].clone());
+            v342 = Some(((*aipl_read(&v341)).clone()).value.clone());
+            v343 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v342)));
+            v344 = Some(format!("{}{}", (*aipl_read(&v335)).clone(), (*aipl_read(&v343)).clone()));
+            v345 = Some(1i64);
+            v346 = Some(((*aipl_read(&v318)).clone()).wrapping_add((*aipl_read(&v345)).clone()));
+            let __pm0 = (*aipl_read(&v344)).clone(); let __pm1 = (*aipl_read(&v346)).clone(); v317 = Some(__pm0); v318 = Some(__pm1); pc = 107;
+        }
+        117 => {
+            aipl_trap("index out of bounds");
+        }
+        118 => {
+            v361 = Some(((*aipl_read(&v353)).clone())[((*aipl_read(&v355)).clone()) as usize].clone());
+            v362 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v361)));
+            v363 = Some(format!("{}{}", (*aipl_read(&v354)).clone(), (*aipl_read(&v362)).clone()));
+            v364 = Some(String::from(")"));
+            v365 = Some(format!("{}{}", (*aipl_read(&v363)).clone(), (*aipl_read(&v364)).clone()));
+            return (*aipl_read(&v365)).clone();
+        }
+        119 => {
+            aipl_trap("index out of bounds");
+        }
+        120 => {
+            v375 = Some(((*aipl_read(&v367)).clone())[((*aipl_read(&v369)).clone()) as usize].clone());
+            v376 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v375)));
+            v377 = Some(format!("{}{}", (*aipl_read(&v368)).clone(), (*aipl_read(&v376)).clone()));
+            v378 = Some(String::from(")"));
+            v379 = Some(format!("{}{}", (*aipl_read(&v377)).clone(), (*aipl_read(&v378)).clone()));
+            return (*aipl_read(&v379)).clone();
+        }
+        121 => {
+            aipl_trap("index out of bounds");
+        }
+        122 => {
+            v388 = Some(((*aipl_read(&v380)).clone())[((*aipl_read(&v382)).clone()) as usize].clone());
+            v389 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v388)));
+            v390 = Some(format!("{}{}", (*aipl_read(&v381)).clone(), (*aipl_read(&v389)).clone()));
+            v391 = Some(String::from(")"));
+            v392 = Some(format!("{}{}", (*aipl_read(&v390)).clone(), (*aipl_read(&v391)).clone()));
+            return (*aipl_read(&v392)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -3547,18 +3868,42 @@ let mut v4: Option<String> = None;
 let mut v5: Option<String> = None;
 let mut v6: Option<String> = None;
 let mut v7: Option<Vec<T_3_ast_Expr>> = None;
-let mut v8: Option<i64> = None;
+let mut v8: Option<bool> = None;
 let mut v9: Option<i64> = None;
 let mut v10: Option<i64> = None;
-let mut v11: Option<bool> = None;
+let mut v11: Option<i64> = None;
 let mut v12: Option<bool> = None;
 let mut v13: Option<bool> = None;
-let mut v14: Option<T_3_ast_Expr> = None;
-let mut v15: Option<String> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<T_3_ast_Expr> = None;
 let mut v16: Option<String> = None;
-let mut v17: Option<String> = None;
-let mut v18: Option<String> = None;
-let mut v19: Option<String> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<String> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<bool> = None;
+let mut v28: Option<T_3_ast_Expr> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<T_3_ast_Expr> = None;
+let mut v39: Option<String> = None;
+let mut v40: Option<String> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<String> = None;
+let mut v43: Option<String> = None;
 v0 = Some((*a_project).clone());
 v1 = Some((*a_sigs).clone());
 v2 = Some((*a_env).clone());
@@ -3577,28 +3922,90 @@ loop {
         2 => {
             v6 = Some(match aipl_read(&v3) { T_3_ast_Expr::efield(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
             v7 = Some(match aipl_read(&v3) { T_3_ast_Expr::efield(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
-            v8 = Some(0i64);
-            v9 = Some(((*aipl_read(&v7)).clone()).len() as i64);
-            v10 = Some(0i64);
-            v11 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v10)).clone()));
-            v12 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v9)).clone()));
-            v13 = Some(((*aipl_read(&v11)).clone()) || ((*aipl_read(&v12)).clone()));
-            if (*aipl_read(&v13)).clone() {  pc = 4; } else {  pc = 5; }
+            v8 = Some(false);
+            v9 = Some(0i64);
+            v10 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v11 = Some(0i64);
+            v12 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v9)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            v19 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3)));
-            return (*aipl_read(&v19)).clone();
+            v43 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3)));
+            return (*aipl_read(&v43)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v14 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
-            v15 = Some(f_7_codegen_expr_place(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v14)));
-            v16 = Some(String::from("."));
-            v17 = Some(format!("{}{}", (*aipl_read(&v15)).clone(), (*aipl_read(&v16)).clone()));
-            v18 = Some(format!("{}{}", (*aipl_read(&v17)).clone(), (*aipl_read(&v6)).clone()));
-            return (*aipl_read(&v18)).clone();
+            v15 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v9)).clone()) as usize].clone());
+            match (*aipl_read(&v15)).clone() {T_3_ast_Expr::evar(..) => {  pc = 6; } _ => {  pc = 7; } }
+        }
+        6 => {
+            v16 = Some(match aipl_read(&v15) { T_3_ast_Expr::evar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v17 = Some(true);
+            let __pm0 = (*aipl_read(&v17)).clone(); v19 = Some(__pm0); pc = 8;
+        }
+        7 => {
+            v18 = Some(false);
+            let __pm0 = (*aipl_read(&v18)).clone(); v19 = Some(__pm0); pc = 8;
+        }
+        8 => {
+            v20 = Some(!((*aipl_read(&v19)).clone()));
+            if (*aipl_read(&v20)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        9 => {
+            v21 = Some(((*aipl_read(&v2)).clone()).module.clone());
+            v22 = Some(0i64);
+            v23 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v24 = Some(0i64);
+            v25 = Some(((*aipl_read(&v22)).clone()) < ((*aipl_read(&v24)).clone()));
+            v26 = Some(((*aipl_read(&v22)).clone()) >= ((*aipl_read(&v23)).clone()));
+            v27 = Some(((*aipl_read(&v25)).clone()) || ((*aipl_read(&v26)).clone()));
+            if (*aipl_read(&v27)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        10 => {
+             pc = 16;
+        }
+        11 => {
+            aipl_trap("index out of bounds");
+        }
+        12 => {
+            v28 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v22)).clone()) as usize].clone());
+            v29 = Some(f_7_codegen_efield_ctor_code(aipl_read(&v0), aipl_read(&v21), aipl_read(&v28), aipl_read(&v6)));
+            v30 = Some(String::from(""));
+            v31 = Some(((*aipl_read(&v29)).clone()) != ((*aipl_read(&v30)).clone()));
+            if (*aipl_read(&v31)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        13 => {
+            return (*aipl_read(&v29)).clone();
+        }
+        14 => {
+             pc = 15;
+        }
+        15 => {
+             pc = 16;
+        }
+        16 => {
+            v32 = Some(0i64);
+            v33 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v34 = Some(0i64);
+            v35 = Some(((*aipl_read(&v32)).clone()) < ((*aipl_read(&v34)).clone()));
+            v36 = Some(((*aipl_read(&v32)).clone()) >= ((*aipl_read(&v33)).clone()));
+            v37 = Some(((*aipl_read(&v35)).clone()) || ((*aipl_read(&v36)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 17; } else {  pc = 18; }
+        }
+        17 => {
+            aipl_trap("index out of bounds");
+        }
+        18 => {
+            v38 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v32)).clone()) as usize].clone());
+            v39 = Some(f_7_codegen_expr_place(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v38)));
+            v40 = Some(String::from("."));
+            v41 = Some(format!("{}{}", (*aipl_read(&v39)).clone(), (*aipl_read(&v40)).clone()));
+            v42 = Some(format!("{}{}", (*aipl_read(&v41)).clone(), (*aipl_read(&v6)).clone()));
+            return (*aipl_read(&v42)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -4220,6 +4627,79 @@ loop {
     }
 }
 }
+fn f_7_codegen_flatten_dotted(a_e: &T_3_ast_Expr) -> String {
+let mut v0: Option<T_3_ast_Expr> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<String> = None;
+let mut v3: Option<Vec<T_3_ast_Expr>> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<T_3_ast_Expr> = None;
+let mut v11: Option<String> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<String> = None;
+v0 = Some((*a_e).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v0)).clone() {T_3_ast_Expr::evar(..) => {  pc = 1; } T_3_ast_Expr::efield(..) => {  pc = 2; } _ => {  pc = 3; } }
+        }
+        1 => {
+            v1 = Some(match aipl_read(&v0) { T_3_ast_Expr::evar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            return (*aipl_read(&v1)).clone();
+        }
+        2 => {
+            v2 = Some(match aipl_read(&v0) { T_3_ast_Expr::efield(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v3 = Some(match aipl_read(&v0) { T_3_ast_Expr::efield(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v4 = Some(0i64);
+            v5 = Some(((*aipl_read(&v3)).clone()).len() as i64);
+            v6 = Some(0i64);
+            v7 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v6)).clone()));
+            v8 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v5)).clone()));
+            v9 = Some(((*aipl_read(&v7)).clone()) || ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        3 => {
+            v18 = Some(String::from(""));
+            return (*aipl_read(&v18)).clone();
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v10 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v11 = Some(f_7_codegen_flatten_dotted(aipl_read(&v10)));
+            v12 = Some(String::from(""));
+            v13 = Some(((*aipl_read(&v11)).clone()) == ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v13)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            v14 = Some(String::from(""));
+            return (*aipl_read(&v14)).clone();
+        }
+        7 => {
+             pc = 8;
+        }
+        8 => {
+            v15 = Some(String::from("."));
+            v16 = Some(format!("{}{}", (*aipl_read(&v11)).clone(), (*aipl_read(&v15)).clone()));
+            v17 = Some(format!("{}{}", (*aipl_read(&v16)).clone(), (*aipl_read(&v2)).clone()));
+            return (*aipl_read(&v17)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
 fn f_7_codegen_fn_rust_name(a_key: &String) -> String {
 let mut v0: Option<String> = None;
 let mut v1: Option<Vec<String>> = None;
@@ -4412,8 +4892,8 @@ let mut v14: Option<Vec<String>> = None;
 let mut v15: Option<T_7_codegen_GenEnv> = None;
 let mut v16: Option<String> = None;
 let mut v17: Option<i64> = None;
-let mut v18: Option<i64> = None;
-let mut v19: Option<String> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<i64> = None;
 let mut v20: Option<Vec<String>> = None;
 let mut v21: Option<i64> = None;
 let mut v22: Option<bool> = None;
@@ -4513,17 +4993,17 @@ loop {
             v15 = Some(f_7_codegen_env_new(aipl_read(&v13), aipl_read(&v14), aipl_read(&v3)));
             v16 = Some(String::from(""));
             v17 = Some(0i64);
-            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v16)).clone(); v18 = Some(__pm0); v19 = Some(__pm1); pc = 3;
+            let __pm0 = (*aipl_read(&v16)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v18 = Some(__pm0); v19 = Some(__pm1); pc = 3;
         }
         3 => {
             v20 = Some(((*aipl_read(&v2)).clone()).args.clone());
             v21 = Some(((*aipl_read(&v20)).clone()).len() as i64);
-            v22 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v21)).clone()));
+            v22 = Some(((*aipl_read(&v19)).clone()) < ((*aipl_read(&v21)).clone()));
             if (*aipl_read(&v22)).clone() {  pc = 4; } else {  pc = 5; }
         }
         4 => {
             v23 = Some(0i64);
-            v24 = Some(((*aipl_read(&v18)).clone()) > ((*aipl_read(&v23)).clone()));
+            v24 = Some(((*aipl_read(&v19)).clone()) > ((*aipl_read(&v23)).clone()));
             if (*aipl_read(&v24)).clone() {  pc = 6; } else {  pc = 7; }
         }
         5 => {
@@ -4536,7 +5016,7 @@ loop {
             v78 = Some(format!("{}{}", (*aipl_read(&v75)).clone(), (*aipl_read(&v77)).clone()));
             v79 = Some(String::from("("));
             v80 = Some(format!("{}{}", (*aipl_read(&v78)).clone(), (*aipl_read(&v79)).clone()));
-            v81 = Some(format!("{}{}", (*aipl_read(&v80)).clone(), (*aipl_read(&v19)).clone()));
+            v81 = Some(format!("{}{}", (*aipl_read(&v80)).clone(), (*aipl_read(&v18)).clone()));
             v82 = Some(String::from(") -> "));
             v83 = Some(format!("{}{}", (*aipl_read(&v81)).clone(), (*aipl_read(&v82)).clone()));
             v84 = Some(f_7_codegen_rust_ty(aipl_read(&v4)));
@@ -4550,18 +5030,18 @@ loop {
         }
         6 => {
             v25 = Some(String::from(", "));
-            v26 = Some(format!("{}{}", (*aipl_read(&v19)).clone(), (*aipl_read(&v25)).clone()));
+            v26 = Some(format!("{}{}", (*aipl_read(&v18)).clone(), (*aipl_read(&v25)).clone()));
             let __pm0 = (*aipl_read(&v26)).clone(); v27 = Some(__pm0); pc = 8;
         }
         7 => {
-            let __pm0 = (*aipl_read(&v19)).clone(); v27 = Some(__pm0); pc = 8;
+            let __pm0 = (*aipl_read(&v18)).clone(); v27 = Some(__pm0); pc = 8;
         }
         8 => {
             v28 = Some(((*aipl_read(&v2)).clone()).args.clone());
             v29 = Some(((*aipl_read(&v28)).clone()).len() as i64);
             v30 = Some(0i64);
-            v31 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v30)).clone()));
-            v32 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v29)).clone()));
+            v31 = Some(((*aipl_read(&v19)).clone()) < ((*aipl_read(&v30)).clone()));
+            v32 = Some(((*aipl_read(&v19)).clone()) >= ((*aipl_read(&v29)).clone()));
             v33 = Some(((*aipl_read(&v31)).clone()) || ((*aipl_read(&v32)).clone()));
             if (*aipl_read(&v33)).clone() {  pc = 9; } else {  pc = 10; }
         }
@@ -4569,12 +5049,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         10 => {
-            v34 = Some(((*aipl_read(&v28)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v34 = Some(((*aipl_read(&v28)).clone())[((*aipl_read(&v19)).clone()) as usize].clone());
             v35 = Some(f_7_codegen_rust_name(aipl_read(&v34)));
             v36 = Some(((*aipl_read(&v3)).clone()).len() as i64);
             v37 = Some(0i64);
-            v38 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v37)).clone()));
-            v39 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v36)).clone()));
+            v38 = Some(((*aipl_read(&v19)).clone()) < ((*aipl_read(&v37)).clone()));
+            v39 = Some(((*aipl_read(&v19)).clone()) >= ((*aipl_read(&v36)).clone()));
             v40 = Some(((*aipl_read(&v38)).clone()) || ((*aipl_read(&v39)).clone()));
             if (*aipl_read(&v40)).clone() {  pc = 11; } else {  pc = 12; }
         }
@@ -4582,7 +5062,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         12 => {
-            v41 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v41 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v19)).clone()) as usize].clone());
             v42 = Some(f_7_codegen_ty_kind(aipl_read(&v41)));
             v43 = Some(0i64);
             v44 = Some(((*aipl_read(&v42)).clone()) == ((*aipl_read(&v43)).clone()));
@@ -4596,8 +5076,8 @@ loop {
             v49 = Some(format!("{}{}", (*aipl_read(&v47)).clone(), (*aipl_read(&v48)).clone()));
             v50 = Some(((*aipl_read(&v3)).clone()).len() as i64);
             v51 = Some(0i64);
-            v52 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v51)).clone()));
-            v53 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v50)).clone()));
+            v52 = Some(((*aipl_read(&v19)).clone()) < ((*aipl_read(&v51)).clone()));
+            v53 = Some(((*aipl_read(&v19)).clone()) >= ((*aipl_read(&v50)).clone()));
             v54 = Some(((*aipl_read(&v52)).clone()) || ((*aipl_read(&v53)).clone()));
             if (*aipl_read(&v54)).clone() {  pc = 15; } else {  pc = 16; }
         }
@@ -4607,8 +5087,8 @@ loop {
             v60 = Some(format!("{}{}", (*aipl_read(&v58)).clone(), (*aipl_read(&v59)).clone()));
             v61 = Some(((*aipl_read(&v3)).clone()).len() as i64);
             v62 = Some(0i64);
-            v63 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v62)).clone()));
-            v64 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v61)).clone()));
+            v63 = Some(((*aipl_read(&v19)).clone()) < ((*aipl_read(&v62)).clone()));
+            v64 = Some(((*aipl_read(&v19)).clone()) >= ((*aipl_read(&v61)).clone()));
             v65 = Some(((*aipl_read(&v63)).clone()) || ((*aipl_read(&v64)).clone()));
             if (*aipl_read(&v65)).clone() {  pc = 17; } else {  pc = 18; }
         }
@@ -4616,7 +5096,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         16 => {
-            v55 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v55 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v19)).clone()) as usize].clone());
             v56 = Some(f_7_codegen_rust_ty(aipl_read(&v55)));
             v57 = Some(format!("{}{}", (*aipl_read(&v49)).clone(), (*aipl_read(&v56)).clone()));
             let __pm0 = (*aipl_read(&v57)).clone(); v69 = Some(__pm0); pc = 19;
@@ -4625,15 +5105,15 @@ loop {
             aipl_trap("index out of bounds");
         }
         18 => {
-            v66 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v66 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v19)).clone()) as usize].clone());
             v67 = Some(f_7_codegen_rust_ty(aipl_read(&v66)));
             v68 = Some(format!("{}{}", (*aipl_read(&v60)).clone(), (*aipl_read(&v67)).clone()));
             let __pm0 = (*aipl_read(&v68)).clone(); v69 = Some(__pm0); pc = 19;
         }
         19 => {
             v70 = Some(1i64);
-            v71 = Some(((*aipl_read(&v18)).clone()).wrapping_add((*aipl_read(&v70)).clone()));
-            let __pm0 = (*aipl_read(&v71)).clone(); let __pm1 = (*aipl_read(&v69)).clone(); v18 = Some(__pm0); v19 = Some(__pm1); pc = 3;
+            v71 = Some(((*aipl_read(&v19)).clone()).wrapping_add((*aipl_read(&v70)).clone()));
+            let __pm0 = (*aipl_read(&v69)).clone(); let __pm1 = (*aipl_read(&v71)).clone(); v18 = Some(__pm0); v19 = Some(__pm1); pc = 3;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -4896,8 +5376,8 @@ let mut v252: Option<String> = None;
 let mut v253: Option<String> = None;
 let mut v254: Option<String> = None;
 let mut v255: Option<i64> = None;
-let mut v256: Option<String> = None;
-let mut v257: Option<i64> = None;
+let mut v256: Option<i64> = None;
+let mut v257: Option<String> = None;
 let mut v258: Option<i64> = None;
 let mut v259: Option<bool> = None;
 let mut v260: Option<i64> = None;
@@ -5371,24 +5851,24 @@ loop {
             v253 = Some(String::from(" {\n"));
             v254 = Some(format!("{}{}", (*aipl_read(&v252)).clone(), (*aipl_read(&v253)).clone()));
             v255 = Some(0i64);
-            let __pm0 = (*aipl_read(&v254)).clone(); let __pm1 = (*aipl_read(&v255)).clone(); v256 = Some(__pm0); v257 = Some(__pm1); pc = 47;
+            let __pm0 = (*aipl_read(&v255)).clone(); let __pm1 = (*aipl_read(&v254)).clone(); v256 = Some(__pm0); v257 = Some(__pm1); pc = 47;
         }
         47 => {
             v258 = Some(((*aipl_read(&v234)).clone()).len() as i64);
-            v259 = Some(((*aipl_read(&v257)).clone()) < ((*aipl_read(&v258)).clone()));
+            v259 = Some(((*aipl_read(&v256)).clone()) < ((*aipl_read(&v258)).clone()));
             if (*aipl_read(&v259)).clone() {  pc = 48; } else {  pc = 49; }
         }
         48 => {
             v260 = Some(((*aipl_read(&v234)).clone()).len() as i64);
             v261 = Some(0i64);
-            v262 = Some(((*aipl_read(&v257)).clone()) < ((*aipl_read(&v261)).clone()));
-            v263 = Some(((*aipl_read(&v257)).clone()) >= ((*aipl_read(&v260)).clone()));
+            v262 = Some(((*aipl_read(&v256)).clone()) < ((*aipl_read(&v261)).clone()));
+            v263 = Some(((*aipl_read(&v256)).clone()) >= ((*aipl_read(&v260)).clone()));
             v264 = Some(((*aipl_read(&v262)).clone()) || ((*aipl_read(&v263)).clone()));
             if (*aipl_read(&v264)).clone() {  pc = 50; } else {  pc = 51; }
         }
         49 => {
             v323 = Some(String::from("}\n"));
-            v324 = Some(format!("{}{}", (*aipl_read(&v256)).clone(), (*aipl_read(&v323)).clone()));
+            v324 = Some(format!("{}{}", (*aipl_read(&v257)).clone(), (*aipl_read(&v323)).clone()));
             v325 = Some(T_7_codegen_GenStm { code: (*aipl_read(&v324)).clone(), env: (*aipl_read(&v2)).clone() });
             return (*aipl_read(&v325)).clone();
         }
@@ -5396,7 +5876,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         51 => {
-            v265 = Some(((*aipl_read(&v234)).clone())[((*aipl_read(&v257)).clone()) as usize].clone());
+            v265 = Some(((*aipl_read(&v234)).clone())[((*aipl_read(&v256)).clone()) as usize].clone());
             v266 = Some(f_7_codegen_match_pattern(aipl_read(&v0), aipl_read(&v242), aipl_read(&v265)));
             v267 = Some(((*aipl_read(&v265)).clone()).ctor.clone());
             v268 = Some(f_7_codegen_arm_payload_tys(aipl_read(&v0), aipl_read(&v242), aipl_read(&v267)));
@@ -5419,7 +5899,7 @@ loop {
             if (*aipl_read(&v280)).clone() {  pc = 55; } else {  pc = 56; }
         }
         54 => {
-            v313 = Some(format!("{}{}", (*aipl_read(&v256)).clone(), (*aipl_read(&v266)).clone()));
+            v313 = Some(format!("{}{}", (*aipl_read(&v257)).clone(), (*aipl_read(&v266)).clone()));
             v314 = Some(String::from(" => {\n"));
             v315 = Some(format!("{}{}", (*aipl_read(&v313)).clone(), (*aipl_read(&v314)).clone()));
             v316 = Some(((*aipl_read(&v265)).clone()).body.clone());
@@ -5428,8 +5908,8 @@ loop {
             v319 = Some(String::from("}\n"));
             v320 = Some(format!("{}{}", (*aipl_read(&v318)).clone(), (*aipl_read(&v319)).clone()));
             v321 = Some(1i64);
-            v322 = Some(((*aipl_read(&v257)).clone()).wrapping_add((*aipl_read(&v321)).clone()));
-            let __pm0 = (*aipl_read(&v320)).clone(); let __pm1 = (*aipl_read(&v322)).clone(); v256 = Some(__pm0); v257 = Some(__pm1); pc = 47;
+            v322 = Some(((*aipl_read(&v256)).clone()).wrapping_add((*aipl_read(&v321)).clone()));
+            let __pm0 = (*aipl_read(&v322)).clone(); let __pm1 = (*aipl_read(&v320)).clone(); v256 = Some(__pm0); v257 = Some(__pm1); pc = 47;
         }
         55 => {
             aipl_trap("index out of bounds");
@@ -5515,8 +5995,8 @@ let mut v3: Option<Vec<T_3_ast_Stmt>> = None;
 let mut v4: Option<String> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<T_7_codegen_GenEnv> = None;
-let mut v7: Option<String> = None;
-let mut v8: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<String> = None;
 let mut v9: Option<i64> = None;
 let mut v10: Option<bool> = None;
 let mut v11: Option<i64> = None;
@@ -5542,37 +6022,37 @@ loop {
         0 => {
             v4 = Some(String::from(""));
             v5 = Some(0i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v4)).clone(); let __pm2 = (*aipl_read(&v5)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); v8 = Some(__pm2); pc = 1;
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v5)).clone(); let __pm2 = (*aipl_read(&v4)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); v8 = Some(__pm2); pc = 1;
         }
         1 => {
             v9 = Some(((*aipl_read(&v3)).clone()).len() as i64);
-            v10 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v9)).clone()));
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v9)).clone()));
             if (*aipl_read(&v10)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v11 = Some(((*aipl_read(&v3)).clone()).len() as i64);
             v12 = Some(0i64);
-            v13 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v12)).clone()));
-            v14 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v11)).clone()));
             v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
             if (*aipl_read(&v15)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            v23 = Some(T_7_codegen_GenStm { code: (*aipl_read(&v7)).clone(), env: (*aipl_read(&v6)).clone() });
+            v23 = Some(T_7_codegen_GenStm { code: (*aipl_read(&v8)).clone(), env: (*aipl_read(&v6)).clone() });
             return (*aipl_read(&v23)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v16 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
+            v16 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
             v17 = Some(f_7_codegen_gen_stmt(aipl_read(&v0), aipl_read(&v1), aipl_read(&v6), aipl_read(&v16)));
             v18 = Some(((*aipl_read(&v17)).clone()).code.clone());
-            v19 = Some(format!("{}{}", (*aipl_read(&v7)).clone(), (*aipl_read(&v18)).clone()));
+            v19 = Some(format!("{}{}", (*aipl_read(&v8)).clone(), (*aipl_read(&v18)).clone()));
             v20 = Some(((*aipl_read(&v17)).clone()).env.clone());
             v21 = Some(1i64);
-            v22 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v21)).clone()));
-            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v19)).clone(); let __pm2 = (*aipl_read(&v22)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); v8 = Some(__pm2); pc = 1;
+            v22 = Some(((*aipl_read(&v7)).clone()).wrapping_add((*aipl_read(&v21)).clone()));
+            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v22)).clone(); let __pm2 = (*aipl_read(&v19)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); v8 = Some(__pm2); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -5583,8 +6063,8 @@ let mut v0: Option<T_3_ast_Project> = None;
 let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
 let mut v2: Option<String> = None;
 let mut v3: Option<i64> = None;
-let mut v4: Option<String> = None;
-let mut v5: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<String> = None;
 let mut v6: Option<Vec<T_3_ast_StructD>> = None;
 let mut v7: Option<i64> = None;
 let mut v8: Option<bool> = None;
@@ -5600,8 +6080,8 @@ let mut v17: Option<String> = None;
 let mut v18: Option<i64> = None;
 let mut v19: Option<i64> = None;
 let mut v20: Option<i64> = None;
-let mut v21: Option<String> = None;
-let mut v22: Option<i64> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<String> = None;
 let mut v23: Option<Vec<T_3_ast_VariantD>> = None;
 let mut v24: Option<i64> = None;
 let mut v25: Option<bool> = None;
@@ -5617,8 +6097,8 @@ let mut v34: Option<String> = None;
 let mut v35: Option<i64> = None;
 let mut v36: Option<i64> = None;
 let mut v37: Option<i64> = None;
-let mut v38: Option<String> = None;
-let mut v39: Option<i64> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<String> = None;
 let mut v40: Option<Vec<T_3_ast_Func>> = None;
 let mut v41: Option<i64> = None;
 let mut v42: Option<bool> = None;
@@ -5648,103 +6128,103 @@ loop {
         0 => {
             v2 = Some(f_7_codegen_prelude());
             v3 = Some(0i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v3)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         1 => {
             v6 = Some(((*aipl_read(&v0)).clone()).structs.clone());
             v7 = Some(((*aipl_read(&v6)).clone()).len() as i64);
-            v8 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v7)).clone()));
+            v8 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v7)).clone()));
             if (*aipl_read(&v8)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v9 = Some(((*aipl_read(&v0)).clone()).structs.clone());
             v10 = Some(((*aipl_read(&v9)).clone()).len() as i64);
             v11 = Some(0i64);
-            v12 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v11)).clone()));
-            v13 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v10)).clone()));
             v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
             if (*aipl_read(&v14)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
             v20 = Some(0i64);
-            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v20)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 6;
+            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v5)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 6;
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v15 = Some(((*aipl_read(&v9)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v15 = Some(((*aipl_read(&v9)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v16 = Some(f_7_codegen_struct_rust(aipl_read(&v15)));
-            v17 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v16)).clone()));
+            v17 = Some(format!("{}{}", (*aipl_read(&v5)).clone(), (*aipl_read(&v16)).clone()));
             v18 = Some(1i64);
-            v19 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
-            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v19)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            v19 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
+            let __pm0 = (*aipl_read(&v19)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         6 => {
             v23 = Some(((*aipl_read(&v0)).clone()).variants.clone());
             v24 = Some(((*aipl_read(&v23)).clone()).len() as i64);
-            v25 = Some(((*aipl_read(&v22)).clone()) < ((*aipl_read(&v24)).clone()));
+            v25 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v24)).clone()));
             if (*aipl_read(&v25)).clone() {  pc = 7; } else {  pc = 8; }
         }
         7 => {
             v26 = Some(((*aipl_read(&v0)).clone()).variants.clone());
             v27 = Some(((*aipl_read(&v26)).clone()).len() as i64);
             v28 = Some(0i64);
-            v29 = Some(((*aipl_read(&v22)).clone()) < ((*aipl_read(&v28)).clone()));
-            v30 = Some(((*aipl_read(&v22)).clone()) >= ((*aipl_read(&v27)).clone()));
+            v29 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v28)).clone()));
+            v30 = Some(((*aipl_read(&v21)).clone()) >= ((*aipl_read(&v27)).clone()));
             v31 = Some(((*aipl_read(&v29)).clone()) || ((*aipl_read(&v30)).clone()));
             if (*aipl_read(&v31)).clone() {  pc = 9; } else {  pc = 10; }
         }
         8 => {
             v37 = Some(0i64);
-            let __pm0 = (*aipl_read(&v21)).clone(); let __pm1 = (*aipl_read(&v37)).clone(); v38 = Some(__pm0); v39 = Some(__pm1); pc = 11;
+            let __pm0 = (*aipl_read(&v37)).clone(); let __pm1 = (*aipl_read(&v22)).clone(); v38 = Some(__pm0); v39 = Some(__pm1); pc = 11;
         }
         9 => {
             aipl_trap("index out of bounds");
         }
         10 => {
-            v32 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v22)).clone()) as usize].clone());
+            v32 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v21)).clone()) as usize].clone());
             v33 = Some(f_7_codegen_variant_rust(aipl_read(&v32)));
-            v34 = Some(format!("{}{}", (*aipl_read(&v21)).clone(), (*aipl_read(&v33)).clone()));
+            v34 = Some(format!("{}{}", (*aipl_read(&v22)).clone(), (*aipl_read(&v33)).clone()));
             v35 = Some(1i64);
-            v36 = Some(((*aipl_read(&v22)).clone()).wrapping_add((*aipl_read(&v35)).clone()));
-            let __pm0 = (*aipl_read(&v34)).clone(); let __pm1 = (*aipl_read(&v36)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 6;
+            v36 = Some(((*aipl_read(&v21)).clone()).wrapping_add((*aipl_read(&v35)).clone()));
+            let __pm0 = (*aipl_read(&v36)).clone(); let __pm1 = (*aipl_read(&v34)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 6;
         }
         11 => {
             v40 = Some(((*aipl_read(&v0)).clone()).funcs.clone());
             v41 = Some(((*aipl_read(&v40)).clone()).len() as i64);
-            v42 = Some(((*aipl_read(&v39)).clone()) < ((*aipl_read(&v41)).clone()));
+            v42 = Some(((*aipl_read(&v38)).clone()) < ((*aipl_read(&v41)).clone()));
             if (*aipl_read(&v42)).clone() {  pc = 12; } else {  pc = 13; }
         }
         12 => {
             v43 = Some(((*aipl_read(&v0)).clone()).funcs.clone());
             v44 = Some(((*aipl_read(&v43)).clone()).len() as i64);
             v45 = Some(0i64);
-            v46 = Some(((*aipl_read(&v39)).clone()) < ((*aipl_read(&v45)).clone()));
-            v47 = Some(((*aipl_read(&v39)).clone()) >= ((*aipl_read(&v44)).clone()));
+            v46 = Some(((*aipl_read(&v38)).clone()) < ((*aipl_read(&v45)).clone()));
+            v47 = Some(((*aipl_read(&v38)).clone()) >= ((*aipl_read(&v44)).clone()));
             v48 = Some(((*aipl_read(&v46)).clone()) || ((*aipl_read(&v47)).clone()));
             if (*aipl_read(&v48)).clone() {  pc = 14; } else {  pc = 15; }
         }
         13 => {
             v58 = Some(((*aipl_read(&v0)).clone()).main_body.clone());
             v59 = Some(f_7_codegen_main_rust(aipl_read(&v0), aipl_read(&v1), aipl_read(&v58)));
-            v60 = Some(format!("{}{}", (*aipl_read(&v38)).clone(), (*aipl_read(&v59)).clone()));
+            v60 = Some(format!("{}{}", (*aipl_read(&v39)).clone(), (*aipl_read(&v59)).clone()));
             return (*aipl_read(&v60)).clone();
         }
         14 => {
             aipl_trap("index out of bounds");
         }
         15 => {
-            v49 = Some(((*aipl_read(&v43)).clone())[((*aipl_read(&v39)).clone()) as usize].clone());
+            v49 = Some(((*aipl_read(&v43)).clone())[((*aipl_read(&v38)).clone()) as usize].clone());
             v50 = Some(((*aipl_read(&v49)).clone()).name.clone());
             v51 = Some(f_7_codegen_sig_params_of(aipl_read(&v1), aipl_read(&v50)));
             v52 = Some(((*aipl_read(&v49)).clone()).name.clone());
             v53 = Some(f_7_codegen_sig_ret_of(aipl_read(&v1), aipl_read(&v52)));
             v54 = Some(f_7_codegen_func_rust(aipl_read(&v0), aipl_read(&v1), aipl_read(&v49), aipl_read(&v51), aipl_read(&v53)));
-            v55 = Some(format!("{}{}", (*aipl_read(&v38)).clone(), (*aipl_read(&v54)).clone()));
+            v55 = Some(format!("{}{}", (*aipl_read(&v39)).clone(), (*aipl_read(&v54)).clone()));
             v56 = Some(1i64);
-            v57 = Some(((*aipl_read(&v39)).clone()).wrapping_add((*aipl_read(&v56)).clone()));
-            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v57)).clone(); v38 = Some(__pm0); v39 = Some(__pm1); pc = 11;
+            v57 = Some(((*aipl_read(&v38)).clone()).wrapping_add((*aipl_read(&v56)).clone()));
+            let __pm0 = (*aipl_read(&v57)).clone(); let __pm1 = (*aipl_read(&v55)).clone(); v38 = Some(__pm0); v39 = Some(__pm1); pc = 11;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -6943,8 +7423,8 @@ fn f_7_codegen_rust_str(a_s: &String) -> String {
 let mut v0: Option<String> = None;
 let mut v1: Option<String> = None;
 let mut v2: Option<i64> = None;
-let mut v3: Option<String> = None;
-let mut v4: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<String> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<bool> = None;
 let mut v7: Option<i64> = None;
@@ -6987,31 +7467,31 @@ loop {
         0 => {
             v1 = Some(String::from("\""));
             v2 = Some(0i64);
-            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         1 => {
             v5 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v6 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v5)).clone()));
+            v6 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v5)).clone()));
             if (*aipl_read(&v6)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v7 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v8 = Some(0i64);
-            v9 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v8)).clone()));
-            v10 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v7)).clone()));
+            v9 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v8)).clone()));
+            v10 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v7)).clone()));
             v11 = Some(((*aipl_read(&v9)).clone()) || ((*aipl_read(&v10)).clone()));
             if (*aipl_read(&v11)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
             v38 = Some(String::from("\""));
-            v39 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v38)).clone()));
+            v39 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v38)).clone()));
             return (*aipl_read(&v39)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v12 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v4)).clone()) as usize]);
+            v12 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v3)).clone()) as usize]);
             v13 = Some(((*aipl_read(&v12)).clone()) as i64);
             v14 = Some(34i64);
             v15 = Some(((*aipl_read(&v13)).clone()) == ((*aipl_read(&v14)).clone()));
@@ -7019,7 +7499,7 @@ loop {
         }
         6 => {
             v16 = Some(String::from("\\\""));
-            v17 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v16)).clone()));
+            v17 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v16)).clone()));
             let __pm0 = (*aipl_read(&v17)).clone(); v35 = Some(__pm0); pc = 17;
         }
         7 => {
@@ -7029,7 +7509,7 @@ loop {
         }
         8 => {
             v20 = Some(String::from("\\\\"));
-            v21 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v20)).clone()));
+            v21 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v20)).clone()));
             let __pm0 = (*aipl_read(&v21)).clone(); v34 = Some(__pm0); pc = 16;
         }
         9 => {
@@ -7039,7 +7519,7 @@ loop {
         }
         10 => {
             v24 = Some(String::from("\\n"));
-            v25 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v24)).clone()));
+            v25 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v24)).clone()));
             let __pm0 = (*aipl_read(&v25)).clone(); v33 = Some(__pm0); pc = 15;
         }
         11 => {
@@ -7049,12 +7529,12 @@ loop {
         }
         12 => {
             v28 = Some(String::from("\\t"));
-            v29 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v28)).clone()));
+            v29 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v28)).clone()));
             let __pm0 = (*aipl_read(&v29)).clone(); v32 = Some(__pm0); pc = 14;
         }
         13 => {
             v30 = Some(String::from(((*aipl_read(&v13)).clone() as u8) as char));
-            v31 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v30)).clone()));
+            v31 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v30)).clone()));
             let __pm0 = (*aipl_read(&v31)).clone(); v32 = Some(__pm0); pc = 14;
         }
         14 => {
@@ -7068,8 +7548,8 @@ loop {
         }
         17 => {
             v36 = Some(1i64);
-            v37 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v36)).clone()));
-            let __pm0 = (*aipl_read(&v35)).clone(); let __pm1 = (*aipl_read(&v37)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            v37 = Some(((*aipl_read(&v3)).clone()).wrapping_add((*aipl_read(&v36)).clone()));
+            let __pm0 = (*aipl_read(&v37)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -7572,6 +8052,173 @@ loop {
     }
 }
 }
+fn f_7_codegen_split_last(a_s: &String) -> Vec<String> {
+let mut v0: Option<String> = None;
+let mut v1: Option<Vec<String>> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<Vec<String>> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<u8> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<bool> = None;
+let mut v28: Option<u8> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<String> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<String> = None;
+let mut v37: Option<i64> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<bool> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<bool> = None;
+let mut v43: Option<bool> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<u8> = None;
+let mut v46: Option<String> = None;
+let mut v47: Option<String> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<Vec<String>> = None;
+let mut v51: Option<Vec<String>> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<i64> = None;
+v0 = Some((*a_s).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(vec![]);
+            v2 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v3 = Some(1i64);
+            v4 = Some(((*aipl_read(&v2)).clone()).wrapping_sub((*aipl_read(&v3)).clone()));
+            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v7 = Some(0i64);
+            v8 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v7)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        2 => {
+            v9 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v9)).clone()));
+            v13 = Some(((*aipl_read(&v11)).clone()) || ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v13)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        3 => {
+            return (*aipl_read(&v6)).clone();
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v14 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v5)).clone()) as usize]);
+            v15 = Some(((*aipl_read(&v14)).clone()) as i64);
+            v16 = Some(46i64);
+            v17 = Some(((*aipl_read(&v15)).clone()) == ((*aipl_read(&v16)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            v18 = Some(String::from(""));
+            v19 = Some(0i64);
+            let __pm0 = (*aipl_read(&v18)).clone(); let __pm1 = (*aipl_read(&v19)).clone(); v20 = Some(__pm0); v21 = Some(__pm1); pc = 8;
+        }
+        7 => {
+             pc = 18;
+        }
+        8 => {
+            v22 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v5)).clone()));
+            if (*aipl_read(&v22)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        9 => {
+            v23 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v24 = Some(0i64);
+            v25 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v24)).clone()));
+            v26 = Some(((*aipl_read(&v21)).clone()) >= ((*aipl_read(&v23)).clone()));
+            v27 = Some(((*aipl_read(&v25)).clone()) || ((*aipl_read(&v26)).clone()));
+            if (*aipl_read(&v27)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        10 => {
+            v33 = Some(String::from(""));
+            v34 = Some(1i64);
+            v35 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v34)).clone()));
+            let __pm0 = (*aipl_read(&v33)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); v36 = Some(__pm0); v37 = Some(__pm1); pc = 13;
+        }
+        11 => {
+            aipl_trap("index out of bounds");
+        }
+        12 => {
+            v28 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v21)).clone()) as usize]);
+            v29 = Some(String::from(((*aipl_read(&v28)).clone() as u8) as char));
+            v30 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v29)).clone()));
+            v31 = Some(1i64);
+            v32 = Some(((*aipl_read(&v21)).clone()).wrapping_add((*aipl_read(&v31)).clone()));
+            let __pm0 = (*aipl_read(&v30)).clone(); let __pm1 = (*aipl_read(&v32)).clone(); v20 = Some(__pm0); v21 = Some(__pm1); pc = 8;
+        }
+        13 => {
+            v38 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v39 = Some(((*aipl_read(&v37)).clone()) < ((*aipl_read(&v38)).clone()));
+            if (*aipl_read(&v39)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        14 => {
+            v40 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v41 = Some(0i64);
+            v42 = Some(((*aipl_read(&v37)).clone()) < ((*aipl_read(&v41)).clone()));
+            v43 = Some(((*aipl_read(&v37)).clone()) >= ((*aipl_read(&v40)).clone()));
+            v44 = Some(((*aipl_read(&v42)).clone()) || ((*aipl_read(&v43)).clone()));
+            if (*aipl_read(&v44)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        15 => {
+            v50 = Some({ let mut tmp = (*aipl_read(&v6)).clone(); tmp.push((*aipl_read(&v20)).clone()); tmp });
+            v51 = Some({ let mut tmp = (*aipl_read(&v50)).clone(); tmp.push((*aipl_read(&v36)).clone()); tmp });
+            return (*aipl_read(&v51)).clone();
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v45 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v37)).clone()) as usize]);
+            v46 = Some(String::from(((*aipl_read(&v45)).clone() as u8) as char));
+            v47 = Some(format!("{}{}", (*aipl_read(&v36)).clone(), (*aipl_read(&v46)).clone()));
+            v48 = Some(1i64);
+            v49 = Some(((*aipl_read(&v37)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
+            let __pm0 = (*aipl_read(&v47)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); v36 = Some(__pm0); v37 = Some(__pm1); pc = 13;
+        }
+        18 => {
+            v52 = Some(1i64);
+            v53 = Some(((*aipl_read(&v5)).clone()).wrapping_sub((*aipl_read(&v52)).clone()));
+            let __pm0 = (*aipl_read(&v53)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); pc = 1;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
 fn f_7_codegen_struct_fields_of(a_project: &T_3_ast_Project, a_canonical: &String) -> Vec<T_3_ast_FieldD> {
 let mut v0: Option<T_3_ast_Project> = None;
 let mut v1: Option<String> = None;
@@ -7635,8 +8282,8 @@ fn f_7_codegen_struct_rust(a_sd: &T_3_ast_StructD) -> String {
 let mut v0: Option<T_3_ast_StructD> = None;
 let mut v1: Option<String> = None;
 let mut v2: Option<i64> = None;
-let mut v3: Option<i64> = None;
-let mut v4: Option<String> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<i64> = None;
 let mut v5: Option<Vec<T_3_ast_FieldD>> = None;
 let mut v6: Option<i64> = None;
 let mut v7: Option<bool> = None;
@@ -7684,17 +8331,17 @@ loop {
         0 => {
             v1 = Some(String::from(""));
             v2 = Some(0i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         1 => {
             v5 = Some(((*aipl_read(&v0)).clone()).fields.clone());
             v6 = Some(((*aipl_read(&v5)).clone()).len() as i64);
-            v7 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v6)).clone()));
+            v7 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v6)).clone()));
             if (*aipl_read(&v7)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v8 = Some(0i64);
-            v9 = Some(((*aipl_read(&v3)).clone()) > ((*aipl_read(&v8)).clone()));
+            v9 = Some(((*aipl_read(&v4)).clone()) > ((*aipl_read(&v8)).clone()));
             if (*aipl_read(&v9)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
@@ -7704,25 +8351,25 @@ loop {
             v39 = Some(format!("{}{}", (*aipl_read(&v36)).clone(), (*aipl_read(&v38)).clone()));
             v40 = Some(String::from(" { "));
             v41 = Some(format!("{}{}", (*aipl_read(&v39)).clone(), (*aipl_read(&v40)).clone()));
-            v42 = Some(format!("{}{}", (*aipl_read(&v41)).clone(), (*aipl_read(&v4)).clone()));
+            v42 = Some(format!("{}{}", (*aipl_read(&v41)).clone(), (*aipl_read(&v3)).clone()));
             v43 = Some(String::from(" }\n"));
             v44 = Some(format!("{}{}", (*aipl_read(&v42)).clone(), (*aipl_read(&v43)).clone()));
             return (*aipl_read(&v44)).clone();
         }
         4 => {
             v10 = Some(String::from(", "));
-            v11 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v10)).clone()));
+            v11 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v10)).clone()));
             let __pm0 = (*aipl_read(&v11)).clone(); v12 = Some(__pm0); pc = 6;
         }
         5 => {
-            let __pm0 = (*aipl_read(&v4)).clone(); v12 = Some(__pm0); pc = 6;
+            let __pm0 = (*aipl_read(&v3)).clone(); v12 = Some(__pm0); pc = 6;
         }
         6 => {
             v13 = Some(((*aipl_read(&v0)).clone()).fields.clone());
             v14 = Some(((*aipl_read(&v13)).clone()).len() as i64);
             v15 = Some(0i64);
-            v16 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v15)).clone()));
-            v17 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v14)).clone()));
+            v16 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v15)).clone()));
+            v17 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v14)).clone()));
             v18 = Some(((*aipl_read(&v16)).clone()) || ((*aipl_read(&v17)).clone()));
             if (*aipl_read(&v18)).clone() {  pc = 7; } else {  pc = 8; }
         }
@@ -7730,7 +8377,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         8 => {
-            v19 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
+            v19 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v20 = Some(((*aipl_read(&v19)).clone()).name.clone());
             v21 = Some(format!("{}{}", (*aipl_read(&v12)).clone(), (*aipl_read(&v20)).clone()));
             v22 = Some(String::from(": "));
@@ -7738,8 +8385,8 @@ loop {
             v24 = Some(((*aipl_read(&v0)).clone()).fields.clone());
             v25 = Some(((*aipl_read(&v24)).clone()).len() as i64);
             v26 = Some(0i64);
-            v27 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v26)).clone()));
-            v28 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v25)).clone()));
+            v27 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v26)).clone()));
+            v28 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v25)).clone()));
             v29 = Some(((*aipl_read(&v27)).clone()) || ((*aipl_read(&v28)).clone()));
             if (*aipl_read(&v29)).clone() {  pc = 9; } else {  pc = 10; }
         }
@@ -7747,13 +8394,13 @@ loop {
             aipl_trap("index out of bounds");
         }
         10 => {
-            v30 = Some(((*aipl_read(&v24)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
+            v30 = Some(((*aipl_read(&v24)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v31 = Some(((*aipl_read(&v30)).clone()).ty.clone());
             v32 = Some(f_7_codegen_rust_ty(aipl_read(&v31)));
             v33 = Some(format!("{}{}", (*aipl_read(&v23)).clone(), (*aipl_read(&v32)).clone()));
             v34 = Some(1i64);
-            v35 = Some(((*aipl_read(&v3)).clone()).wrapping_add((*aipl_read(&v34)).clone()));
-            let __pm0 = (*aipl_read(&v35)).clone(); let __pm1 = (*aipl_read(&v33)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            v35 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v34)).clone()));
+            let __pm0 = (*aipl_read(&v33)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -7813,8 +8460,8 @@ let mut v4: Option<Vec<T_3_ast_Expr>> = None;
 let mut v5: Option<Vec<T_3_ast_Ty>> = None;
 let mut v6: Option<String> = None;
 let mut v7: Option<i64> = None;
-let mut v8: Option<String> = None;
-let mut v9: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<String> = None;
 let mut v10: Option<i64> = None;
 let mut v11: Option<bool> = None;
 let mut v12: Option<i64> = None;
@@ -7873,45 +8520,45 @@ loop {
             v5 = Some(f_7_codegen_sig_params_of(aipl_read(&v1), aipl_read(&v3)));
             v6 = Some(String::from(""));
             v7 = Some(0i64);
-            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); v8 = Some(__pm0); v9 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v8 = Some(__pm0); v9 = Some(__pm1); pc = 1;
         }
         1 => {
             v10 = Some(((*aipl_read(&v4)).clone()).len() as i64);
-            v11 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v10)).clone()));
+            v11 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v10)).clone()));
             if (*aipl_read(&v11)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v12 = Some(0i64);
-            v13 = Some(((*aipl_read(&v9)).clone()) > ((*aipl_read(&v12)).clone()));
+            v13 = Some(((*aipl_read(&v8)).clone()) > ((*aipl_read(&v12)).clone()));
             if (*aipl_read(&v13)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
             v50 = Some(f_7_codegen_fn_rust_name(aipl_read(&v3)));
             v51 = Some(String::from("("));
             v52 = Some(format!("{}{}", (*aipl_read(&v50)).clone(), (*aipl_read(&v51)).clone()));
-            v53 = Some(format!("{}{}", (*aipl_read(&v52)).clone(), (*aipl_read(&v8)).clone()));
+            v53 = Some(format!("{}{}", (*aipl_read(&v52)).clone(), (*aipl_read(&v9)).clone()));
             v54 = Some(String::from(")"));
             v55 = Some(format!("{}{}", (*aipl_read(&v53)).clone(), (*aipl_read(&v54)).clone()));
             return (*aipl_read(&v55)).clone();
         }
         4 => {
             v14 = Some(String::from(", "));
-            v15 = Some(format!("{}{}", (*aipl_read(&v8)).clone(), (*aipl_read(&v14)).clone()));
+            v15 = Some(format!("{}{}", (*aipl_read(&v9)).clone(), (*aipl_read(&v14)).clone()));
             let __pm0 = (*aipl_read(&v15)).clone(); v16 = Some(__pm0); pc = 6;
         }
         5 => {
-            let __pm0 = (*aipl_read(&v8)).clone(); v16 = Some(__pm0); pc = 6;
+            let __pm0 = (*aipl_read(&v9)).clone(); v16 = Some(__pm0); pc = 6;
         }
         6 => {
             v17 = Some(((*aipl_read(&v5)).clone()).len() as i64);
-            v18 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v17)).clone()));
+            v18 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v17)).clone()));
             if (*aipl_read(&v18)).clone() {  pc = 7; } else {  pc = 9; }
         }
         7 => {
             v19 = Some(((*aipl_read(&v5)).clone()).len() as i64);
             v20 = Some(0i64);
-            v21 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v20)).clone()));
-            v22 = Some(((*aipl_read(&v9)).clone()) >= ((*aipl_read(&v19)).clone()));
+            v21 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v20)).clone()));
+            v22 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v19)).clone()));
             v23 = Some(((*aipl_read(&v21)).clone()) || ((*aipl_read(&v22)).clone()));
             if (*aipl_read(&v23)).clone() {  pc = 10; } else {  pc = 11; }
         }
@@ -7925,7 +8572,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         11 => {
-            v24 = Some(((*aipl_read(&v5)).clone())[((*aipl_read(&v9)).clone()) as usize].clone());
+            v24 = Some(((*aipl_read(&v5)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
             v25 = Some(f_7_codegen_ty_kind(aipl_read(&v24)));
             v26 = Some(0i64);
             v27 = Some(((*aipl_read(&v25)).clone()) != ((*aipl_read(&v26)).clone()));
@@ -7936,16 +8583,16 @@ loop {
             v30 = Some(format!("{}{}", (*aipl_read(&v16)).clone(), (*aipl_read(&v29)).clone()));
             v31 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v32 = Some(0i64);
-            v33 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v32)).clone()));
-            v34 = Some(((*aipl_read(&v9)).clone()) >= ((*aipl_read(&v31)).clone()));
+            v33 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v32)).clone()));
+            v34 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v31)).clone()));
             v35 = Some(((*aipl_read(&v33)).clone()) || ((*aipl_read(&v34)).clone()));
             if (*aipl_read(&v35)).clone() {  pc = 14; } else {  pc = 15; }
         }
         13 => {
             v39 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v40 = Some(0i64);
-            v41 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v40)).clone()));
-            v42 = Some(((*aipl_read(&v9)).clone()) >= ((*aipl_read(&v39)).clone()));
+            v41 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v40)).clone()));
+            v42 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v39)).clone()));
             v43 = Some(((*aipl_read(&v41)).clone()) || ((*aipl_read(&v42)).clone()));
             if (*aipl_read(&v43)).clone() {  pc = 16; } else {  pc = 17; }
         }
@@ -7953,7 +8600,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         15 => {
-            v36 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v9)).clone()) as usize].clone());
+            v36 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
             v37 = Some(f_7_codegen_expr_place(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v36)));
             v38 = Some(format!("{}{}", (*aipl_read(&v30)).clone(), (*aipl_read(&v37)).clone()));
             let __pm0 = (*aipl_read(&v38)).clone(); v47 = Some(__pm0); pc = 18;
@@ -7962,15 +8609,15 @@ loop {
             aipl_trap("index out of bounds");
         }
         17 => {
-            v44 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v9)).clone()) as usize].clone());
+            v44 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
             v45 = Some(f_7_codegen_expr_value(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v44)));
             v46 = Some(format!("{}{}", (*aipl_read(&v16)).clone(), (*aipl_read(&v45)).clone()));
             let __pm0 = (*aipl_read(&v46)).clone(); v47 = Some(__pm0); pc = 18;
         }
         18 => {
             v48 = Some(1i64);
-            v49 = Some(((*aipl_read(&v9)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
-            let __pm0 = (*aipl_read(&v47)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); v8 = Some(__pm0); v9 = Some(__pm1); pc = 1;
+            v49 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
+            let __pm0 = (*aipl_read(&v49)).clone(); let __pm1 = (*aipl_read(&v47)).clone(); v8 = Some(__pm0); v9 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -8041,8 +8688,8 @@ fn f_7_codegen_variant_rust(a_vd: &T_3_ast_VariantD) -> String {
 let mut v0: Option<T_3_ast_VariantD> = None;
 let mut v1: Option<String> = None;
 let mut v2: Option<i64> = None;
-let mut v3: Option<i64> = None;
-let mut v4: Option<String> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<i64> = None;
 let mut v5: Option<Vec<T_3_ast_CtorD>> = None;
 let mut v6: Option<i64> = None;
 let mut v7: Option<bool> = None;
@@ -8067,8 +8714,8 @@ let mut v25: Option<String> = None;
 let mut v26: Option<String> = None;
 let mut v27: Option<String> = None;
 let mut v28: Option<i64> = None;
-let mut v29: Option<String> = None;
-let mut v30: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<String> = None;
 let mut v31: Option<Vec<T_3_ast_Ty>> = None;
 let mut v32: Option<i64> = None;
 let mut v33: Option<bool> = None;
@@ -8115,17 +8762,17 @@ loop {
         0 => {
             v1 = Some(String::from(""));
             v2 = Some(0i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         1 => {
             v5 = Some(((*aipl_read(&v0)).clone()).ctors.clone());
             v6 = Some(((*aipl_read(&v5)).clone()).len() as i64);
-            v7 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v6)).clone()));
+            v7 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v6)).clone()));
             if (*aipl_read(&v7)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v8 = Some(0i64);
-            v9 = Some(((*aipl_read(&v3)).clone()) > ((*aipl_read(&v8)).clone()));
+            v9 = Some(((*aipl_read(&v4)).clone()) > ((*aipl_read(&v8)).clone()));
             if (*aipl_read(&v9)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
@@ -8135,25 +8782,25 @@ loop {
             v64 = Some(format!("{}{}", (*aipl_read(&v61)).clone(), (*aipl_read(&v63)).clone()));
             v65 = Some(String::from(" { "));
             v66 = Some(format!("{}{}", (*aipl_read(&v64)).clone(), (*aipl_read(&v65)).clone()));
-            v67 = Some(format!("{}{}", (*aipl_read(&v66)).clone(), (*aipl_read(&v4)).clone()));
+            v67 = Some(format!("{}{}", (*aipl_read(&v66)).clone(), (*aipl_read(&v3)).clone()));
             v68 = Some(String::from(" }\n"));
             v69 = Some(format!("{}{}", (*aipl_read(&v67)).clone(), (*aipl_read(&v68)).clone()));
             return (*aipl_read(&v69)).clone();
         }
         4 => {
             v10 = Some(String::from(", "));
-            v11 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v10)).clone()));
+            v11 = Some(format!("{}{}", (*aipl_read(&v3)).clone(), (*aipl_read(&v10)).clone()));
             let __pm0 = (*aipl_read(&v11)).clone(); v12 = Some(__pm0); pc = 6;
         }
         5 => {
-            let __pm0 = (*aipl_read(&v4)).clone(); v12 = Some(__pm0); pc = 6;
+            let __pm0 = (*aipl_read(&v3)).clone(); v12 = Some(__pm0); pc = 6;
         }
         6 => {
             v13 = Some(((*aipl_read(&v0)).clone()).ctors.clone());
             v14 = Some(((*aipl_read(&v13)).clone()).len() as i64);
             v15 = Some(0i64);
-            v16 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v15)).clone()));
-            v17 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v14)).clone()));
+            v16 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v15)).clone()));
+            v17 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v14)).clone()));
             v18 = Some(((*aipl_read(&v16)).clone()) || ((*aipl_read(&v17)).clone()));
             if (*aipl_read(&v18)).clone() {  pc = 7; } else {  pc = 8; }
         }
@@ -8161,7 +8808,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         8 => {
-            v19 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
+            v19 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v20 = Some(((*aipl_read(&v19)).clone()).payloads.clone());
             v21 = Some(((*aipl_read(&v20)).clone()).len() as i64);
             v22 = Some(0i64);
@@ -8177,17 +8824,17 @@ loop {
         10 => {
             v27 = Some(String::from(""));
             v28 = Some(0i64);
-            let __pm0 = (*aipl_read(&v27)).clone(); let __pm1 = (*aipl_read(&v28)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); pc = 11;
+            let __pm0 = (*aipl_read(&v28)).clone(); let __pm1 = (*aipl_read(&v27)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); pc = 11;
         }
         11 => {
             v31 = Some(((*aipl_read(&v19)).clone()).payloads.clone());
             v32 = Some(((*aipl_read(&v31)).clone()).len() as i64);
-            v33 = Some(((*aipl_read(&v30)).clone()) < ((*aipl_read(&v32)).clone()));
+            v33 = Some(((*aipl_read(&v29)).clone()) < ((*aipl_read(&v32)).clone()));
             if (*aipl_read(&v33)).clone() {  pc = 12; } else {  pc = 13; }
         }
         12 => {
             v34 = Some(0i64);
-            v35 = Some(((*aipl_read(&v30)).clone()) > ((*aipl_read(&v34)).clone()));
+            v35 = Some(((*aipl_read(&v29)).clone()) > ((*aipl_read(&v34)).clone()));
             if (*aipl_read(&v35)).clone() {  pc = 14; } else {  pc = 15; }
         }
         13 => {
@@ -8196,25 +8843,25 @@ loop {
             v52 = Some(format!("{}{}", (*aipl_read(&v12)).clone(), (*aipl_read(&v51)).clone()));
             v53 = Some(String::from("("));
             v54 = Some(format!("{}{}", (*aipl_read(&v52)).clone(), (*aipl_read(&v53)).clone()));
-            v55 = Some(format!("{}{}", (*aipl_read(&v54)).clone(), (*aipl_read(&v29)).clone()));
+            v55 = Some(format!("{}{}", (*aipl_read(&v54)).clone(), (*aipl_read(&v30)).clone()));
             v56 = Some(String::from(")"));
             v57 = Some(format!("{}{}", (*aipl_read(&v55)).clone(), (*aipl_read(&v56)).clone()));
             let __pm0 = (*aipl_read(&v57)).clone(); v58 = Some(__pm0); pc = 19;
         }
         14 => {
             v36 = Some(String::from(", "));
-            v37 = Some(format!("{}{}", (*aipl_read(&v29)).clone(), (*aipl_read(&v36)).clone()));
+            v37 = Some(format!("{}{}", (*aipl_read(&v30)).clone(), (*aipl_read(&v36)).clone()));
             let __pm0 = (*aipl_read(&v37)).clone(); v38 = Some(__pm0); pc = 16;
         }
         15 => {
-            let __pm0 = (*aipl_read(&v29)).clone(); v38 = Some(__pm0); pc = 16;
+            let __pm0 = (*aipl_read(&v30)).clone(); v38 = Some(__pm0); pc = 16;
         }
         16 => {
             v39 = Some(((*aipl_read(&v19)).clone()).payloads.clone());
             v40 = Some(((*aipl_read(&v39)).clone()).len() as i64);
             v41 = Some(0i64);
-            v42 = Some(((*aipl_read(&v30)).clone()) < ((*aipl_read(&v41)).clone()));
-            v43 = Some(((*aipl_read(&v30)).clone()) >= ((*aipl_read(&v40)).clone()));
+            v42 = Some(((*aipl_read(&v29)).clone()) < ((*aipl_read(&v41)).clone()));
+            v43 = Some(((*aipl_read(&v29)).clone()) >= ((*aipl_read(&v40)).clone()));
             v44 = Some(((*aipl_read(&v42)).clone()) || ((*aipl_read(&v43)).clone()));
             if (*aipl_read(&v44)).clone() {  pc = 17; } else {  pc = 18; }
         }
@@ -8222,17 +8869,17 @@ loop {
             aipl_trap("index out of bounds");
         }
         18 => {
-            v45 = Some(((*aipl_read(&v39)).clone())[((*aipl_read(&v30)).clone()) as usize].clone());
+            v45 = Some(((*aipl_read(&v39)).clone())[((*aipl_read(&v29)).clone()) as usize].clone());
             v46 = Some(f_7_codegen_rust_ty(aipl_read(&v45)));
             v47 = Some(format!("{}{}", (*aipl_read(&v38)).clone(), (*aipl_read(&v46)).clone()));
             v48 = Some(1i64);
-            v49 = Some(((*aipl_read(&v30)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
-            let __pm0 = (*aipl_read(&v47)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); pc = 11;
+            v49 = Some(((*aipl_read(&v29)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
+            let __pm0 = (*aipl_read(&v49)).clone(); let __pm1 = (*aipl_read(&v47)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); pc = 11;
         }
         19 => {
             v59 = Some(1i64);
-            v60 = Some(((*aipl_read(&v3)).clone()).wrapping_add((*aipl_read(&v59)).clone()));
-            let __pm0 = (*aipl_read(&v60)).clone(); let __pm1 = (*aipl_read(&v58)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            v60 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v59)).clone()));
+            let __pm0 = (*aipl_read(&v58)).clone(); let __pm1 = (*aipl_read(&v60)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -8247,196 +8894,216 @@ let mut v4: Option<String> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<i64> = None;
 let mut v7: Option<i64> = None;
-let mut v8: Option<bool> = None;
-let mut v9: Option<bool> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
 let mut v10: Option<bool> = None;
-let mut v11: Option<String> = None;
-let mut v12: Option<i64> = None;
-let mut v13: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<String> = None;
 let mut v14: Option<i64> = None;
-let mut v15: Option<bool> = None;
-let mut v16: Option<bool> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
 let mut v17: Option<bool> = None;
-let mut v18: Option<String> = None;
-let mut v19: Option<Result<Vec<String>, String>> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
 let mut v20: Option<String> = None;
-let mut v21: Option<String> = None;
-let mut v22: Option<i64> = None;
-let mut v23: Option<i64> = None;
-let mut v24: Option<Vec<String>> = None;
-let mut v25: Option<Vec<T_6_parser_SourceFile>> = None;
-let mut v26: Option<i64> = None;
-let mut v27: Option<bool> = None;
-let mut v28: Option<String> = None;
-let mut v29: Option<Vec<T_6_parser_SourceFile>> = None;
-let mut v30: Option<bool> = None;
-let mut v31: Option<String> = None;
+let mut v21: Option<Result<Vec<String>, String>> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<String> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<Vec<String>> = None;
+let mut v27: Option<Vec<T_6_parser_SourceFile>> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<Vec<T_6_parser_SourceFile>> = None;
 let mut v32: Option<i64> = None;
-let mut v33: Option<i64> = None;
+let mut v33: Option<String> = None;
 let mut v34: Option<bool> = None;
-let mut v35: Option<bool> = None;
-let mut v36: Option<i64> = None;
-let mut v37: Option<i64> = None;
-let mut v38: Option<bool> = None;
-let mut v39: Option<bool> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<i64> = None;
 let mut v40: Option<bool> = None;
-let mut v41: Option<String> = None;
-let mut v42: Option<String> = None;
-let mut v43: Option<bool> = None;
+let mut v41: Option<bool> = None;
+let mut v42: Option<bool> = None;
+let mut v43: Option<String> = None;
 let mut v44: Option<String> = None;
-let mut v45: Option<String> = None;
+let mut v45: Option<bool> = None;
 let mut v46: Option<String> = None;
-let mut v47: Option<Result<String, String>> = None;
+let mut v47: Option<String> = None;
 let mut v48: Option<String> = None;
-let mut v49: Option<bool> = None;
+let mut v49: Option<Result<String, String>> = None;
 let mut v50: Option<String> = None;
-let mut v51: Option<T_6_parser_SourceFile> = None;
-let mut v52: Option<Vec<T_6_parser_SourceFile>> = None;
-let mut v53: Option<bool> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<String> = None;
+let mut v53: Option<T_6_parser_SourceFile> = None;
 let mut v54: Option<Vec<T_6_parser_SourceFile>> = None;
-let mut v55: Option<String> = None;
-let mut v56: Option<bool> = None;
-let mut v57: Option<Vec<T_6_parser_SourceFile>> = None;
-let mut v58: Option<String> = None;
-let mut v59: Option<i64> = None;
-let mut v60: Option<i64> = None;
-let mut v61: Option<bool> = None;
-let mut v62: Option<String> = None;
-let mut v63: Option<i64> = None;
-let mut v64: Option<i64> = None;
-let mut v65: Option<T_6_parser_ProjP> = None;
-let mut v66: Option<String> = None;
-let mut v67: Option<String> = None;
-let mut v68: Option<bool> = None;
+let mut v55: Option<Vec<T_6_parser_SourceFile>> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<Vec<T_6_parser_SourceFile>> = None;
+let mut v59: Option<String> = None;
+let mut v60: Option<bool> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<i64> = None;
+let mut v63: Option<bool> = None;
+let mut v64: Option<String> = None;
+let mut v65: Option<i64> = None;
+let mut v66: Option<i64> = None;
+let mut v67: Option<T_6_parser_ProjP> = None;
+let mut v68: Option<String> = None;
 let mut v69: Option<String> = None;
-let mut v70: Option<String> = None;
-let mut v71: Option<i64> = None;
-let mut v72: Option<i64> = None;
-let mut v73: Option<T_3_ast_Project> = None;
-let mut v74: Option<T_8_semantic_SemOut> = None;
-let mut v75: Option<String> = None;
-let mut v76: Option<String> = None;
-let mut v77: Option<bool> = None;
+let mut v70: Option<bool> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<String> = None;
+let mut v73: Option<i64> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<T_3_ast_Project> = None;
+let mut v76: Option<T_8_semantic_SemOut> = None;
+let mut v77: Option<String> = None;
 let mut v78: Option<String> = None;
-let mut v79: Option<String> = None;
-let mut v80: Option<i64> = None;
-let mut v81: Option<i64> = None;
-let mut v82: Option<String> = None;
-let mut v83: Option<bool> = None;
+let mut v79: Option<bool> = None;
+let mut v80: Option<String> = None;
+let mut v81: Option<String> = None;
+let mut v82: Option<i64> = None;
+let mut v83: Option<i64> = None;
 let mut v84: Option<String> = None;
-let mut v85: Option<String> = None;
-let mut v86: Option<bool> = None;
-let mut v87: Option<T_3_ast_Project> = None;
-let mut v88: Option<Vec<T_8_semantic_SigEntry>> = None;
-let mut v89: Option<String> = None;
-let mut v90: Option<String> = None;
-let mut v91: Option<bool> = None;
-let mut v92: Option<T_3_ast_Project> = None;
-let mut v93: Option<T_8_verifier_VerifyOut> = None;
-let mut v94: Option<Vec<String>> = None;
-let mut v95: Option<i64> = None;
-let mut v96: Option<i64> = None;
+let mut v85: Option<bool> = None;
+let mut v86: Option<String> = None;
+let mut v87: Option<String> = None;
+let mut v88: Option<bool> = None;
+let mut v89: Option<T_3_ast_Project> = None;
+let mut v90: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v91: Option<T_2_ir_Project> = None;
+let mut v92: Option<String> = None;
+let mut v93: Option<String> = None;
+let mut v94: Option<bool> = None;
+let mut v95: Option<String> = None;
+let mut v96: Option<String> = None;
 let mut v97: Option<i64> = None;
-let mut v98: Option<bool> = None;
+let mut v98: Option<i64> = None;
 let mut v99: Option<String> = None;
-let mut v100: Option<i64> = None;
-let mut v101: Option<i64> = None;
-let mut v102: Option<bool> = None;
-let mut v103: Option<bool> = None;
+let mut v100: Option<String> = None;
+let mut v101: Option<bool> = None;
+let mut v102: Option<T_3_ast_Project> = None;
+let mut v103: Option<Vec<T_8_semantic_SigEntry>> = None;
 let mut v104: Option<String> = None;
 let mut v105: Option<String> = None;
-let mut v106: Option<i64> = None;
-let mut v107: Option<i64> = None;
-let mut v108: Option<String> = None;
-let mut v109: Option<bool> = None;
-let mut v110: Option<T_3_ast_Project> = None;
-let mut v111: Option<T_8_verifier_VerifyOut> = None;
-let mut v112: Option<Vec<String>> = None;
+let mut v106: Option<bool> = None;
+let mut v107: Option<T_3_ast_Project> = None;
+let mut v108: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v109: Option<T_8_verifier_VerifyOut> = None;
+let mut v110: Option<Vec<String>> = None;
+let mut v111: Option<i64> = None;
+let mut v112: Option<i64> = None;
 let mut v113: Option<i64> = None;
-let mut v114: Option<i64> = None;
-let mut v115: Option<i64> = None;
-let mut v116: Option<bool> = None;
-let mut v117: Option<String> = None;
-let mut v118: Option<i64> = None;
-let mut v119: Option<i64> = None;
-let mut v120: Option<bool> = None;
-let mut v121: Option<bool> = None;
-let mut v122: Option<String> = None;
-let mut v123: Option<String> = None;
-let mut v124: Option<i64> = None;
-let mut v125: Option<i64> = None;
+let mut v114: Option<bool> = None;
+let mut v115: Option<String> = None;
+let mut v116: Option<i64> = None;
+let mut v117: Option<i64> = None;
+let mut v118: Option<bool> = None;
+let mut v119: Option<bool> = None;
+let mut v120: Option<String> = None;
+let mut v121: Option<String> = None;
+let mut v122: Option<i64> = None;
+let mut v123: Option<i64> = None;
+let mut v124: Option<String> = None;
+let mut v125: Option<bool> = None;
 let mut v126: Option<T_3_ast_Project> = None;
 let mut v127: Option<Vec<T_8_semantic_SigEntry>> = None;
-let mut v128: Option<String> = None;
-let mut v129: Option<String> = None;
-let mut v130: Option<String> = None;
-let mut v131: Option<String> = None;
-let mut v132: Option<Vec<String>> = None;
-let mut v133: Option<String> = None;
+let mut v128: Option<T_8_verifier_VerifyOut> = None;
+let mut v129: Option<Vec<String>> = None;
+let mut v130: Option<i64> = None;
+let mut v131: Option<i64> = None;
+let mut v132: Option<i64> = None;
+let mut v133: Option<bool> = None;
 let mut v134: Option<String> = None;
-let mut v135: Option<Vec<String>> = None;
-let mut v136: Option<String> = None;
-let mut v137: Option<String> = None;
-let mut v138: Option<Result<i64, String>> = None;
+let mut v135: Option<i64> = None;
+let mut v136: Option<i64> = None;
+let mut v137: Option<bool> = None;
+let mut v138: Option<bool> = None;
 let mut v139: Option<String> = None;
 let mut v140: Option<String> = None;
 let mut v141: Option<i64> = None;
 let mut v142: Option<i64> = None;
-let mut v143: Option<i64> = None;
-let mut v144: Option<String> = None;
+let mut v143: Option<T_3_ast_Project> = None;
+let mut v144: Option<Vec<T_8_semantic_SigEntry>> = None;
 let mut v145: Option<String> = None;
 let mut v146: Option<String> = None;
 let mut v147: Option<String> = None;
 let mut v148: Option<String> = None;
-let mut v149: Option<String> = None;
+let mut v149: Option<Vec<String>> = None;
 let mut v150: Option<String> = None;
 let mut v151: Option<String> = None;
-let mut v152: Option<String> = None;
-let mut v153: Option<Vec<String>> = None;
+let mut v152: Option<Vec<String>> = None;
+let mut v153: Option<String> = None;
 let mut v154: Option<String> = None;
-let mut v155: Option<String> = None;
-let mut v156: Option<Vec<String>> = None;
-let mut v157: Option<i64> = None;
+let mut v155: Option<Result<i64, String>> = None;
+let mut v156: Option<String> = None;
+let mut v157: Option<String> = None;
 let mut v158: Option<i64> = None;
 let mut v159: Option<i64> = None;
-let mut v160: Option<bool> = None;
-let mut v161: Option<bool> = None;
-let mut v162: Option<bool> = None;
+let mut v160: Option<i64> = None;
+let mut v161: Option<String> = None;
+let mut v162: Option<String> = None;
 let mut v163: Option<String> = None;
 let mut v164: Option<String> = None;
-let mut v165: Option<bool> = None;
+let mut v165: Option<String> = None;
 let mut v166: Option<String> = None;
 let mut v167: Option<String> = None;
 let mut v168: Option<String> = None;
 let mut v169: Option<String> = None;
-let mut v170: Option<String> = None;
+let mut v170: Option<Vec<String>> = None;
 let mut v171: Option<String> = None;
-let mut v172: Option<i64> = None;
-let mut v173: Option<i64> = None;
+let mut v172: Option<String> = None;
+let mut v173: Option<Vec<String>> = None;
 let mut v174: Option<i64> = None;
-let mut v175: Option<bool> = None;
-let mut v176: Option<bool> = None;
+let mut v175: Option<i64> = None;
+let mut v176: Option<i64> = None;
 let mut v177: Option<bool> = None;
-let mut v178: Option<String> = None;
-let mut v179: Option<i64> = None;
-let mut v180: Option<i64> = None;
+let mut v178: Option<bool> = None;
+let mut v179: Option<bool> = None;
+let mut v180: Option<String> = None;
 let mut v181: Option<String> = None;
 let mut v182: Option<bool> = None;
 let mut v183: Option<String> = None;
-let mut v184: Option<bool> = None;
-let mut v185: Option<bool> = None;
+let mut v184: Option<String> = None;
+let mut v185: Option<String> = None;
 let mut v186: Option<String> = None;
-let mut v187: Option<bool> = None;
-let mut v188: Option<bool> = None;
-let mut v189: Option<String> = None;
-let mut v190: Option<bool> = None;
-let mut v191: Option<bool> = None;
-let mut v192: Option<String> = None;
-let mut v193: Option<String> = None;
-let mut v194: Option<String> = None;
-let mut v195: Option<i64> = None;
+let mut v187: Option<String> = None;
+let mut v188: Option<String> = None;
+let mut v189: Option<i64> = None;
+let mut v190: Option<i64> = None;
+let mut v191: Option<i64> = None;
+let mut v192: Option<bool> = None;
+let mut v193: Option<bool> = None;
+let mut v194: Option<bool> = None;
+let mut v195: Option<String> = None;
 let mut v196: Option<i64> = None;
 let mut v197: Option<i64> = None;
+let mut v198: Option<String> = None;
+let mut v199: Option<bool> = None;
+let mut v200: Option<String> = None;
+let mut v201: Option<bool> = None;
+let mut v202: Option<bool> = None;
+let mut v203: Option<String> = None;
+let mut v204: Option<bool> = None;
+let mut v205: Option<bool> = None;
+let mut v206: Option<String> = None;
+let mut v207: Option<bool> = None;
+let mut v208: Option<bool> = None;
+let mut v209: Option<String> = None;
+let mut v210: Option<bool> = None;
+let mut v211: Option<bool> = None;
+let mut v212: Option<String> = None;
+let mut v213: Option<String> = None;
+let mut v214: Option<String> = None;
+let mut v215: Option<i64> = None;
+let mut v216: Option<i64> = None;
+let mut v217: Option<i64> = None;
 let mut pc: usize = 0;
 loop {
     match pc {
@@ -8450,448 +9117,498 @@ loop {
         1 => {
             v4 = Some(String::from("usage: aiplc-c1 <check|verify|emit|build> <project-dir>"));
             println!("{}", (*aipl_read(&v4)).clone());
-             pc = 81;
+            v5 = Some(1i64);
+            v6 = Some(std::process::exit((*aipl_read(&v5)).clone() as i32));
+            println!("{}", (*aipl_read(&v6)).clone());
+             pc = 90;
         }
         2 => {
-            v5 = Some(1i64);
-            v6 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v7 = Some(0i64);
-            v8 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v7)).clone()));
-            v9 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v6)).clone()));
-            v10 = Some(((*aipl_read(&v8)).clone()) || ((*aipl_read(&v9)).clone()));
-            if (*aipl_read(&v10)).clone() {  pc = 3; } else {  pc = 4; }
+            v7 = Some(1i64);
+            v8 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v9 = Some(0i64);
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v8)).clone()));
+            v12 = Some(((*aipl_read(&v10)).clone()) || ((*aipl_read(&v11)).clone()));
+            if (*aipl_read(&v12)).clone() {  pc = 3; } else {  pc = 4; }
         }
         3 => {
             aipl_trap("index out of bounds");
         }
         4 => {
-            v11 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
-            v12 = Some(2i64);
-            v13 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v14 = Some(0i64);
-            v15 = Some(((*aipl_read(&v12)).clone()) < ((*aipl_read(&v14)).clone()));
-            v16 = Some(((*aipl_read(&v12)).clone()) >= ((*aipl_read(&v13)).clone()));
-            v17 = Some(((*aipl_read(&v15)).clone()) || ((*aipl_read(&v16)).clone()));
-            if (*aipl_read(&v17)).clone() {  pc = 5; } else {  pc = 6; }
+            v13 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v14 = Some(2i64);
+            v15 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v16 = Some(0i64);
+            v17 = Some(((*aipl_read(&v14)).clone()) < ((*aipl_read(&v16)).clone()));
+            v18 = Some(((*aipl_read(&v14)).clone()) >= ((*aipl_read(&v15)).clone()));
+            v19 = Some(((*aipl_read(&v17)).clone()) || ((*aipl_read(&v18)).clone()));
+            if (*aipl_read(&v19)).clone() {  pc = 5; } else {  pc = 6; }
         }
         5 => {
             aipl_trap("index out of bounds");
         }
         6 => {
-            v18 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v12)).clone()) as usize].clone());
-            v19 = Some(aipl_list_dir(&(*aipl_read(&v18)).clone()));
-            match (*aipl_read(&v19)).clone() {Err(_) => {  pc = 7; } Ok(_) => {  pc = 8; } }
+            v20 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v14)).clone()) as usize].clone());
+            v21 = Some(aipl_list_dir(&(*aipl_read(&v20)).clone()));
+            match (*aipl_read(&v21)).clone() {Err(_) => {  pc = 7; } Ok(_) => {  pc = 8; } }
         }
         7 => {
-            v20 = Some(match aipl_read(&v19) { Err(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v21 = Some(f_11_diagnostics_format_error(aipl_read(&v20)));
-            println!("{}", (*aipl_read(&v21)).clone());
-            v22 = Some(1i64);
-            v23 = Some(std::process::exit((*aipl_read(&v22)).clone() as i32));
+            v22 = Some(match aipl_read(&v21) { Err(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v23 = Some(f_11_diagnostics_format_error(aipl_read(&v22)));
             println!("{}", (*aipl_read(&v23)).clone());
-             pc = 80;
+            v24 = Some(1i64);
+            v25 = Some(std::process::exit((*aipl_read(&v24)).clone() as i32));
+            println!("{}", (*aipl_read(&v25)).clone());
+             pc = 89;
         }
         8 => {
-            v24 = Some(match aipl_read(&v19) { Ok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v25 = Some(vec![]);
-            v26 = Some(0i64);
-            v27 = Some(true);
-            v28 = Some(String::from(""));
-            let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v27)).clone(); let __pm2 = (*aipl_read(&v28)).clone(); let __pm3 = (*aipl_read(&v26)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); v31 = Some(__pm2); v32 = Some(__pm3); pc = 9;
+            v26 = Some(match aipl_read(&v21) { Ok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v27 = Some(vec![]);
+            v28 = Some(0i64);
+            v29 = Some(true);
+            v30 = Some(String::from(""));
+            let __pm0 = (*aipl_read(&v27)).clone(); let __pm1 = (*aipl_read(&v28)).clone(); let __pm2 = (*aipl_read(&v30)).clone(); let __pm3 = (*aipl_read(&v29)).clone(); v31 = Some(__pm0); v32 = Some(__pm1); v33 = Some(__pm2); v34 = Some(__pm3); pc = 9;
         }
         9 => {
-            v33 = Some(((*aipl_read(&v24)).clone()).len() as i64);
-            v34 = Some(((*aipl_read(&v32)).clone()) < ((*aipl_read(&v33)).clone()));
-            if (*aipl_read(&v34)).clone() {  pc = 12; } else {  pc = 14; }
+            v35 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v36 = Some(((*aipl_read(&v32)).clone()) < ((*aipl_read(&v35)).clone()));
+            if (*aipl_read(&v36)).clone() {  pc = 12; } else {  pc = 14; }
         }
         10 => {
-            v36 = Some(((*aipl_read(&v24)).clone()).len() as i64);
-            v37 = Some(0i64);
-            v38 = Some(((*aipl_read(&v32)).clone()) < ((*aipl_read(&v37)).clone()));
-            v39 = Some(((*aipl_read(&v32)).clone()) >= ((*aipl_read(&v36)).clone()));
-            v40 = Some(((*aipl_read(&v38)).clone()) || ((*aipl_read(&v39)).clone()));
-            if (*aipl_read(&v40)).clone() {  pc = 15; } else {  pc = 16; }
+            v38 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v39 = Some(0i64);
+            v40 = Some(((*aipl_read(&v32)).clone()) < ((*aipl_read(&v39)).clone()));
+            v41 = Some(((*aipl_read(&v32)).clone()) >= ((*aipl_read(&v38)).clone()));
+            v42 = Some(((*aipl_read(&v40)).clone()) || ((*aipl_read(&v41)).clone()));
+            if (*aipl_read(&v42)).clone() {  pc = 15; } else {  pc = 16; }
         }
         11 => {
-            v61 = Some(!((*aipl_read(&v30)).clone()));
-            if (*aipl_read(&v61)).clone() {  pc = 23; } else {  pc = 24; }
+            v63 = Some(!((*aipl_read(&v34)).clone()));
+            if (*aipl_read(&v63)).clone() {  pc = 23; } else {  pc = 24; }
         }
         12 => {
-            let __pm0 = (*aipl_read(&v30)).clone(); v35 = Some(__pm0); pc = 13;
+            let __pm0 = (*aipl_read(&v34)).clone(); v37 = Some(__pm0); pc = 13;
         }
         13 => {
-            if (*aipl_read(&v35)).clone() {  pc = 10; } else {  pc = 11; }
+            if (*aipl_read(&v37)).clone() {  pc = 10; } else {  pc = 11; }
         }
         14 => {
-            let __pm0 = (*aipl_read(&v34)).clone(); v35 = Some(__pm0); pc = 13;
+            let __pm0 = (*aipl_read(&v36)).clone(); v37 = Some(__pm0); pc = 13;
         }
         15 => {
             aipl_trap("index out of bounds");
         }
         16 => {
-            v41 = Some(((*aipl_read(&v24)).clone())[((*aipl_read(&v32)).clone()) as usize].clone());
-            v42 = Some(String::from(".aipl"));
-            v43 = Some(f_3_ast_ends_with(aipl_read(&v41), aipl_read(&v42)));
-            if (*aipl_read(&v43)).clone() {  pc = 17; } else {  pc = 18; }
+            v43 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v32)).clone()) as usize].clone());
+            v44 = Some(String::from(".aipl"));
+            v45 = Some(f_3_ast_ends_with(aipl_read(&v43), aipl_read(&v44)));
+            if (*aipl_read(&v45)).clone() {  pc = 17; } else {  pc = 18; }
         }
         17 => {
-            v44 = Some(String::from("/"));
-            v45 = Some(format!("{}{}", (*aipl_read(&v18)).clone(), (*aipl_read(&v44)).clone()));
-            v46 = Some(format!("{}{}", (*aipl_read(&v45)).clone(), (*aipl_read(&v41)).clone()));
-            v47 = Some(aipl_read_file(&(*aipl_read(&v46)).clone()));
-            match (*aipl_read(&v47)).clone() {Err(_) => {  pc = 19; } Ok(_) => {  pc = 20; } }
+            v46 = Some(String::from("/"));
+            v47 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v46)).clone()));
+            v48 = Some(format!("{}{}", (*aipl_read(&v47)).clone(), (*aipl_read(&v43)).clone()));
+            v49 = Some(aipl_read_file(&(*aipl_read(&v48)).clone()));
+            match (*aipl_read(&v49)).clone() {Err(_) => {  pc = 19; } Ok(_) => {  pc = 20; } }
         }
         18 => {
-            let __pm0 = (*aipl_read(&v30)).clone(); let __pm1 = (*aipl_read(&v29)).clone(); let __pm2 = (*aipl_read(&v31)).clone(); v56 = Some(__pm0); v57 = Some(__pm1); v58 = Some(__pm2); pc = 22;
+            let __pm0 = (*aipl_read(&v31)).clone(); let __pm1 = (*aipl_read(&v33)).clone(); let __pm2 = (*aipl_read(&v34)).clone(); v58 = Some(__pm0); v59 = Some(__pm1); v60 = Some(__pm2); pc = 22;
         }
         19 => {
-            v48 = Some(match aipl_read(&v47) { Err(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v49 = Some(false);
-            let __pm0 = (*aipl_read(&v49)).clone(); let __pm1 = (*aipl_read(&v29)).clone(); let __pm2 = (*aipl_read(&v48)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); v55 = Some(__pm2); pc = 21;
+            v50 = Some(match aipl_read(&v49) { Err(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v51 = Some(false);
+            let __pm0 = (*aipl_read(&v31)).clone(); let __pm1 = (*aipl_read(&v50)).clone(); let __pm2 = (*aipl_read(&v51)).clone(); v55 = Some(__pm0); v56 = Some(__pm1); v57 = Some(__pm2); pc = 21;
         }
         20 => {
-            v50 = Some(match aipl_read(&v47) { Ok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v51 = Some(T_6_parser_SourceFile { name: (*aipl_read(&v41)).clone(), text: (*aipl_read(&v50)).clone() });
-            v52 = Some({ let mut tmp = (*aipl_read(&v29)).clone(); tmp.push((*aipl_read(&v51)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v30)).clone(); let __pm1 = (*aipl_read(&v52)).clone(); let __pm2 = (*aipl_read(&v31)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); v55 = Some(__pm2); pc = 21;
+            v52 = Some(match aipl_read(&v49) { Ok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v53 = Some(T_6_parser_SourceFile { name: (*aipl_read(&v43)).clone(), text: (*aipl_read(&v52)).clone() });
+            v54 = Some({ let mut tmp = (*aipl_read(&v31)).clone(); tmp.push((*aipl_read(&v53)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v54)).clone(); let __pm1 = (*aipl_read(&v33)).clone(); let __pm2 = (*aipl_read(&v34)).clone(); v55 = Some(__pm0); v56 = Some(__pm1); v57 = Some(__pm2); pc = 21;
         }
         21 => {
-            let __pm0 = (*aipl_read(&v53)).clone(); let __pm1 = (*aipl_read(&v54)).clone(); let __pm2 = (*aipl_read(&v55)).clone(); v56 = Some(__pm0); v57 = Some(__pm1); v58 = Some(__pm2); pc = 22;
+            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v56)).clone(); let __pm2 = (*aipl_read(&v57)).clone(); v58 = Some(__pm0); v59 = Some(__pm1); v60 = Some(__pm2); pc = 22;
         }
         22 => {
-            v59 = Some(1i64);
-            v60 = Some(((*aipl_read(&v32)).clone()).wrapping_add((*aipl_read(&v59)).clone()));
-            let __pm0 = (*aipl_read(&v57)).clone(); let __pm1 = (*aipl_read(&v56)).clone(); let __pm2 = (*aipl_read(&v58)).clone(); let __pm3 = (*aipl_read(&v60)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); v31 = Some(__pm2); v32 = Some(__pm3); pc = 9;
+            v61 = Some(1i64);
+            v62 = Some(((*aipl_read(&v32)).clone()).wrapping_add((*aipl_read(&v61)).clone()));
+            let __pm0 = (*aipl_read(&v58)).clone(); let __pm1 = (*aipl_read(&v62)).clone(); let __pm2 = (*aipl_read(&v59)).clone(); let __pm3 = (*aipl_read(&v60)).clone(); v31 = Some(__pm0); v32 = Some(__pm1); v33 = Some(__pm2); v34 = Some(__pm3); pc = 9;
         }
         23 => {
-            v62 = Some(f_11_diagnostics_format_error(aipl_read(&v31)));
-            println!("{}", (*aipl_read(&v62)).clone());
-            v63 = Some(1i64);
-            v64 = Some(std::process::exit((*aipl_read(&v63)).clone() as i32));
+            v64 = Some(f_11_diagnostics_format_error(aipl_read(&v33)));
             println!("{}", (*aipl_read(&v64)).clone());
-             pc = 79;
+            v65 = Some(1i64);
+            v66 = Some(std::process::exit((*aipl_read(&v65)).clone() as i32));
+            println!("{}", (*aipl_read(&v66)).clone());
+             pc = 88;
         }
         24 => {
-            v65 = Some(f_6_parser_load_project(aipl_read(&v29)));
-            v66 = Some(((*aipl_read(&v65)).clone()).err.clone());
-            v67 = Some(String::from(""));
-            v68 = Some(((*aipl_read(&v66)).clone()) != ((*aipl_read(&v67)).clone()));
-            if (*aipl_read(&v68)).clone() {  pc = 25; } else {  pc = 26; }
+            v67 = Some(f_6_parser_load_project(aipl_read(&v31)));
+            v68 = Some(((*aipl_read(&v67)).clone()).err.clone());
+            v69 = Some(String::from(""));
+            v70 = Some(((*aipl_read(&v68)).clone()) != ((*aipl_read(&v69)).clone()));
+            if (*aipl_read(&v70)).clone() {  pc = 25; } else {  pc = 26; }
         }
         25 => {
-            v69 = Some(((*aipl_read(&v65)).clone()).err.clone());
-            v70 = Some(f_11_diagnostics_format_error(aipl_read(&v69)));
-            println!("{}", (*aipl_read(&v70)).clone());
-            v71 = Some(1i64);
-            v72 = Some(std::process::exit((*aipl_read(&v71)).clone() as i32));
+            v71 = Some(((*aipl_read(&v67)).clone()).err.clone());
+            v72 = Some(f_11_diagnostics_format_error(aipl_read(&v71)));
             println!("{}", (*aipl_read(&v72)).clone());
-             pc = 78;
+            v73 = Some(1i64);
+            v74 = Some(std::process::exit((*aipl_read(&v73)).clone() as i32));
+            println!("{}", (*aipl_read(&v74)).clone());
+             pc = 87;
         }
         26 => {
-            v73 = Some(((*aipl_read(&v65)).clone()).project.clone());
-            v74 = Some(f_8_semantic_check(aipl_read(&v73)));
-            v75 = Some(((*aipl_read(&v74)).clone()).err.clone());
-            v76 = Some(String::from(""));
-            v77 = Some(((*aipl_read(&v75)).clone()) != ((*aipl_read(&v76)).clone()));
-            if (*aipl_read(&v77)).clone() {  pc = 27; } else {  pc = 28; }
+            v75 = Some(((*aipl_read(&v67)).clone()).project.clone());
+            v76 = Some(f_8_semantic_check(aipl_read(&v75)));
+            v77 = Some(((*aipl_read(&v76)).clone()).err.clone());
+            v78 = Some(String::from(""));
+            v79 = Some(((*aipl_read(&v77)).clone()) != ((*aipl_read(&v78)).clone()));
+            if (*aipl_read(&v79)).clone() {  pc = 27; } else {  pc = 28; }
         }
         27 => {
-            v78 = Some(((*aipl_read(&v74)).clone()).err.clone());
-            v79 = Some(f_11_diagnostics_format_error(aipl_read(&v78)));
-            println!("{}", (*aipl_read(&v79)).clone());
-            v80 = Some(1i64);
-            v81 = Some(std::process::exit((*aipl_read(&v80)).clone() as i32));
+            v80 = Some(((*aipl_read(&v76)).clone()).err.clone());
+            v81 = Some(f_11_diagnostics_format_error(aipl_read(&v80)));
             println!("{}", (*aipl_read(&v81)).clone());
-             pc = 77;
+            v82 = Some(1i64);
+            v83 = Some(std::process::exit((*aipl_read(&v82)).clone() as i32));
+            println!("{}", (*aipl_read(&v83)).clone());
+             pc = 86;
         }
         28 => {
-            v82 = Some(String::from("check"));
-            v83 = Some(((*aipl_read(&v11)).clone()) == ((*aipl_read(&v82)).clone()));
-            if (*aipl_read(&v83)).clone() {  pc = 29; } else {  pc = 30; }
+            v84 = Some(String::from("check"));
+            v85 = Some(((*aipl_read(&v13)).clone()) == ((*aipl_read(&v84)).clone()));
+            if (*aipl_read(&v85)).clone() {  pc = 29; } else {  pc = 30; }
         }
         29 => {
-            v84 = Some(String::from("OK: syntax and semantic checks"));
-            println!("{}", (*aipl_read(&v84)).clone());
+            v86 = Some(String::from("OK: syntax and semantic checks"));
+            println!("{}", (*aipl_read(&v86)).clone());
              pc = 31;
         }
         30 => {
              pc = 31;
         }
         31 => {
-            v85 = Some(String::from("emit"));
-            v86 = Some(((*aipl_read(&v11)).clone()) == ((*aipl_read(&v85)).clone()));
-            if (*aipl_read(&v86)).clone() {  pc = 32; } else {  pc = 33; }
+            v87 = Some(String::from("ir"));
+            v88 = Some(((*aipl_read(&v13)).clone()) == ((*aipl_read(&v87)).clone()));
+            if (*aipl_read(&v88)).clone() {  pc = 32; } else {  pc = 33; }
         }
         32 => {
-            v87 = Some(((*aipl_read(&v65)).clone()).project.clone());
-            v88 = Some(((*aipl_read(&v74)).clone()).sigs.clone());
-            v89 = Some(f_7_codegen_generate(aipl_read(&v87), aipl_read(&v88)));
-            println!("{}", (*aipl_read(&v89)).clone());
-             pc = 34;
+            v89 = Some(((*aipl_read(&v67)).clone()).project.clone());
+            v90 = Some(((*aipl_read(&v76)).clone()).sigs.clone());
+            v91 = Some(f_2_ir_lower(aipl_read(&v89), aipl_read(&v90)));
+            v92 = Some(((*aipl_read(&v91)).clone()).err.clone());
+            v93 = Some(String::from(""));
+            v94 = Some(((*aipl_read(&v92)).clone()) != ((*aipl_read(&v93)).clone()));
+            if (*aipl_read(&v94)).clone() {  pc = 34; } else {  pc = 35; }
         }
         33 => {
-             pc = 34;
+             pc = 37;
         }
         34 => {
-            v90 = Some(String::from("verify"));
-            v91 = Some(((*aipl_read(&v11)).clone()) == ((*aipl_read(&v90)).clone()));
-            if (*aipl_read(&v91)).clone() {  pc = 35; } else {  pc = 36; }
+            v95 = Some(((*aipl_read(&v91)).clone()).err.clone());
+            v96 = Some(f_11_diagnostics_format_error(aipl_read(&v95)));
+            println!("{}", (*aipl_read(&v96)).clone());
+            v97 = Some(1i64);
+            v98 = Some(std::process::exit((*aipl_read(&v97)).clone() as i32));
+            println!("{}", (*aipl_read(&v98)).clone());
+             pc = 36;
         }
         35 => {
-            v92 = Some(((*aipl_read(&v65)).clone()).project.clone());
-            v93 = Some(f_8_verifier_verify(aipl_read(&v92)));
-            v94 = Some(((*aipl_read(&v93)).clone()).lines.clone());
-            v95 = Some(((*aipl_read(&v94)).clone()).len() as i64);
-            v96 = Some(0i64);
-            let __pm0 = (*aipl_read(&v96)).clone(); v97 = Some(__pm0); pc = 37;
+             pc = 36;
         }
         36 => {
-             pc = 44;
+            v99 = Some(f_2_ir_serialize(aipl_read(&v91)));
+            println!("{}", (*aipl_read(&v99)).clone());
+             pc = 37;
         }
         37 => {
-            v98 = Some(((*aipl_read(&v97)).clone()) < ((*aipl_read(&v95)).clone()));
-            if (*aipl_read(&v98)).clone() {  pc = 38; } else {  pc = 40; }
+            v100 = Some(String::from("emit"));
+            v101 = Some(((*aipl_read(&v13)).clone()) == ((*aipl_read(&v100)).clone()));
+            if (*aipl_read(&v101)).clone() {  pc = 38; } else {  pc = 39; }
         }
         38 => {
-            v99 = Some(((*aipl_read(&v94)).clone())[((*aipl_read(&v97)).clone()) as usize].clone());
-            println!("{}", (*aipl_read(&v99)).clone());
-             pc = 39;
+            v102 = Some(((*aipl_read(&v67)).clone()).project.clone());
+            v103 = Some(((*aipl_read(&v76)).clone()).sigs.clone());
+            v104 = Some(f_7_codegen_generate(aipl_read(&v102), aipl_read(&v103)));
+            println!("{}", (*aipl_read(&v104)).clone());
+             pc = 40;
         }
         39 => {
-            v100 = Some(1i64);
-            v101 = Some(((*aipl_read(&v97)).clone()).wrapping_add((*aipl_read(&v100)).clone()));
-            let __pm0 = (*aipl_read(&v101)).clone(); v97 = Some(__pm0); pc = 37;
+             pc = 40;
         }
         40 => {
-            v102 = Some(((*aipl_read(&v93)).clone()).all_proven);
-            v103 = Some(!((*aipl_read(&v102)).clone()));
-            if (*aipl_read(&v103)).clone() {  pc = 41; } else {  pc = 42; }
+            v105 = Some(String::from("verify"));
+            v106 = Some(((*aipl_read(&v13)).clone()) == ((*aipl_read(&v105)).clone()));
+            if (*aipl_read(&v106)).clone() {  pc = 41; } else {  pc = 42; }
         }
         41 => {
-            v104 = Some(String::from("not all contracts are PROVEN"));
-            v105 = Some(f_11_diagnostics_format_error(aipl_read(&v104)));
-            println!("{}", (*aipl_read(&v105)).clone());
-            v106 = Some(1i64);
-            v107 = Some(std::process::exit((*aipl_read(&v106)).clone() as i32));
-            println!("{}", (*aipl_read(&v107)).clone());
-             pc = 43;
+            v107 = Some(((*aipl_read(&v67)).clone()).project.clone());
+            v108 = Some(((*aipl_read(&v76)).clone()).sigs.clone());
+            v109 = Some(f_8_verifier_verify(aipl_read(&v107), aipl_read(&v108)));
+            v110 = Some(((*aipl_read(&v109)).clone()).lines.clone());
+            v111 = Some(((*aipl_read(&v110)).clone()).len() as i64);
+            v112 = Some(0i64);
+            let __pm0 = (*aipl_read(&v112)).clone(); v113 = Some(__pm0); pc = 43;
         }
         42 => {
-             pc = 43;
+             pc = 50;
         }
         43 => {
-             pc = 44;
+            v114 = Some(((*aipl_read(&v113)).clone()) < ((*aipl_read(&v111)).clone()));
+            if (*aipl_read(&v114)).clone() {  pc = 44; } else {  pc = 46; }
         }
         44 => {
-            v108 = Some(String::from("build"));
-            v109 = Some(((*aipl_read(&v11)).clone()) == ((*aipl_read(&v108)).clone()));
-            if (*aipl_read(&v109)).clone() {  pc = 45; } else {  pc = 46; }
+            v115 = Some(((*aipl_read(&v110)).clone())[((*aipl_read(&v113)).clone()) as usize].clone());
+            println!("{}", (*aipl_read(&v115)).clone());
+             pc = 45;
         }
         45 => {
-            v110 = Some(((*aipl_read(&v65)).clone()).project.clone());
-            v111 = Some(f_8_verifier_verify(aipl_read(&v110)));
-            v112 = Some(((*aipl_read(&v111)).clone()).lines.clone());
-            v113 = Some(((*aipl_read(&v112)).clone()).len() as i64);
-            v114 = Some(0i64);
-            let __pm0 = (*aipl_read(&v114)).clone(); v115 = Some(__pm0); pc = 47;
+            v116 = Some(1i64);
+            v117 = Some(((*aipl_read(&v113)).clone()).wrapping_add((*aipl_read(&v116)).clone()));
+            let __pm0 = (*aipl_read(&v117)).clone(); v113 = Some(__pm0); pc = 43;
         }
         46 => {
-             pc = 64;
+            v118 = Some(((*aipl_read(&v109)).clone()).all_proven);
+            v119 = Some(!((*aipl_read(&v118)).clone()));
+            if (*aipl_read(&v119)).clone() {  pc = 47; } else {  pc = 48; }
         }
         47 => {
-            v116 = Some(((*aipl_read(&v115)).clone()) < ((*aipl_read(&v113)).clone()));
-            if (*aipl_read(&v116)).clone() {  pc = 48; } else {  pc = 50; }
+            v120 = Some(String::from("not all contracts are PROVEN"));
+            v121 = Some(f_11_diagnostics_format_error(aipl_read(&v120)));
+            println!("{}", (*aipl_read(&v121)).clone());
+            v122 = Some(1i64);
+            v123 = Some(std::process::exit((*aipl_read(&v122)).clone() as i32));
+            println!("{}", (*aipl_read(&v123)).clone());
+             pc = 49;
         }
         48 => {
-            v117 = Some(((*aipl_read(&v112)).clone())[((*aipl_read(&v115)).clone()) as usize].clone());
-            println!("{}", (*aipl_read(&v117)).clone());
              pc = 49;
         }
         49 => {
-            v118 = Some(1i64);
-            v119 = Some(((*aipl_read(&v115)).clone()).wrapping_add((*aipl_read(&v118)).clone()));
-            let __pm0 = (*aipl_read(&v119)).clone(); v115 = Some(__pm0); pc = 47;
+             pc = 50;
         }
         50 => {
-            v120 = Some(((*aipl_read(&v111)).clone()).all_proven);
-            v121 = Some(!((*aipl_read(&v120)).clone()));
-            if (*aipl_read(&v121)).clone() {  pc = 51; } else {  pc = 52; }
+            v124 = Some(String::from("build"));
+            v125 = Some(((*aipl_read(&v13)).clone()) == ((*aipl_read(&v124)).clone()));
+            if (*aipl_read(&v125)).clone() {  pc = 51; } else {  pc = 52; }
         }
         51 => {
-            v122 = Some(String::from("not all contracts are PROVEN"));
-            v123 = Some(f_11_diagnostics_format_error(aipl_read(&v122)));
-            println!("{}", (*aipl_read(&v123)).clone());
-            v124 = Some(1i64);
-            v125 = Some(std::process::exit((*aipl_read(&v124)).clone() as i32));
-            println!("{}", (*aipl_read(&v125)).clone());
-             pc = 63;
+            v126 = Some(((*aipl_read(&v67)).clone()).project.clone());
+            v127 = Some(((*aipl_read(&v76)).clone()).sigs.clone());
+            v128 = Some(f_8_verifier_verify(aipl_read(&v126), aipl_read(&v127)));
+            v129 = Some(((*aipl_read(&v128)).clone()).lines.clone());
+            v130 = Some(((*aipl_read(&v129)).clone()).len() as i64);
+            v131 = Some(0i64);
+            let __pm0 = (*aipl_read(&v131)).clone(); v132 = Some(__pm0); pc = 53;
         }
         52 => {
-            v126 = Some(((*aipl_read(&v65)).clone()).project.clone());
-            v127 = Some(((*aipl_read(&v74)).clone()).sigs.clone());
-            v128 = Some(f_7_codegen_generate(aipl_read(&v126), aipl_read(&v127)));
-            v129 = Some(String::from("/build"));
-            v130 = Some(format!("{}{}", (*aipl_read(&v18)).clone(), (*aipl_read(&v129)).clone()));
-            v131 = Some(String::from("-p"));
-            v132 = Some(vec![(*aipl_read(&v131)).clone(), (*aipl_read(&v130)).clone()]);
-            v133 = Some(String::from("mkdir"));
-            v134 = Some(String::from(""));
-            v135 = Some(aipl_run_process(&(*aipl_read(&v133)).clone(), &(*aipl_read(&v132)).clone(), &(*aipl_read(&v134)).clone()));
-            v136 = Some(String::from("/generated.rs"));
-            v137 = Some(format!("{}{}", (*aipl_read(&v130)).clone(), (*aipl_read(&v136)).clone()));
-            v138 = Some(aipl_write_file(&(*aipl_read(&v137)).clone(), &(*aipl_read(&v128)).clone()));
-            match (*aipl_read(&v138)).clone() {Err(_) => {  pc = 53; } Ok(_) => {  pc = 54; } }
+             pc = 70;
         }
         53 => {
-            v139 = Some(match aipl_read(&v138) { Err(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v133 = Some(((*aipl_read(&v132)).clone()) < ((*aipl_read(&v130)).clone()));
+            if (*aipl_read(&v133)).clone() {  pc = 54; } else {  pc = 56; }
+        }
+        54 => {
+            v134 = Some(((*aipl_read(&v129)).clone())[((*aipl_read(&v132)).clone()) as usize].clone());
+            println!("{}", (*aipl_read(&v134)).clone());
+             pc = 55;
+        }
+        55 => {
+            v135 = Some(1i64);
+            v136 = Some(((*aipl_read(&v132)).clone()).wrapping_add((*aipl_read(&v135)).clone()));
+            let __pm0 = (*aipl_read(&v136)).clone(); v132 = Some(__pm0); pc = 53;
+        }
+        56 => {
+            v137 = Some(((*aipl_read(&v128)).clone()).all_proven);
+            v138 = Some(!((*aipl_read(&v137)).clone()));
+            if (*aipl_read(&v138)).clone() {  pc = 57; } else {  pc = 58; }
+        }
+        57 => {
+            v139 = Some(String::from("not all contracts are PROVEN"));
             v140 = Some(f_11_diagnostics_format_error(aipl_read(&v139)));
             println!("{}", (*aipl_read(&v140)).clone());
             v141 = Some(1i64);
             v142 = Some(std::process::exit((*aipl_read(&v141)).clone() as i32));
             println!("{}", (*aipl_read(&v142)).clone());
-             pc = 62;
-        }
-        54 => {
-            v143 = Some(match aipl_read(&v138) { Ok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v144 = Some(String::from("--edition=2021"));
-            v145 = Some(String::from("--crate-name"));
-            v146 = Some(String::from("aipl_app"));
-            v147 = Some(String::from("-O"));
-            v148 = Some(String::from("/generated.rs"));
-            v149 = Some(format!("{}{}", (*aipl_read(&v130)).clone(), (*aipl_read(&v148)).clone()));
-            v150 = Some(String::from("-o"));
-            v151 = Some(String::from("/app"));
-            v152 = Some(format!("{}{}", (*aipl_read(&v130)).clone(), (*aipl_read(&v151)).clone()));
-            v153 = Some(vec![(*aipl_read(&v144)).clone(), (*aipl_read(&v145)).clone(), (*aipl_read(&v146)).clone(), (*aipl_read(&v147)).clone(), (*aipl_read(&v149)).clone(), (*aipl_read(&v150)).clone(), (*aipl_read(&v152)).clone()]);
-            v154 = Some(String::from("rustc"));
-            v155 = Some(String::from(""));
-            v156 = Some(aipl_run_process(&(*aipl_read(&v154)).clone(), &(*aipl_read(&v153)).clone(), &(*aipl_read(&v155)).clone()));
-            v157 = Some(0i64);
-            v158 = Some(((*aipl_read(&v156)).clone()).len() as i64);
-            v159 = Some(0i64);
-            v160 = Some(((*aipl_read(&v157)).clone()) < ((*aipl_read(&v159)).clone()));
-            v161 = Some(((*aipl_read(&v157)).clone()) >= ((*aipl_read(&v158)).clone()));
-            v162 = Some(((*aipl_read(&v160)).clone()) || ((*aipl_read(&v161)).clone()));
-            if (*aipl_read(&v162)).clone() {  pc = 55; } else {  pc = 56; }
-        }
-        55 => {
-            aipl_trap("index out of bounds");
-        }
-        56 => {
-            v163 = Some(((*aipl_read(&v156)).clone())[((*aipl_read(&v157)).clone()) as usize].clone());
-            v164 = Some(String::from("0"));
-            v165 = Some(((*aipl_read(&v163)).clone()) == ((*aipl_read(&v164)).clone()));
-            if (*aipl_read(&v165)).clone() {  pc = 57; } else {  pc = 58; }
-        }
-        57 => {
-            v166 = Some(String::from("Built "));
-            v167 = Some(format!("{}{}", (*aipl_read(&v166)).clone(), (*aipl_read(&v130)).clone()));
-            v168 = Some(String::from("/app"));
-            v169 = Some(format!("{}{}", (*aipl_read(&v167)).clone(), (*aipl_read(&v168)).clone()));
-            println!("{}", (*aipl_read(&v169)).clone());
-             pc = 61;
+             pc = 69;
         }
         58 => {
-            v170 = Some(String::from("native compilation failed"));
-            v171 = Some(f_11_diagnostics_format_error(aipl_read(&v170)));
-            println!("{}", (*aipl_read(&v171)).clone());
-            v172 = Some(2i64);
-            v173 = Some(((*aipl_read(&v156)).clone()).len() as i64);
-            v174 = Some(0i64);
-            v175 = Some(((*aipl_read(&v172)).clone()) < ((*aipl_read(&v174)).clone()));
-            v176 = Some(((*aipl_read(&v172)).clone()) >= ((*aipl_read(&v173)).clone()));
-            v177 = Some(((*aipl_read(&v175)).clone()) || ((*aipl_read(&v176)).clone()));
-            if (*aipl_read(&v177)).clone() {  pc = 59; } else {  pc = 60; }
+            v143 = Some(((*aipl_read(&v67)).clone()).project.clone());
+            v144 = Some(((*aipl_read(&v76)).clone()).sigs.clone());
+            v145 = Some(f_7_codegen_generate(aipl_read(&v143), aipl_read(&v144)));
+            v146 = Some(String::from("/build"));
+            v147 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v146)).clone()));
+            v148 = Some(String::from("-p"));
+            v149 = Some(vec![(*aipl_read(&v148)).clone(), (*aipl_read(&v147)).clone()]);
+            v150 = Some(String::from("mkdir"));
+            v151 = Some(String::from(""));
+            v152 = Some(aipl_run_process(&(*aipl_read(&v150)).clone(), &(*aipl_read(&v149)).clone(), &(*aipl_read(&v151)).clone()));
+            v153 = Some(String::from("/generated.rs"));
+            v154 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v153)).clone()));
+            v155 = Some(aipl_write_file(&(*aipl_read(&v154)).clone(), &(*aipl_read(&v145)).clone()));
+            match (*aipl_read(&v155)).clone() {Err(_) => {  pc = 59; } Ok(_) => {  pc = 60; } }
         }
         59 => {
-            aipl_trap("index out of bounds");
+            v156 = Some(match aipl_read(&v155) { Err(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v157 = Some(f_11_diagnostics_format_error(aipl_read(&v156)));
+            println!("{}", (*aipl_read(&v157)).clone());
+            v158 = Some(1i64);
+            v159 = Some(std::process::exit((*aipl_read(&v158)).clone() as i32));
+            println!("{}", (*aipl_read(&v159)).clone());
+             pc = 68;
         }
         60 => {
-            v178 = Some(((*aipl_read(&v156)).clone())[((*aipl_read(&v172)).clone()) as usize].clone());
-            println!("{}", (*aipl_read(&v178)).clone());
-            v179 = Some(1i64);
-            v180 = Some(std::process::exit((*aipl_read(&v179)).clone() as i32));
-            println!("{}", (*aipl_read(&v180)).clone());
-             pc = 61;
+            v160 = Some(match aipl_read(&v155) { Ok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v161 = Some(String::from("--edition=2021"));
+            v162 = Some(String::from("--crate-name"));
+            v163 = Some(String::from("aipl_app"));
+            v164 = Some(String::from("-O"));
+            v165 = Some(String::from("/generated.rs"));
+            v166 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v165)).clone()));
+            v167 = Some(String::from("-o"));
+            v168 = Some(String::from("/app"));
+            v169 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v168)).clone()));
+            v170 = Some(vec![(*aipl_read(&v161)).clone(), (*aipl_read(&v162)).clone(), (*aipl_read(&v163)).clone(), (*aipl_read(&v164)).clone(), (*aipl_read(&v166)).clone(), (*aipl_read(&v167)).clone(), (*aipl_read(&v169)).clone()]);
+            v171 = Some(String::from("rustc"));
+            v172 = Some(String::from(""));
+            v173 = Some(aipl_run_process(&(*aipl_read(&v171)).clone(), &(*aipl_read(&v170)).clone(), &(*aipl_read(&v172)).clone()));
+            v174 = Some(0i64);
+            v175 = Some(((*aipl_read(&v173)).clone()).len() as i64);
+            v176 = Some(0i64);
+            v177 = Some(((*aipl_read(&v174)).clone()) < ((*aipl_read(&v176)).clone()));
+            v178 = Some(((*aipl_read(&v174)).clone()) >= ((*aipl_read(&v175)).clone()));
+            v179 = Some(((*aipl_read(&v177)).clone()) || ((*aipl_read(&v178)).clone()));
+            if (*aipl_read(&v179)).clone() {  pc = 61; } else {  pc = 62; }
         }
         61 => {
-             pc = 62;
+            aipl_trap("index out of bounds");
         }
         62 => {
-             pc = 63;
+            v180 = Some(((*aipl_read(&v173)).clone())[((*aipl_read(&v174)).clone()) as usize].clone());
+            v181 = Some(String::from("0"));
+            v182 = Some(((*aipl_read(&v180)).clone()) == ((*aipl_read(&v181)).clone()));
+            if (*aipl_read(&v182)).clone() {  pc = 63; } else {  pc = 64; }
         }
         63 => {
-             pc = 64;
+            v183 = Some(String::from("Built "));
+            v184 = Some(format!("{}{}", (*aipl_read(&v183)).clone(), (*aipl_read(&v147)).clone()));
+            v185 = Some(String::from("/app"));
+            v186 = Some(format!("{}{}", (*aipl_read(&v184)).clone(), (*aipl_read(&v185)).clone()));
+            println!("{}", (*aipl_read(&v186)).clone());
+             pc = 67;
         }
         64 => {
-            v181 = Some(String::from("check"));
-            v182 = Some(((*aipl_read(&v11)).clone()) != ((*aipl_read(&v181)).clone()));
-            if (*aipl_read(&v182)).clone() {  pc = 65; } else {  pc = 67; }
+            v187 = Some(String::from("native compilation failed"));
+            v188 = Some(f_11_diagnostics_format_error(aipl_read(&v187)));
+            println!("{}", (*aipl_read(&v188)).clone());
+            v189 = Some(2i64);
+            v190 = Some(((*aipl_read(&v173)).clone()).len() as i64);
+            v191 = Some(0i64);
+            v192 = Some(((*aipl_read(&v189)).clone()) < ((*aipl_read(&v191)).clone()));
+            v193 = Some(((*aipl_read(&v189)).clone()) >= ((*aipl_read(&v190)).clone()));
+            v194 = Some(((*aipl_read(&v192)).clone()) || ((*aipl_read(&v193)).clone()));
+            if (*aipl_read(&v194)).clone() {  pc = 65; } else {  pc = 66; }
         }
         65 => {
-            v183 = Some(String::from("emit"));
-            v184 = Some(((*aipl_read(&v11)).clone()) != ((*aipl_read(&v183)).clone()));
-            let __pm0 = (*aipl_read(&v184)).clone(); v185 = Some(__pm0); pc = 66;
+            aipl_trap("index out of bounds");
         }
         66 => {
-            if (*aipl_read(&v185)).clone() {  pc = 68; } else {  pc = 70; }
+            v195 = Some(((*aipl_read(&v173)).clone())[((*aipl_read(&v189)).clone()) as usize].clone());
+            println!("{}", (*aipl_read(&v195)).clone());
+            v196 = Some(1i64);
+            v197 = Some(std::process::exit((*aipl_read(&v196)).clone() as i32));
+            println!("{}", (*aipl_read(&v197)).clone());
+             pc = 67;
         }
         67 => {
-            let __pm0 = (*aipl_read(&v182)).clone(); v185 = Some(__pm0); pc = 66;
+             pc = 68;
         }
         68 => {
-            v186 = Some(String::from("verify"));
-            v187 = Some(((*aipl_read(&v11)).clone()) != ((*aipl_read(&v186)).clone()));
-            let __pm0 = (*aipl_read(&v187)).clone(); v188 = Some(__pm0); pc = 69;
+             pc = 69;
         }
         69 => {
-            if (*aipl_read(&v188)).clone() {  pc = 71; } else {  pc = 73; }
+             pc = 70;
         }
         70 => {
-            let __pm0 = (*aipl_read(&v185)).clone(); v188 = Some(__pm0); pc = 69;
+            v198 = Some(String::from("check"));
+            v199 = Some(((*aipl_read(&v13)).clone()) != ((*aipl_read(&v198)).clone()));
+            if (*aipl_read(&v199)).clone() {  pc = 71; } else {  pc = 73; }
         }
         71 => {
-            v189 = Some(String::from("build"));
-            v190 = Some(((*aipl_read(&v11)).clone()) != ((*aipl_read(&v189)).clone()));
-            let __pm0 = (*aipl_read(&v190)).clone(); v191 = Some(__pm0); pc = 72;
+            v200 = Some(String::from("ir"));
+            v201 = Some(((*aipl_read(&v13)).clone()) != ((*aipl_read(&v200)).clone()));
+            let __pm0 = (*aipl_read(&v201)).clone(); v202 = Some(__pm0); pc = 72;
         }
         72 => {
-            if (*aipl_read(&v191)).clone() {  pc = 74; } else {  pc = 75; }
+            if (*aipl_read(&v202)).clone() {  pc = 74; } else {  pc = 76; }
         }
         73 => {
-            let __pm0 = (*aipl_read(&v188)).clone(); v191 = Some(__pm0); pc = 72;
+            let __pm0 = (*aipl_read(&v199)).clone(); v202 = Some(__pm0); pc = 72;
         }
         74 => {
-            v192 = Some(String::from("unknown command "));
-            v193 = Some(format!("{}{}", (*aipl_read(&v192)).clone(), (*aipl_read(&v11)).clone()));
-            v194 = Some(f_11_diagnostics_format_error(aipl_read(&v193)));
-            println!("{}", (*aipl_read(&v194)).clone());
-            v195 = Some(1i64);
-            v196 = Some(std::process::exit((*aipl_read(&v195)).clone() as i32));
-            println!("{}", (*aipl_read(&v196)).clone());
-             pc = 76;
+            v203 = Some(String::from("emit"));
+            v204 = Some(((*aipl_read(&v13)).clone()) != ((*aipl_read(&v203)).clone()));
+            let __pm0 = (*aipl_read(&v204)).clone(); v205 = Some(__pm0); pc = 75;
         }
         75 => {
-             pc = 76;
+            if (*aipl_read(&v205)).clone() {  pc = 77; } else {  pc = 79; }
         }
         76 => {
-             pc = 77;
+            let __pm0 = (*aipl_read(&v202)).clone(); v205 = Some(__pm0); pc = 75;
         }
         77 => {
-             pc = 78;
+            v206 = Some(String::from("verify"));
+            v207 = Some(((*aipl_read(&v13)).clone()) != ((*aipl_read(&v206)).clone()));
+            let __pm0 = (*aipl_read(&v207)).clone(); v208 = Some(__pm0); pc = 78;
         }
         78 => {
-             pc = 79;
+            if (*aipl_read(&v208)).clone() {  pc = 80; } else {  pc = 82; }
         }
         79 => {
-             pc = 80;
+            let __pm0 = (*aipl_read(&v205)).clone(); v208 = Some(__pm0); pc = 78;
         }
         80 => {
-             pc = 81;
+            v209 = Some(String::from("build"));
+            v210 = Some(((*aipl_read(&v13)).clone()) != ((*aipl_read(&v209)).clone()));
+            let __pm0 = (*aipl_read(&v210)).clone(); v211 = Some(__pm0); pc = 81;
         }
         81 => {
-            v197 = Some(0i64);
-            return (*aipl_read(&v197)).clone();
+            if (*aipl_read(&v211)).clone() {  pc = 83; } else {  pc = 84; }
+        }
+        82 => {
+            let __pm0 = (*aipl_read(&v208)).clone(); v211 = Some(__pm0); pc = 81;
+        }
+        83 => {
+            v212 = Some(String::from("unknown command "));
+            v213 = Some(format!("{}{}", (*aipl_read(&v212)).clone(), (*aipl_read(&v13)).clone()));
+            v214 = Some(f_11_diagnostics_format_error(aipl_read(&v213)));
+            println!("{}", (*aipl_read(&v214)).clone());
+            v215 = Some(1i64);
+            v216 = Some(std::process::exit((*aipl_read(&v215)).clone() as i32));
+            println!("{}", (*aipl_read(&v216)).clone());
+             pc = 85;
+        }
+        84 => {
+             pc = 85;
+        }
+        85 => {
+             pc = 86;
+        }
+        86 => {
+             pc = 87;
+        }
+        87 => {
+             pc = 88;
+        }
+        88 => {
+             pc = 89;
+        }
+        89 => {
+             pc = 90;
+        }
+        90 => {
+            v217 = Some(0i64);
+            return (*aipl_read(&v217)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -9477,6 +10194,8256 @@ loop {
     }
 }
 }
+fn f_2_ir_add_backedges(a_state: &T_2_ir_State, a_header: i64, a_offset: i64, a_names: &Vec<String>, a_sides: &Vec<T_2_ir_Side>) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<Vec<String>> = None;
+let mut v4: Option<Vec<T_2_ir_Side>> = None;
+let mut v5: Option<Vec<T_2_ir_Block>> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<T_2_ir_Block> = None;
+let mut v12: Option<Vec<T_2_ir_Phi>> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<Vec<T_2_ir_Phi>> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<T_2_ir_Phi> = None;
+let mut v25: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v26: Option<i64> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<T_2_ir_Side> = None;
+let mut v32: Option<Vec<T_2_ir_Value>> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<String> = None;
+let mut v39: Option<T_2_ir_Value> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<T_2_ir_Incoming> = None;
+let mut v43: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<T_2_ir_Phi> = None;
+let mut v47: Option<i64> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<bool> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<bool> = None;
+let mut v53: Option<Vec<T_2_ir_Phi>> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<T_2_ir_Block> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<bool> = None;
+let mut v60: Option<bool> = None;
+let mut v61: Option<bool> = None;
+let mut v62: Option<Vec<T_2_ir_Block>> = None;
+let mut v63: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some(a_header);
+v2 = Some(a_offset);
+v3 = Some((*a_names).clone());
+v4 = Some((*a_sides).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v5 = Some(((*aipl_read(&v0)).clone()).blocks.clone());
+            v6 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v7 = Some(0i64);
+            v8 = Some(((*aipl_read(&v1)).clone()) < ((*aipl_read(&v7)).clone()));
+            v9 = Some(((*aipl_read(&v1)).clone()) >= ((*aipl_read(&v6)).clone()));
+            v10 = Some(((*aipl_read(&v8)).clone()) || ((*aipl_read(&v9)).clone()));
+            if (*aipl_read(&v10)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            aipl_trap("index out of bounds");
+        }
+        2 => {
+            v11 = Some(((*aipl_read(&v5)).clone())[((*aipl_read(&v1)).clone()) as usize].clone());
+            v12 = Some(((*aipl_read(&v11)).clone()).phis.clone());
+            v13 = Some(0i64);
+            let __pm0 = (*aipl_read(&v13)).clone(); let __pm1 = (*aipl_read(&v12)).clone(); v14 = Some(__pm0); v15 = Some(__pm1); pc = 3;
+        }
+        3 => {
+            v16 = Some(((*aipl_read(&v3)).clone()).len() as i64);
+            v17 = Some(((*aipl_read(&v14)).clone()) < ((*aipl_read(&v16)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        4 => {
+            v18 = Some(((*aipl_read(&v14)).clone()).wrapping_add((*aipl_read(&v2)).clone()));
+            v19 = Some(((*aipl_read(&v15)).clone()).len() as i64);
+            v20 = Some(0i64);
+            v21 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v20)).clone()));
+            v22 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v19)).clone()));
+            v23 = Some(((*aipl_read(&v21)).clone()) || ((*aipl_read(&v22)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        5 => {
+            v56 = Some({ let mut tmp = (*aipl_read(&v11)).clone(); tmp.phis = (*aipl_read(&v15)).clone(); tmp });
+            v57 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v58 = Some(0i64);
+            v59 = Some(((*aipl_read(&v1)).clone()) < ((*aipl_read(&v58)).clone()));
+            v60 = Some(((*aipl_read(&v1)).clone()) >= ((*aipl_read(&v57)).clone()));
+            v61 = Some(((*aipl_read(&v59)).clone()) || ((*aipl_read(&v60)).clone()));
+            if (*aipl_read(&v61)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        6 => {
+            aipl_trap("index out of bounds");
+        }
+        7 => {
+            v24 = Some(((*aipl_read(&v15)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v25 = Some(((*aipl_read(&v24)).clone()).incoming.clone());
+            v26 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v27 = Some(0i64);
+            let __pm0 = (*aipl_read(&v27)).clone(); let __pm1 = (*aipl_read(&v25)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 8;
+        }
+        8 => {
+            v30 = Some(((*aipl_read(&v28)).clone()) < ((*aipl_read(&v26)).clone()));
+            if (*aipl_read(&v30)).clone() {  pc = 9; } else {  pc = 11; }
+        }
+        9 => {
+            v31 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v28)).clone()) as usize].clone());
+            v32 = Some(((*aipl_read(&v31)).clone()).vars.clone());
+            v33 = Some(((*aipl_read(&v3)).clone()).len() as i64);
+            v34 = Some(0i64);
+            v35 = Some(((*aipl_read(&v14)).clone()) < ((*aipl_read(&v34)).clone()));
+            v36 = Some(((*aipl_read(&v14)).clone()) >= ((*aipl_read(&v33)).clone()));
+            v37 = Some(((*aipl_read(&v35)).clone()) || ((*aipl_read(&v36)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 12; } else {  pc = 13; }
+        }
+        10 => {
+            v44 = Some(1i64);
+            v45 = Some(((*aipl_read(&v28)).clone()).wrapping_add((*aipl_read(&v44)).clone()));
+            let __pm0 = (*aipl_read(&v45)).clone(); let __pm1 = (*aipl_read(&v43)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 8;
+        }
+        11 => {
+            v46 = Some({ let mut tmp = (*aipl_read(&v24)).clone(); tmp.incoming = (*aipl_read(&v29)).clone(); tmp });
+            v47 = Some(((*aipl_read(&v14)).clone()).wrapping_add((*aipl_read(&v2)).clone()));
+            v48 = Some(((*aipl_read(&v15)).clone()).len() as i64);
+            v49 = Some(0i64);
+            v50 = Some(((*aipl_read(&v47)).clone()) < ((*aipl_read(&v49)).clone()));
+            v51 = Some(((*aipl_read(&v47)).clone()) >= ((*aipl_read(&v48)).clone()));
+            v52 = Some(((*aipl_read(&v50)).clone()) || ((*aipl_read(&v51)).clone()));
+            if (*aipl_read(&v52)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        12 => {
+            aipl_trap("index out of bounds");
+        }
+        13 => {
+            v38 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v14)).clone()) as usize].clone());
+            v39 = Some(f_2_ir_lookup(aipl_read(&v32), aipl_read(&v38)));
+            v40 = Some(((*aipl_read(&v31)).clone()).block);
+            v41 = Some(((*aipl_read(&v39)).clone()).id);
+            v42 = Some(T_2_ir_Incoming { block: (*aipl_read(&v40)).clone(), value: (*aipl_read(&v41)).clone() });
+            v43 = Some({ let mut tmp = (*aipl_read(&v29)).clone(); tmp.push((*aipl_read(&v42)).clone()); tmp });
+             pc = 10;
+        }
+        14 => {
+            aipl_trap("index out of bounds");
+        }
+        15 => {
+            v53 = Some({ let mut tmp = (*aipl_read(&v15)).clone(); tmp[((*aipl_read(&v47)).clone()) as usize] = (*aipl_read(&v46)).clone(); tmp });
+            v54 = Some(1i64);
+            v55 = Some(((*aipl_read(&v14)).clone()).wrapping_add((*aipl_read(&v54)).clone()));
+            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v53)).clone(); v14 = Some(__pm0); v15 = Some(__pm1); pc = 3;
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v62 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp[((*aipl_read(&v1)).clone()) as usize] = (*aipl_read(&v56)).clone(); tmp });
+            v63 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.blocks = (*aipl_read(&v62)).clone(); tmp });
+            return (*aipl_read(&v63)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_add_phi(a_state: &T_2_ir_State, a_block: i64, a_dst: i64, a_ty: &T_3_ast_Ty, a_incoming: &Vec<T_2_ir_Incoming>) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<T_3_ast_Ty> = None;
+let mut v4: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v5: Option<Vec<T_2_ir_Block>> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<T_2_ir_Block> = None;
+let mut v12: Option<Vec<T_2_ir_Phi>> = None;
+let mut v13: Option<T_2_ir_Phi> = None;
+let mut v14: Option<Vec<T_2_ir_Phi>> = None;
+let mut v15: Option<T_2_ir_Block> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<Vec<T_2_ir_Block>> = None;
+let mut v22: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some(a_block);
+v2 = Some(a_dst);
+v3 = Some((*a_ty).clone());
+v4 = Some((*a_incoming).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v5 = Some(((*aipl_read(&v0)).clone()).blocks.clone());
+            v6 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v7 = Some(0i64);
+            v8 = Some(((*aipl_read(&v1)).clone()) < ((*aipl_read(&v7)).clone()));
+            v9 = Some(((*aipl_read(&v1)).clone()) >= ((*aipl_read(&v6)).clone()));
+            v10 = Some(((*aipl_read(&v8)).clone()) || ((*aipl_read(&v9)).clone()));
+            if (*aipl_read(&v10)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            aipl_trap("index out of bounds");
+        }
+        2 => {
+            v11 = Some(((*aipl_read(&v5)).clone())[((*aipl_read(&v1)).clone()) as usize].clone());
+            v12 = Some(((*aipl_read(&v11)).clone()).phis.clone());
+            v13 = Some(T_2_ir_Phi { dst: (*aipl_read(&v2)).clone(), ty: (*aipl_read(&v3)).clone(), incoming: (*aipl_read(&v4)).clone() });
+            v14 = Some({ let mut tmp = (*aipl_read(&v12)).clone(); tmp.push((*aipl_read(&v13)).clone()); tmp });
+            v15 = Some({ let mut tmp = (*aipl_read(&v11)).clone(); tmp.phis = (*aipl_read(&v14)).clone(); tmp });
+            v16 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v17 = Some(0i64);
+            v18 = Some(((*aipl_read(&v1)).clone()) < ((*aipl_read(&v17)).clone()));
+            v19 = Some(((*aipl_read(&v1)).clone()) >= ((*aipl_read(&v16)).clone()));
+            v20 = Some(((*aipl_read(&v18)).clone()) || ((*aipl_read(&v19)).clone()));
+            if (*aipl_read(&v20)).clone() {  pc = 3; } else {  pc = 4; }
+        }
+        3 => {
+            aipl_trap("index out of bounds");
+        }
+        4 => {
+            v21 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp[((*aipl_read(&v1)).clone()) as usize] = (*aipl_read(&v15)).clone(); tmp });
+            v22 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.blocks = (*aipl_read(&v21)).clone(); tmp });
+            return (*aipl_read(&v22)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_assigned_names(a_body: &Vec<T_3_ast_Stmt>, a_vars: &Vec<T_2_ir_Value>, a_names: &Vec<String>) -> Vec<String> {
+let mut v0: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v1: Option<Vec<T_2_ir_Value>> = None;
+let mut v2: Option<Vec<String>> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<Vec<String>> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<T_3_ast_Stmt> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<String> = None;
+let mut v11: Option<Vec<T_3_ast_Expr>> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<Vec<T_3_ast_Expr>> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<Vec<T_3_ast_Expr>> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<Vec<T_3_ast_Expr>> = None;
+let mut v19: Option<Vec<T_3_ast_Expr>> = None;
+let mut v20: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v21: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v22: Option<Vec<String>> = None;
+let mut v23: Option<Vec<String>> = None;
+let mut v24: Option<Vec<T_3_ast_Expr>> = None;
+let mut v25: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v26: Option<Vec<String>> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<Vec<T_3_ast_Expr>> = None;
+let mut v29: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v30: Option<Vec<String>> = None;
+let mut v31: Option<Vec<T_3_ast_Expr>> = None;
+let mut v32: Option<Vec<T_3_ast_Arm>> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<Vec<String>> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<T_3_ast_Arm> = None;
+let mut v39: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v40: Option<Vec<String>> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<String> = None;
+let mut v45: Option<Vec<String>> = None;
+let mut v46: Option<T_2_ir_Value> = None;
+let mut v47: Option<String> = None;
+let mut v48: Option<bool> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<bool> = None;
+let mut v53: Option<bool> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<bool> = None;
+let mut v59: Option<String> = None;
+let mut v60: Option<bool> = None;
+let mut v61: Option<bool> = None;
+let mut v62: Option<bool> = None;
+let mut v63: Option<i64> = None;
+let mut v64: Option<i64> = None;
+let mut v65: Option<bool> = None;
+let mut v66: Option<Vec<String>> = None;
+let mut v67: Option<Vec<String>> = None;
+let mut v68: Option<Vec<String>> = None;
+let mut v69: Option<i64> = None;
+let mut v70: Option<i64> = None;
+let mut v71: Option<i64> = None;
+let mut v72: Option<i64> = None;
+let mut v73: Option<Vec<String>> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<bool> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<Vec<String>> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<bool> = None;
+let mut v80: Option<i64> = None;
+let mut v81: Option<i64> = None;
+let mut v82: Option<bool> = None;
+let mut v83: Option<bool> = None;
+let mut v84: Option<bool> = None;
+let mut v85: Option<String> = None;
+let mut v86: Option<i64> = None;
+let mut v87: Option<i64> = None;
+let mut v88: Option<i64> = None;
+let mut v89: Option<i64> = None;
+let mut v90: Option<bool> = None;
+let mut v91: Option<bool> = None;
+let mut v92: Option<bool> = None;
+let mut v93: Option<String> = None;
+let mut v94: Option<bool> = None;
+let mut v95: Option<bool> = None;
+let mut v96: Option<i64> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<bool> = None;
+let mut v99: Option<bool> = None;
+let mut v100: Option<bool> = None;
+let mut v101: Option<String> = None;
+let mut v102: Option<i64> = None;
+let mut v103: Option<i64> = None;
+let mut v104: Option<bool> = None;
+let mut v105: Option<bool> = None;
+let mut v106: Option<bool> = None;
+let mut v107: Option<i64> = None;
+let mut v108: Option<i64> = None;
+let mut v109: Option<i64> = None;
+let mut v110: Option<i64> = None;
+let mut v111: Option<bool> = None;
+let mut v112: Option<bool> = None;
+let mut v113: Option<bool> = None;
+let mut v114: Option<String> = None;
+let mut v115: Option<Vec<String>> = None;
+let mut v116: Option<i64> = None;
+let mut v117: Option<i64> = None;
+let mut v118: Option<i64> = None;
+let mut v119: Option<i64> = None;
+let mut v120: Option<bool> = None;
+let mut v121: Option<bool> = None;
+let mut v122: Option<bool> = None;
+let mut v123: Option<Vec<String>> = None;
+let mut v124: Option<i64> = None;
+let mut v125: Option<i64> = None;
+let mut v126: Option<i64> = None;
+let mut v127: Option<i64> = None;
+v0 = Some((*a_body).clone());
+v1 = Some((*a_vars).clone());
+v2 = Some((*a_names).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v4 = Some(0i64);
+            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v7 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v7)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v8 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v9 = Some(String::from(""));
+            match (*aipl_read(&v8)).clone() {T_3_ast_Stmt::ssetvar(..) => {  pc = 5; } T_3_ast_Stmt::ssetindex(..) => {  pc = 6; } T_3_ast_Stmt::ssetfield(..) => {  pc = 7; } T_3_ast_Stmt::spush(..) => {  pc = 8; } T_3_ast_Stmt::sif(..) => {  pc = 9; } T_3_ast_Stmt::swhile(..) => {  pc = 10; } T_3_ast_Stmt::sfor(..) => {  pc = 11; } T_3_ast_Stmt::smatch(..) => {  pc = 12; } _ => {  pc = 13; } }
+        }
+        3 => {
+            v69 = Some(1i64);
+            v70 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v69)).clone()));
+            let __pm0 = (*aipl_read(&v70)).clone(); let __pm1 = (*aipl_read(&v68)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); pc = 1;
+        }
+        4 => {
+            v71 = Some(1i64);
+            let __pm0 = (*aipl_read(&v71)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v72 = Some(__pm0); v73 = Some(__pm1); pc = 35;
+        }
+        5 => {
+            v10 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v11 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            let __pm0 = (*aipl_read(&v10)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        6 => {
+            v12 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetindex(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v13 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetindex(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            let __pm0 = (*aipl_read(&v12)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        7 => {
+            v14 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v15 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v16 = Some(match aipl_read(&v8) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            let __pm0 = (*aipl_read(&v14)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        8 => {
+            v17 = Some(match aipl_read(&v8) { T_3_ast_Stmt::spush(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v18 = Some(match aipl_read(&v8) { T_3_ast_Stmt::spush(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        9 => {
+            v19 = Some(match aipl_read(&v8) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v20 = Some(match aipl_read(&v8) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v21 = Some(match aipl_read(&v8) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v22 = Some(f_2_ir_assigned_names(aipl_read(&v20), aipl_read(&v1), aipl_read(&v6)));
+            v23 = Some(f_2_ir_assigned_names(aipl_read(&v21), aipl_read(&v1), aipl_read(&v22)));
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v23)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        10 => {
+            v24 = Some(match aipl_read(&v8) { T_3_ast_Stmt::swhile(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v25 = Some(match aipl_read(&v8) { T_3_ast_Stmt::swhile(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v26 = Some(f_2_ir_assigned_names(aipl_read(&v25), aipl_read(&v1), aipl_read(&v6)));
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v26)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        11 => {
+            v27 = Some(match aipl_read(&v8) { T_3_ast_Stmt::sfor(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v28 = Some(match aipl_read(&v8) { T_3_ast_Stmt::sfor(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v29 = Some(match aipl_read(&v8) { T_3_ast_Stmt::sfor(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v30 = Some(f_2_ir_assigned_names(aipl_read(&v29), aipl_read(&v1), aipl_read(&v6)));
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v30)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        12 => {
+            v31 = Some(match aipl_read(&v8) { T_3_ast_Stmt::smatch(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v32 = Some(match aipl_read(&v8) { T_3_ast_Stmt::smatch(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v33 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v34 = Some(0i64);
+            let __pm0 = (*aipl_read(&v34)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v35 = Some(__pm0); v36 = Some(__pm1); pc = 14;
+        }
+        13 => {
+            v43 = Some(String::from(""));
+            let __pm0 = (*aipl_read(&v43)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        14 => {
+            v37 = Some(((*aipl_read(&v35)).clone()) < ((*aipl_read(&v33)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 15; } else {  pc = 17; }
+        }
+        15 => {
+            v38 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v35)).clone()) as usize].clone());
+            v39 = Some(((*aipl_read(&v38)).clone()).body.clone());
+            v40 = Some(f_2_ir_assigned_names(aipl_read(&v39), aipl_read(&v1), aipl_read(&v36)));
+             pc = 16;
+        }
+        16 => {
+            v41 = Some(1i64);
+            v42 = Some(((*aipl_read(&v35)).clone()).wrapping_add((*aipl_read(&v41)).clone()));
+            let __pm0 = (*aipl_read(&v42)).clone(); let __pm1 = (*aipl_read(&v40)).clone(); v35 = Some(__pm0); v36 = Some(__pm1); pc = 14;
+        }
+        17 => {
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v36)).clone(); v44 = Some(__pm0); v45 = Some(__pm1); pc = 18;
+        }
+        18 => {
+            v46 = Some(f_2_ir_lookup(aipl_read(&v1), aipl_read(&v44)));
+            v47 = Some(String::from(""));
+            v48 = Some(((*aipl_read(&v44)).clone()) != ((*aipl_read(&v47)).clone()));
+            if (*aipl_read(&v48)).clone() {  pc = 19; } else {  pc = 21; }
+        }
+        19 => {
+            v49 = Some(((*aipl_read(&v46)).clone()).id);
+            v50 = Some(0i64);
+            v51 = Some(((*aipl_read(&v49)).clone()) >= ((*aipl_read(&v50)).clone()));
+            let __pm0 = (*aipl_read(&v51)).clone(); v52 = Some(__pm0); pc = 20;
+        }
+        20 => {
+            if (*aipl_read(&v52)).clone() {  pc = 22; } else {  pc = 23; }
+        }
+        21 => {
+            let __pm0 = (*aipl_read(&v48)).clone(); v52 = Some(__pm0); pc = 20;
+        }
+        22 => {
+            v53 = Some(false);
+            v54 = Some(((*aipl_read(&v45)).clone()).len() as i64);
+            v55 = Some(0i64);
+            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v53)).clone(); v56 = Some(__pm0); v57 = Some(__pm1); pc = 24;
+        }
+        23 => {
+            let __pm0 = (*aipl_read(&v45)).clone(); v68 = Some(__pm0); pc = 34;
+        }
+        24 => {
+            v58 = Some(((*aipl_read(&v56)).clone()) < ((*aipl_read(&v54)).clone()));
+            if (*aipl_read(&v58)).clone() {  pc = 25; } else {  pc = 27; }
+        }
+        25 => {
+            v59 = Some(((*aipl_read(&v45)).clone())[((*aipl_read(&v56)).clone()) as usize].clone());
+            v60 = Some(((*aipl_read(&v44)).clone()) == ((*aipl_read(&v59)).clone()));
+            if (*aipl_read(&v60)).clone() {  pc = 28; } else {  pc = 29; }
+        }
+        26 => {
+            v63 = Some(1i64);
+            v64 = Some(((*aipl_read(&v56)).clone()).wrapping_add((*aipl_read(&v63)).clone()));
+            let __pm0 = (*aipl_read(&v64)).clone(); let __pm1 = (*aipl_read(&v62)).clone(); v56 = Some(__pm0); v57 = Some(__pm1); pc = 24;
+        }
+        27 => {
+            v65 = Some(!((*aipl_read(&v57)).clone()));
+            if (*aipl_read(&v65)).clone() {  pc = 31; } else {  pc = 32; }
+        }
+        28 => {
+            v61 = Some(true);
+            let __pm0 = (*aipl_read(&v61)).clone(); v62 = Some(__pm0); pc = 30;
+        }
+        29 => {
+            let __pm0 = (*aipl_read(&v57)).clone(); v62 = Some(__pm0); pc = 30;
+        }
+        30 => {
+             pc = 26;
+        }
+        31 => {
+            v66 = Some({ let mut tmp = (*aipl_read(&v45)).clone(); tmp.push((*aipl_read(&v44)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v66)).clone(); v67 = Some(__pm0); pc = 33;
+        }
+        32 => {
+            let __pm0 = (*aipl_read(&v45)).clone(); v67 = Some(__pm0); pc = 33;
+        }
+        33 => {
+            let __pm0 = (*aipl_read(&v67)).clone(); v68 = Some(__pm0); pc = 34;
+        }
+        34 => {
+             pc = 3;
+        }
+        35 => {
+            v74 = Some(((*aipl_read(&v73)).clone()).len() as i64);
+            v75 = Some(((*aipl_read(&v72)).clone()) < ((*aipl_read(&v74)).clone()));
+            if (*aipl_read(&v75)).clone() {  pc = 36; } else {  pc = 37; }
+        }
+        36 => {
+            let __pm0 = (*aipl_read(&v72)).clone(); let __pm1 = (*aipl_read(&v73)).clone(); v76 = Some(__pm0); v77 = Some(__pm1); pc = 38;
+        }
+        37 => {
+            return (*aipl_read(&v73)).clone();
+        }
+        38 => {
+            v78 = Some(0i64);
+            v79 = Some(((*aipl_read(&v76)).clone()) > ((*aipl_read(&v78)).clone()));
+            if (*aipl_read(&v79)).clone() {  pc = 41; } else {  pc = 43; }
+        }
+        39 => {
+            v96 = Some(((*aipl_read(&v77)).clone()).len() as i64);
+            v97 = Some(0i64);
+            v98 = Some(((*aipl_read(&v76)).clone()) < ((*aipl_read(&v97)).clone()));
+            v99 = Some(((*aipl_read(&v76)).clone()) >= ((*aipl_read(&v96)).clone()));
+            v100 = Some(((*aipl_read(&v98)).clone()) || ((*aipl_read(&v99)).clone()));
+            if (*aipl_read(&v100)).clone() {  pc = 48; } else {  pc = 49; }
+        }
+        40 => {
+            v126 = Some(1i64);
+            v127 = Some(((*aipl_read(&v72)).clone()).wrapping_add((*aipl_read(&v126)).clone()));
+            let __pm0 = (*aipl_read(&v127)).clone(); let __pm1 = (*aipl_read(&v77)).clone(); v72 = Some(__pm0); v73 = Some(__pm1); pc = 35;
+        }
+        41 => {
+            v80 = Some(((*aipl_read(&v77)).clone()).len() as i64);
+            v81 = Some(0i64);
+            v82 = Some(((*aipl_read(&v76)).clone()) < ((*aipl_read(&v81)).clone()));
+            v83 = Some(((*aipl_read(&v76)).clone()) >= ((*aipl_read(&v80)).clone()));
+            v84 = Some(((*aipl_read(&v82)).clone()) || ((*aipl_read(&v83)).clone()));
+            if (*aipl_read(&v84)).clone() {  pc = 44; } else {  pc = 45; }
+        }
+        42 => {
+            if (*aipl_read(&v95)).clone() {  pc = 39; } else {  pc = 40; }
+        }
+        43 => {
+            let __pm0 = (*aipl_read(&v79)).clone(); v95 = Some(__pm0); pc = 42;
+        }
+        44 => {
+            aipl_trap("index out of bounds");
+        }
+        45 => {
+            v85 = Some(((*aipl_read(&v77)).clone())[((*aipl_read(&v76)).clone()) as usize].clone());
+            v86 = Some(1i64);
+            v87 = Some(((*aipl_read(&v76)).clone()).wrapping_sub((*aipl_read(&v86)).clone()));
+            v88 = Some(((*aipl_read(&v77)).clone()).len() as i64);
+            v89 = Some(0i64);
+            v90 = Some(((*aipl_read(&v87)).clone()) < ((*aipl_read(&v89)).clone()));
+            v91 = Some(((*aipl_read(&v87)).clone()) >= ((*aipl_read(&v88)).clone()));
+            v92 = Some(((*aipl_read(&v90)).clone()) || ((*aipl_read(&v91)).clone()));
+            if (*aipl_read(&v92)).clone() {  pc = 46; } else {  pc = 47; }
+        }
+        46 => {
+            aipl_trap("index out of bounds");
+        }
+        47 => {
+            v93 = Some(((*aipl_read(&v77)).clone())[((*aipl_read(&v87)).clone()) as usize].clone());
+            v94 = Some(f_2_ir_str_less(aipl_read(&v85), aipl_read(&v93)));
+            let __pm0 = (*aipl_read(&v94)).clone(); v95 = Some(__pm0); pc = 42;
+        }
+        48 => {
+            aipl_trap("index out of bounds");
+        }
+        49 => {
+            v101 = Some(((*aipl_read(&v77)).clone())[((*aipl_read(&v76)).clone()) as usize].clone());
+            v102 = Some(((*aipl_read(&v77)).clone()).len() as i64);
+            v103 = Some(0i64);
+            v104 = Some(((*aipl_read(&v76)).clone()) < ((*aipl_read(&v103)).clone()));
+            v105 = Some(((*aipl_read(&v76)).clone()) >= ((*aipl_read(&v102)).clone()));
+            v106 = Some(((*aipl_read(&v104)).clone()) || ((*aipl_read(&v105)).clone()));
+            if (*aipl_read(&v106)).clone() {  pc = 50; } else {  pc = 51; }
+        }
+        50 => {
+            aipl_trap("index out of bounds");
+        }
+        51 => {
+            v107 = Some(1i64);
+            v108 = Some(((*aipl_read(&v76)).clone()).wrapping_sub((*aipl_read(&v107)).clone()));
+            v109 = Some(((*aipl_read(&v77)).clone()).len() as i64);
+            v110 = Some(0i64);
+            v111 = Some(((*aipl_read(&v108)).clone()) < ((*aipl_read(&v110)).clone()));
+            v112 = Some(((*aipl_read(&v108)).clone()) >= ((*aipl_read(&v109)).clone()));
+            v113 = Some(((*aipl_read(&v111)).clone()) || ((*aipl_read(&v112)).clone()));
+            if (*aipl_read(&v113)).clone() {  pc = 52; } else {  pc = 53; }
+        }
+        52 => {
+            aipl_trap("index out of bounds");
+        }
+        53 => {
+            v114 = Some(((*aipl_read(&v77)).clone())[((*aipl_read(&v108)).clone()) as usize].clone());
+            v115 = Some({ let mut tmp = (*aipl_read(&v77)).clone(); tmp[((*aipl_read(&v76)).clone()) as usize] = (*aipl_read(&v114)).clone(); tmp });
+            v116 = Some(1i64);
+            v117 = Some(((*aipl_read(&v76)).clone()).wrapping_sub((*aipl_read(&v116)).clone()));
+            v118 = Some(((*aipl_read(&v115)).clone()).len() as i64);
+            v119 = Some(0i64);
+            v120 = Some(((*aipl_read(&v117)).clone()) < ((*aipl_read(&v119)).clone()));
+            v121 = Some(((*aipl_read(&v117)).clone()) >= ((*aipl_read(&v118)).clone()));
+            v122 = Some(((*aipl_read(&v120)).clone()) || ((*aipl_read(&v121)).clone()));
+            if (*aipl_read(&v122)).clone() {  pc = 54; } else {  pc = 55; }
+        }
+        54 => {
+            aipl_trap("index out of bounds");
+        }
+        55 => {
+            v123 = Some({ let mut tmp = (*aipl_read(&v115)).clone(); tmp[((*aipl_read(&v117)).clone()) as usize] = (*aipl_read(&v101)).clone(); tmp });
+            v124 = Some(1i64);
+            v125 = Some(((*aipl_read(&v76)).clone()).wrapping_sub((*aipl_read(&v124)).clone()));
+            let __pm0 = (*aipl_read(&v125)).clone(); let __pm1 = (*aipl_read(&v123)).clone(); v76 = Some(__pm0); v77 = Some(__pm1); pc = 38;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_bin_name(a_op: &String) -> String {
+let mut v0: Option<String> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<bool> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<bool> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<String> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<String> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<String> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<String> = None;
+let mut v25: Option<String> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<String> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<String> = None;
+v0 = Some((*a_op).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(String::from("+"));
+            v2 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v1)).clone()));
+            if (*aipl_read(&v2)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v3 = Some(String::from("add"));
+            return (*aipl_read(&v3)).clone();
+        }
+        2 => {
+             pc = 3;
+        }
+        3 => {
+            v4 = Some(String::from("-"));
+            v5 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v4)).clone()));
+            if (*aipl_read(&v5)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        4 => {
+            v6 = Some(String::from("sub"));
+            return (*aipl_read(&v6)).clone();
+        }
+        5 => {
+             pc = 6;
+        }
+        6 => {
+            v7 = Some(String::from("*"));
+            v8 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v7)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        7 => {
+            v9 = Some(String::from("mul"));
+            return (*aipl_read(&v9)).clone();
+        }
+        8 => {
+             pc = 9;
+        }
+        9 => {
+            v10 = Some(String::from("/"));
+            v11 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v10)).clone()));
+            if (*aipl_read(&v11)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        10 => {
+            v12 = Some(String::from("div"));
+            return (*aipl_read(&v12)).clone();
+        }
+        11 => {
+             pc = 12;
+        }
+        12 => {
+            v13 = Some(String::from("%"));
+            v14 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        13 => {
+            v15 = Some(String::from("mod"));
+            return (*aipl_read(&v15)).clone();
+        }
+        14 => {
+             pc = 15;
+        }
+        15 => {
+            v16 = Some(String::from("=="));
+            v17 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v16)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        16 => {
+            v18 = Some(String::from("eq"));
+            return (*aipl_read(&v18)).clone();
+        }
+        17 => {
+             pc = 18;
+        }
+        18 => {
+            v19 = Some(String::from("!="));
+            v20 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v19)).clone()));
+            if (*aipl_read(&v20)).clone() {  pc = 19; } else {  pc = 20; }
+        }
+        19 => {
+            v21 = Some(String::from("ne"));
+            return (*aipl_read(&v21)).clone();
+        }
+        20 => {
+             pc = 21;
+        }
+        21 => {
+            v22 = Some(String::from("<"));
+            v23 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v22)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 22; } else {  pc = 23; }
+        }
+        22 => {
+            v24 = Some(String::from("lt"));
+            return (*aipl_read(&v24)).clone();
+        }
+        23 => {
+             pc = 24;
+        }
+        24 => {
+            v25 = Some(String::from("<="));
+            v26 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 25; } else {  pc = 26; }
+        }
+        25 => {
+            v27 = Some(String::from("le"));
+            return (*aipl_read(&v27)).clone();
+        }
+        26 => {
+             pc = 27;
+        }
+        27 => {
+            v28 = Some(String::from(">"));
+            v29 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v28)).clone()));
+            if (*aipl_read(&v29)).clone() {  pc = 28; } else {  pc = 29; }
+        }
+        28 => {
+            v30 = Some(String::from("gt"));
+            return (*aipl_read(&v30)).clone();
+        }
+        29 => {
+             pc = 30;
+        }
+        30 => {
+            v31 = Some(String::from(">="));
+            v32 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 31; } else {  pc = 32; }
+        }
+        31 => {
+            v33 = Some(String::from("ge"));
+            return (*aipl_read(&v33)).clone();
+        }
+        32 => {
+             pc = 33;
+        }
+        33 => {
+            return (*aipl_read(&v0)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_bind(a_state: &T_2_ir_State, a_name: &String, a_value: i64, a_ty: &T_3_ast_Ty) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<T_3_ast_Ty> = None;
+let mut v4: Option<Vec<T_2_ir_Value>> = None;
+let mut v5: Option<bool> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<Vec<T_2_ir_Value>> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<T_2_ir_Value> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<T_2_ir_Value> = None;
+let mut v26: Option<Vec<T_2_ir_Value>> = None;
+let mut v27: Option<bool> = None;
+let mut v28: Option<bool> = None;
+let mut v29: Option<Vec<T_2_ir_Value>> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<T_2_ir_Value> = None;
+let mut v34: Option<Vec<T_2_ir_Value>> = None;
+let mut v35: Option<Vec<T_2_ir_Value>> = None;
+let mut v36: Option<T_2_ir_State> = None;
+let mut v37: Option<T_7_codegen_GenEnv> = None;
+let mut v38: Option<T_7_codegen_GenEnv> = None;
+let mut v39: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_name).clone());
+v2 = Some(a_value);
+v3 = Some((*a_ty).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v4 = Some(((*aipl_read(&v0)).clone()).vars.clone());
+            v5 = Some(false);
+            v6 = Some(0i64);
+            let __pm0 = (*aipl_read(&v5)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); let __pm2 = (*aipl_read(&v4)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); pc = 1;
+        }
+        1 => {
+            v10 = Some(((*aipl_read(&v9)).clone()).len() as i64);
+            v11 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v10)).clone()));
+            if (*aipl_read(&v11)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        2 => {
+            v12 = Some(((*aipl_read(&v9)).clone()).len() as i64);
+            v13 = Some(0i64);
+            v14 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v13)).clone()));
+            v15 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v12)).clone()));
+            v16 = Some(((*aipl_read(&v14)).clone()) || ((*aipl_read(&v15)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        3 => {
+            v32 = Some(!((*aipl_read(&v7)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v17 = Some(((*aipl_read(&v9)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
+            v18 = Some(((*aipl_read(&v17)).clone()).name.clone());
+            v19 = Some(((*aipl_read(&v18)).clone()) == ((*aipl_read(&v1)).clone()));
+            if (*aipl_read(&v19)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            v20 = Some(((*aipl_read(&v9)).clone()).len() as i64);
+            v21 = Some(0i64);
+            v22 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v21)).clone()));
+            v23 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v20)).clone()));
+            v24 = Some(((*aipl_read(&v22)).clone()) || ((*aipl_read(&v23)).clone()));
+            if (*aipl_read(&v24)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        7 => {
+            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v9)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 10;
+        }
+        8 => {
+            aipl_trap("index out of bounds");
+        }
+        9 => {
+            v25 = Some(T_2_ir_Value { name: (*aipl_read(&v1)).clone(), id: (*aipl_read(&v2)).clone(), ty: (*aipl_read(&v3)).clone() });
+            v26 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp[((*aipl_read(&v8)).clone()) as usize] = (*aipl_read(&v25)).clone(); tmp });
+            v27 = Some(true);
+            let __pm0 = (*aipl_read(&v27)).clone(); let __pm1 = (*aipl_read(&v26)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 10;
+        }
+        10 => {
+            v30 = Some(1i64);
+            v31 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v30)).clone()));
+            let __pm0 = (*aipl_read(&v28)).clone(); let __pm1 = (*aipl_read(&v31)).clone(); let __pm2 = (*aipl_read(&v29)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); pc = 1;
+        }
+        11 => {
+            v33 = Some(T_2_ir_Value { name: (*aipl_read(&v1)).clone(), id: (*aipl_read(&v2)).clone(), ty: (*aipl_read(&v3)).clone() });
+            v34 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.push((*aipl_read(&v33)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v34)).clone(); v35 = Some(__pm0); pc = 13;
+        }
+        12 => {
+            let __pm0 = (*aipl_read(&v9)).clone(); v35 = Some(__pm0); pc = 13;
+        }
+        13 => {
+            v36 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.vars = (*aipl_read(&v35)).clone(); tmp });
+            v37 = Some(((*aipl_read(&v36)).clone()).env.clone());
+            v38 = Some(f_7_codegen_env_add(aipl_read(&v37), aipl_read(&v1), aipl_read(&v3)));
+            v39 = Some({ let mut tmp = (*aipl_read(&v36)).clone(); tmp.env = (*aipl_read(&v38)).clone(); tmp });
+            return (*aipl_read(&v39)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_block_new(a_state: &T_2_ir_State) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<Vec<T_2_ir_Block>> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<T_2_ir_State> = None;
+let mut v4: Option<Vec<T_2_ir_Phi>> = None;
+let mut v5: Option<Vec<T_2_ir_Instr>> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<T_2_ir_Block> = None;
+let mut v8: Option<Vec<T_2_ir_Block>> = None;
+let mut v9: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(((*aipl_read(&v0)).clone()).blocks.clone());
+            v2 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v3 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.value = (*aipl_read(&v2)).clone(); tmp });
+            v4 = Some(vec![]);
+            v5 = Some(vec![]);
+            v6 = Some(String::from("trap \"unterminated block\""));
+            v7 = Some(T_2_ir_Block { phis: (*aipl_read(&v4)).clone(), instrs: (*aipl_read(&v5)).clone(), term: (*aipl_read(&v6)).clone() });
+            v8 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.push((*aipl_read(&v7)).clone()); tmp });
+            v9 = Some({ let mut tmp = (*aipl_read(&v3)).clone(); tmp.blocks = (*aipl_read(&v8)).clone(); tmp });
+            return (*aipl_read(&v9)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_bounds(a_state: &T_2_ir_State, a_base: i64, a_index: i64) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<Vec<i64>> = None;
+let mut v5: Option<T_3_ast_Ty> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<Vec<String>> = None;
+let mut v8: Option<T_2_ir_State> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<String> = None;
+let mut v11: Option<Vec<i64>> = None;
+let mut v12: Option<T_3_ast_Ty> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<Vec<String>> = None;
+let mut v15: Option<T_2_ir_State> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<Vec<i64>> = None;
+let mut v19: Option<T_3_ast_Ty> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<Vec<String>> = None;
+let mut v22: Option<T_2_ir_State> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<String> = None;
+let mut v25: Option<Vec<i64>> = None;
+let mut v26: Option<T_3_ast_Ty> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<Vec<String>> = None;
+let mut v29: Option<T_2_ir_State> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<Vec<i64>> = None;
+let mut v33: Option<T_3_ast_Ty> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<Vec<String>> = None;
+let mut v36: Option<T_2_ir_State> = None;
+let mut v37: Option<i64> = None;
+let mut v38: Option<String> = None;
+let mut v39: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some(a_base);
+v2 = Some(a_index);
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(String::from("len"));
+            v4 = Some(vec![(*aipl_read(&v1)).clone()]);
+            v5 = Some(T_3_ast_Ty::tint);
+            v6 = Some(String::from(""));
+            v7 = Some(vec![]);
+            v8 = Some(f_2_ir_emit(aipl_read(&v0), aipl_read(&v3), aipl_read(&v4), aipl_read(&v5), aipl_read(&v6), aipl_read(&v7)));
+            v9 = Some(((*aipl_read(&v8)).clone()).value);
+            v10 = Some(String::from("const"));
+            v11 = Some(vec![]);
+            v12 = Some(T_3_ast_Ty::tint);
+            v13 = Some(String::from("0"));
+            v14 = Some(vec![]);
+            v15 = Some(f_2_ir_emit(aipl_read(&v8), aipl_read(&v10), aipl_read(&v11), aipl_read(&v12), aipl_read(&v13), aipl_read(&v14)));
+            v16 = Some(((*aipl_read(&v15)).clone()).value);
+            v17 = Some(String::from("bin"));
+            v18 = Some(vec![(*aipl_read(&v2)).clone(), (*aipl_read(&v16)).clone()]);
+            v19 = Some(T_3_ast_Ty::tbool);
+            v20 = Some(String::from("lt"));
+            v21 = Some(vec![]);
+            v22 = Some(f_2_ir_emit(aipl_read(&v15), aipl_read(&v17), aipl_read(&v18), aipl_read(&v19), aipl_read(&v20), aipl_read(&v21)));
+            v23 = Some(((*aipl_read(&v22)).clone()).value);
+            v24 = Some(String::from("bin"));
+            v25 = Some(vec![(*aipl_read(&v2)).clone(), (*aipl_read(&v9)).clone()]);
+            v26 = Some(T_3_ast_Ty::tbool);
+            v27 = Some(String::from("ge"));
+            v28 = Some(vec![]);
+            v29 = Some(f_2_ir_emit(aipl_read(&v22), aipl_read(&v24), aipl_read(&v25), aipl_read(&v26), aipl_read(&v27), aipl_read(&v28)));
+            v30 = Some(((*aipl_read(&v29)).clone()).value);
+            v31 = Some(String::from("bin"));
+            v32 = Some(vec![(*aipl_read(&v23)).clone(), (*aipl_read(&v30)).clone()]);
+            v33 = Some(T_3_ast_Ty::tbool);
+            v34 = Some(String::from("or"));
+            v35 = Some(vec![]);
+            v36 = Some(f_2_ir_emit(aipl_read(&v29), aipl_read(&v31), aipl_read(&v32), aipl_read(&v33), aipl_read(&v34), aipl_read(&v35)));
+            v37 = Some(((*aipl_read(&v36)).clone()).value);
+            v38 = Some(String::from("index out of bounds"));
+            v39 = Some(f_2_ir_trap_check(aipl_read(&v36), (*aipl_read(&v37)).clone(), aipl_read(&v38)));
+            return (*aipl_read(&v39)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_call(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_name: &String, a_args: &Vec<T_3_ast_Expr>) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<Vec<T_3_ast_Expr>> = None;
+let mut v5: Option<Vec<T_3_ast_Ty>> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<Vec<String>> = None;
+let mut v9: Option<Vec<T_3_ast_VariantD>> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<Vec<T_3_ast_Ty>> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<T_3_ast_VariantD> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<T_7_codegen_GenEnv> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<String> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<Vec<T_3_ast_CtorD>> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<String> = None;
+let mut v36: Option<Vec<T_3_ast_Ty>> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<T_3_ast_CtorD> = None;
+let mut v39: Option<String> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<bool> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<bool> = None;
+let mut v46: Option<String> = None;
+let mut v47: Option<bool> = None;
+let mut v48: Option<Vec<T_3_ast_Ty>> = None;
+let mut v49: Option<String> = None;
+let mut v50: Option<String> = None;
+let mut v51: Option<String> = None;
+let mut v52: Option<String> = None;
+let mut v53: Option<Vec<T_3_ast_Ty>> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<String> = None;
+let mut v58: Option<Vec<T_3_ast_Ty>> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<String> = None;
+let mut v62: Option<bool> = None;
+let mut v63: Option<bool> = None;
+let mut v64: Option<bool> = None;
+let mut v65: Option<bool> = None;
+let mut v66: Option<T_7_codegen_GenEnv> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<Vec<T_3_ast_Ty>> = None;
+let mut v70: Option<Vec<T_3_ast_Ty>> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<String> = None;
+let mut v73: Option<bool> = None;
+let mut v74: Option<T_3_ast_Ty> = None;
+let mut v75: Option<Vec<T_3_ast_Ty>> = None;
+let mut v76: Option<T_3_ast_Ty> = None;
+let mut v77: Option<T_3_ast_Ty> = None;
+let mut v78: Option<T_3_ast_Ty> = None;
+let mut v79: Option<Vec<T_3_ast_Ty>> = None;
+let mut v80: Option<Vec<T_3_ast_Ty>> = None;
+let mut v81: Option<Vec<i64>> = None;
+let mut v82: Option<i64> = None;
+let mut v83: Option<i64> = None;
+let mut v84: Option<i64> = None;
+let mut v85: Option<i64> = None;
+let mut v86: Option<i64> = None;
+let mut v87: Option<Vec<i64>> = None;
+let mut v88: Option<T_2_ir_State> = None;
+let mut v89: Option<bool> = None;
+let mut v90: Option<T_3_ast_Expr> = None;
+let mut v91: Option<T_3_ast_Ty> = None;
+let mut v92: Option<i64> = None;
+let mut v93: Option<bool> = None;
+let mut v94: Option<i64> = None;
+let mut v95: Option<i64> = None;
+let mut v96: Option<bool> = None;
+let mut v97: Option<bool> = None;
+let mut v98: Option<bool> = None;
+let mut v99: Option<T_3_ast_Ty> = None;
+let mut v100: Option<T_3_ast_Ty> = None;
+let mut v101: Option<T_2_ir_State> = None;
+let mut v102: Option<i64> = None;
+let mut v103: Option<Vec<i64>> = None;
+let mut v104: Option<i64> = None;
+let mut v105: Option<i64> = None;
+let mut v106: Option<i64> = None;
+let mut v107: Option<i64> = None;
+let mut v108: Option<String> = None;
+let mut v109: Option<bool> = None;
+let mut v110: Option<String> = None;
+let mut v111: Option<T_3_ast_Ty> = None;
+let mut v112: Option<Vec<String>> = None;
+let mut v113: Option<T_2_ir_State> = None;
+let mut v114: Option<String> = None;
+let mut v115: Option<bool> = None;
+let mut v116: Option<String> = None;
+let mut v117: Option<T_3_ast_Ty> = None;
+let mut v118: Option<String> = None;
+let mut v119: Option<Vec<String>> = None;
+let mut v120: Option<T_2_ir_State> = None;
+let mut v121: Option<T_3_ast_Ty> = None;
+let mut v122: Option<bool> = None;
+let mut v123: Option<bool> = None;
+let mut v124: Option<T_3_ast_Ty> = None;
+let mut v125: Option<T_3_ast_Ty> = None;
+let mut v126: Option<String> = None;
+let mut v127: Option<Vec<String>> = None;
+let mut v128: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_name).clone());
+v4 = Some((*a_args).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v5 = Some(vec![]);
+            v6 = Some(String::from(""));
+            v7 = Some(String::from(""));
+            v8 = Some(f_2_ir_split_last(aipl_read(&v3)));
+            v9 = Some(((*aipl_read(&v0)).clone()).variants.clone());
+            v10 = Some(((*aipl_read(&v9)).clone()).len() as i64);
+            v11 = Some(0i64);
+            let __pm0 = (*aipl_read(&v11)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); let __pm2 = (*aipl_read(&v6)).clone(); let __pm3 = (*aipl_read(&v5)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 1;
+        }
+        1 => {
+            v16 = Some(((*aipl_read(&v12)).clone()) < ((*aipl_read(&v10)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v17 = Some(((*aipl_read(&v9)).clone())[((*aipl_read(&v12)).clone()) as usize].clone());
+            v18 = Some(((*aipl_read(&v17)).clone()).name.clone());
+            v19 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v20 = Some(((*aipl_read(&v19)).clone()).module.clone());
+            v21 = Some(0i64);
+            v22 = Some(((*aipl_read(&v8)).clone()).len() as i64);
+            v23 = Some(0i64);
+            v24 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v21)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v59 = Some(1i64);
+            v60 = Some(((*aipl_read(&v12)).clone()).wrapping_add((*aipl_read(&v59)).clone()));
+            let __pm0 = (*aipl_read(&v60)).clone(); let __pm1 = (*aipl_read(&v56)).clone(); let __pm2 = (*aipl_read(&v57)).clone(); let __pm3 = (*aipl_read(&v58)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 1;
+        }
+        4 => {
+            v61 = Some(String::from(""));
+            v62 = Some(((*aipl_read(&v14)).clone()) == ((*aipl_read(&v61)).clone()));
+            if (*aipl_read(&v62)).clone() {  pc = 19; } else {  pc = 21; }
+        }
+        5 => {
+            aipl_trap("index out of bounds");
+        }
+        6 => {
+            v27 = Some(((*aipl_read(&v8)).clone())[((*aipl_read(&v21)).clone()) as usize].clone());
+            v28 = Some(f_2_ir_canonical(aipl_read(&v20), aipl_read(&v27)));
+            v29 = Some(((*aipl_read(&v18)).clone()) == ((*aipl_read(&v28)).clone()));
+            if (*aipl_read(&v29)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        7 => {
+            v30 = Some(((*aipl_read(&v17)).clone()).ctors.clone());
+            v31 = Some(((*aipl_read(&v30)).clone()).len() as i64);
+            v32 = Some(0i64);
+            let __pm0 = (*aipl_read(&v32)).clone(); let __pm1 = (*aipl_read(&v13)).clone(); let __pm2 = (*aipl_read(&v14)).clone(); let __pm3 = (*aipl_read(&v15)).clone(); v33 = Some(__pm0); v34 = Some(__pm1); v35 = Some(__pm2); v36 = Some(__pm3); pc = 9;
+        }
+        8 => {
+            let __pm0 = (*aipl_read(&v13)).clone(); let __pm1 = (*aipl_read(&v14)).clone(); let __pm2 = (*aipl_read(&v15)).clone(); v56 = Some(__pm0); v57 = Some(__pm1); v58 = Some(__pm2); pc = 18;
+        }
+        9 => {
+            v37 = Some(((*aipl_read(&v33)).clone()) < ((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 10; } else {  pc = 12; }
+        }
+        10 => {
+            v38 = Some(((*aipl_read(&v30)).clone())[((*aipl_read(&v33)).clone()) as usize].clone());
+            v39 = Some(((*aipl_read(&v38)).clone()).name.clone());
+            v40 = Some(1i64);
+            v41 = Some(((*aipl_read(&v8)).clone()).len() as i64);
+            v42 = Some(0i64);
+            v43 = Some(((*aipl_read(&v40)).clone()) < ((*aipl_read(&v42)).clone()));
+            v44 = Some(((*aipl_read(&v40)).clone()) >= ((*aipl_read(&v41)).clone()));
+            v45 = Some(((*aipl_read(&v43)).clone()) || ((*aipl_read(&v44)).clone()));
+            if (*aipl_read(&v45)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        11 => {
+            v54 = Some(1i64);
+            v55 = Some(((*aipl_read(&v33)).clone()).wrapping_add((*aipl_read(&v54)).clone()));
+            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v51)).clone(); let __pm2 = (*aipl_read(&v52)).clone(); let __pm3 = (*aipl_read(&v53)).clone(); v33 = Some(__pm0); v34 = Some(__pm1); v35 = Some(__pm2); v36 = Some(__pm3); pc = 9;
+        }
+        12 => {
+            let __pm0 = (*aipl_read(&v34)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); let __pm2 = (*aipl_read(&v36)).clone(); v56 = Some(__pm0); v57 = Some(__pm1); v58 = Some(__pm2); pc = 18;
+        }
+        13 => {
+            aipl_trap("index out of bounds");
+        }
+        14 => {
+            v46 = Some(((*aipl_read(&v8)).clone())[((*aipl_read(&v40)).clone()) as usize].clone());
+            v47 = Some(((*aipl_read(&v39)).clone()) == ((*aipl_read(&v46)).clone()));
+            if (*aipl_read(&v47)).clone() {  pc = 15; } else {  pc = 16; }
+        }
+        15 => {
+            v48 = Some(((*aipl_read(&v38)).clone()).payloads.clone());
+            v49 = Some(((*aipl_read(&v38)).clone()).name.clone());
+            v50 = Some(((*aipl_read(&v17)).clone()).name.clone());
+            let __pm0 = (*aipl_read(&v50)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); let __pm2 = (*aipl_read(&v48)).clone(); v51 = Some(__pm0); v52 = Some(__pm1); v53 = Some(__pm2); pc = 17;
+        }
+        16 => {
+            let __pm0 = (*aipl_read(&v34)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); let __pm2 = (*aipl_read(&v36)).clone(); v51 = Some(__pm0); v52 = Some(__pm1); v53 = Some(__pm2); pc = 17;
+        }
+        17 => {
+             pc = 11;
+        }
+        18 => {
+             pc = 3;
+        }
+        19 => {
+            v63 = Some(f_7_codegen_is_builtin(aipl_read(&v3)));
+            v64 = Some(!((*aipl_read(&v63)).clone()));
+            let __pm0 = (*aipl_read(&v64)).clone(); v65 = Some(__pm0); pc = 20;
+        }
+        20 => {
+            if (*aipl_read(&v65)).clone() {  pc = 22; } else {  pc = 23; }
+        }
+        21 => {
+            let __pm0 = (*aipl_read(&v62)).clone(); v65 = Some(__pm0); pc = 20;
+        }
+        22 => {
+            v66 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v67 = Some(((*aipl_read(&v66)).clone()).module.clone());
+            v68 = Some(f_2_ir_canonical(aipl_read(&v67), aipl_read(&v3)));
+            v69 = Some(f_7_codegen_sig_params_of(aipl_read(&v1), aipl_read(&v68)));
+            let __pm0 = (*aipl_read(&v69)).clone(); let __pm1 = (*aipl_read(&v68)).clone(); v70 = Some(__pm0); v71 = Some(__pm1); pc = 24;
+        }
+        23 => {
+            let __pm0 = (*aipl_read(&v15)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v70 = Some(__pm0); v71 = Some(__pm1); pc = 24;
+        }
+        24 => {
+            v72 = Some(String::from("run_process"));
+            v73 = Some(((*aipl_read(&v3)).clone()) == ((*aipl_read(&v72)).clone()));
+            if (*aipl_read(&v73)).clone() {  pc = 25; } else {  pc = 26; }
+        }
+        25 => {
+            v74 = Some(T_3_ast_Ty::tstr);
+            v75 = Some(vec![(*aipl_read(&v74)).clone()]);
+            v76 = Some(T_3_ast_Ty::tstr);
+            v77 = Some(T_3_ast_Ty::tarray((*aipl_read(&v75)).clone()));
+            v78 = Some(T_3_ast_Ty::tstr);
+            v79 = Some(vec![(*aipl_read(&v76)).clone(), (*aipl_read(&v77)).clone(), (*aipl_read(&v78)).clone()]);
+            let __pm0 = (*aipl_read(&v79)).clone(); v80 = Some(__pm0); pc = 27;
+        }
+        26 => {
+            let __pm0 = (*aipl_read(&v70)).clone(); v80 = Some(__pm0); pc = 27;
+        }
+        27 => {
+            v81 = Some(vec![]);
+            v82 = Some(0i64);
+            v83 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v84 = Some(0i64);
+            let __pm0 = (*aipl_read(&v84)).clone(); let __pm1 = (*aipl_read(&v82)).clone(); let __pm2 = (*aipl_read(&v81)).clone(); let __pm3 = (*aipl_read(&v2)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); v88 = Some(__pm3); pc = 28;
+        }
+        28 => {
+            v89 = Some(((*aipl_read(&v85)).clone()) < ((*aipl_read(&v83)).clone()));
+            if (*aipl_read(&v89)).clone() {  pc = 29; } else {  pc = 31; }
+        }
+        29 => {
+            v90 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v85)).clone()) as usize].clone());
+            v91 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v88), aipl_read(&v90)));
+            v92 = Some(((*aipl_read(&v80)).clone()).len() as i64);
+            v93 = Some(((*aipl_read(&v86)).clone()) < ((*aipl_read(&v92)).clone()));
+            if (*aipl_read(&v93)).clone() {  pc = 32; } else {  pc = 33; }
+        }
+        30 => {
+            v106 = Some(1i64);
+            v107 = Some(((*aipl_read(&v85)).clone()).wrapping_add((*aipl_read(&v106)).clone()));
+            let __pm0 = (*aipl_read(&v107)).clone(); let __pm1 = (*aipl_read(&v105)).clone(); let __pm2 = (*aipl_read(&v103)).clone(); let __pm3 = (*aipl_read(&v101)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); v88 = Some(__pm3); pc = 28;
+        }
+        31 => {
+            v108 = Some(String::from(""));
+            v109 = Some(((*aipl_read(&v14)).clone()) != ((*aipl_read(&v108)).clone()));
+            if (*aipl_read(&v109)).clone() {  pc = 37; } else {  pc = 38; }
+        }
+        32 => {
+            v94 = Some(((*aipl_read(&v80)).clone()).len() as i64);
+            v95 = Some(0i64);
+            v96 = Some(((*aipl_read(&v86)).clone()) < ((*aipl_read(&v95)).clone()));
+            v97 = Some(((*aipl_read(&v86)).clone()) >= ((*aipl_read(&v94)).clone()));
+            v98 = Some(((*aipl_read(&v96)).clone()) || ((*aipl_read(&v97)).clone()));
+            if (*aipl_read(&v98)).clone() {  pc = 34; } else {  pc = 35; }
+        }
+        33 => {
+            let __pm0 = (*aipl_read(&v91)).clone(); v100 = Some(__pm0); pc = 36;
+        }
+        34 => {
+            aipl_trap("index out of bounds");
+        }
+        35 => {
+            v99 = Some(((*aipl_read(&v80)).clone())[((*aipl_read(&v86)).clone()) as usize].clone());
+            let __pm0 = (*aipl_read(&v99)).clone(); v100 = Some(__pm0); pc = 36;
+        }
+        36 => {
+            v101 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v88), aipl_read(&v90), aipl_read(&v100)));
+            v102 = Some(((*aipl_read(&v101)).clone()).value);
+            v103 = Some({ let mut tmp = (*aipl_read(&v87)).clone(); tmp.push((*aipl_read(&v102)).clone()); tmp });
+            v104 = Some(1i64);
+            v105 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v104)).clone()));
+             pc = 30;
+        }
+        37 => {
+            v110 = Some(String::from("variant"));
+            v111 = Some(T_3_ast_Ty::tnamed((*aipl_read(&v13)).clone()));
+            v112 = Some(vec![(*aipl_read(&v14)).clone()]);
+            v113 = Some(f_2_ir_emit(aipl_read(&v88), aipl_read(&v110), aipl_read(&v87), aipl_read(&v111), aipl_read(&v13), aipl_read(&v112)));
+            return (*aipl_read(&v113)).clone();
+        }
+        38 => {
+             pc = 39;
+        }
+        39 => {
+            v114 = Some(String::from("len"));
+            v115 = Some(((*aipl_read(&v3)).clone()) == ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v115)).clone() {  pc = 40; } else {  pc = 41; }
+        }
+        40 => {
+            v116 = Some(String::from("len"));
+            v117 = Some(T_3_ast_Ty::tint);
+            v118 = Some(String::from(""));
+            v119 = Some(vec![]);
+            v120 = Some(f_2_ir_emit(aipl_read(&v88), aipl_read(&v116), aipl_read(&v87), aipl_read(&v117), aipl_read(&v118), aipl_read(&v119)));
+            return (*aipl_read(&v120)).clone();
+        }
+        41 => {
+             pc = 42;
+        }
+        42 => {
+            v121 = Some(f_7_codegen_builtin_ret_ty(aipl_read(&v3)));
+            v122 = Some(f_7_codegen_is_builtin(aipl_read(&v3)));
+            v123 = Some(!((*aipl_read(&v122)).clone()));
+            if (*aipl_read(&v123)).clone() {  pc = 43; } else {  pc = 44; }
+        }
+        43 => {
+            v124 = Some(f_7_codegen_sig_ret_of(aipl_read(&v1), aipl_read(&v71)));
+            let __pm0 = (*aipl_read(&v124)).clone(); v125 = Some(__pm0); pc = 45;
+        }
+        44 => {
+            let __pm0 = (*aipl_read(&v121)).clone(); v125 = Some(__pm0); pc = 45;
+        }
+        45 => {
+            v126 = Some(String::from("call"));
+            v127 = Some(vec![]);
+            v128 = Some(f_2_ir_emit(aipl_read(&v88), aipl_read(&v126), aipl_read(&v87), aipl_read(&v125), aipl_read(&v71), aipl_read(&v127)));
+            return (*aipl_read(&v128)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_canonical(a_module: &String, a_name: &String) -> String {
+let mut v0: Option<String> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<String> = None;
+let mut v3: Option<bool> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<String> = None;
+let mut v6: Option<String> = None;
+v0 = Some((*a_module).clone());
+v1 = Some((*a_name).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(String::from("."));
+            v3 = Some(f_3_ast_str_contains(aipl_read(&v1), aipl_read(&v2)));
+            if (*aipl_read(&v3)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            return (*aipl_read(&v1)).clone();
+        }
+        2 => {
+             pc = 3;
+        }
+        3 => {
+            v4 = Some(String::from("."));
+            v5 = Some(format!("{}{}", (*aipl_read(&v0)).clone(), (*aipl_read(&v4)).clone()));
+            v6 = Some(format!("{}{}", (*aipl_read(&v5)).clone(), (*aipl_read(&v1)).clone()));
+            return (*aipl_read(&v6)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_emit(a_state: &T_2_ir_State, a_op: &String, a_args: &Vec<i64>, a_ty: &T_3_ast_Ty, a_text: &String, a_names: &Vec<String>) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<Vec<i64>> = None;
+let mut v3: Option<T_3_ast_Ty> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<Vec<String>> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<T_2_ir_State> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<T_2_ir_State> = None;
+let mut v15: Option<Vec<T_2_ir_Block>> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<T_2_ir_Block> = None;
+let mut v23: Option<Vec<T_2_ir_Instr>> = None;
+let mut v24: Option<T_2_ir_Instr> = None;
+let mut v25: Option<Vec<T_2_ir_Instr>> = None;
+let mut v26: Option<T_2_ir_Block> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<Vec<T_2_ir_Block>> = None;
+let mut v34: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_op).clone());
+v2 = Some((*a_args).clone());
+v3 = Some((*a_ty).clone());
+v4 = Some((*a_text).clone());
+v5 = Some((*a_names).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v6 = Some(0i64);
+            v7 = Some(1i64);
+            v8 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v7)).clone()));
+            v9 = Some(String::from("print"));
+            v10 = Some(((*aipl_read(&v1)).clone()) != ((*aipl_read(&v9)).clone()));
+            if (*aipl_read(&v10)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v11 = Some(f_2_ir_fresh(aipl_read(&v0), aipl_read(&v3)));
+            v12 = Some(((*aipl_read(&v11)).clone()).value);
+            let __pm0 = (*aipl_read(&v12)).clone(); let __pm1 = (*aipl_read(&v11)).clone(); v13 = Some(__pm0); v14 = Some(__pm1); pc = 3;
+        }
+        2 => {
+            let __pm0 = (*aipl_read(&v8)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); v13 = Some(__pm0); v14 = Some(__pm1); pc = 3;
+        }
+        3 => {
+            v15 = Some(((*aipl_read(&v14)).clone()).blocks.clone());
+            v16 = Some(((*aipl_read(&v14)).clone()).cur);
+            v17 = Some(((*aipl_read(&v15)).clone()).len() as i64);
+            v18 = Some(0i64);
+            v19 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v18)).clone()));
+            v20 = Some(((*aipl_read(&v16)).clone()) >= ((*aipl_read(&v17)).clone()));
+            v21 = Some(((*aipl_read(&v19)).clone()) || ((*aipl_read(&v20)).clone()));
+            if (*aipl_read(&v21)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v22 = Some(((*aipl_read(&v15)).clone())[((*aipl_read(&v16)).clone()) as usize].clone());
+            v23 = Some(((*aipl_read(&v22)).clone()).instrs.clone());
+            v24 = Some(T_2_ir_Instr { dst: (*aipl_read(&v13)).clone(), op: (*aipl_read(&v1)).clone(), args: (*aipl_read(&v2)).clone(), ty: (*aipl_read(&v3)).clone(), text: (*aipl_read(&v4)).clone(), names: (*aipl_read(&v5)).clone() });
+            v25 = Some({ let mut tmp = (*aipl_read(&v23)).clone(); tmp.push((*aipl_read(&v24)).clone()); tmp });
+            v26 = Some({ let mut tmp = (*aipl_read(&v22)).clone(); tmp.instrs = (*aipl_read(&v25)).clone(); tmp });
+            v27 = Some(((*aipl_read(&v14)).clone()).cur);
+            v28 = Some(((*aipl_read(&v15)).clone()).len() as i64);
+            v29 = Some(0i64);
+            v30 = Some(((*aipl_read(&v27)).clone()) < ((*aipl_read(&v29)).clone()));
+            v31 = Some(((*aipl_read(&v27)).clone()) >= ((*aipl_read(&v28)).clone()));
+            v32 = Some(((*aipl_read(&v30)).clone()) || ((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            aipl_trap("index out of bounds");
+        }
+        7 => {
+            v33 = Some({ let mut tmp = (*aipl_read(&v15)).clone(); tmp[((*aipl_read(&v27)).clone()) as usize] = (*aipl_read(&v26)).clone(); tmp });
+            v34 = Some({ let mut tmp = (*aipl_read(&v14)).clone(); tmp.blocks = (*aipl_read(&v33)).clone(); tmp });
+            return (*aipl_read(&v34)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_expr(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_e: &T_3_ast_Expr, a_hint: &T_3_ast_Ty) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<T_3_ast_Expr> = None;
+let mut v4: Option<T_3_ast_Ty> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<Vec<i64>> = None;
+let mut v8: Option<T_3_ast_Ty> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<Vec<String>> = None;
+let mut v11: Option<T_2_ir_State> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<Vec<i64>> = None;
+let mut v15: Option<T_3_ast_Ty> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<Vec<String>> = None;
+let mut v18: Option<T_2_ir_State> = None;
+let mut v19: Option<String> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<Vec<i64>> = None;
+let mut v22: Option<T_3_ast_Ty> = None;
+let mut v23: Option<String> = None;
+let mut v24: Option<Vec<String>> = None;
+let mut v25: Option<T_2_ir_State> = None;
+let mut v26: Option<String> = None;
+let mut v27: Option<Vec<T_2_ir_Value>> = None;
+let mut v28: Option<T_2_ir_Value> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<T_2_ir_State> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<Vec<T_3_ast_Expr>> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<T_3_ast_Expr> = None;
+let mut v40: Option<T_3_ast_Ty> = None;
+let mut v41: Option<T_2_ir_State> = None;
+let mut v42: Option<String> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<String> = None;
+let mut v46: Option<String> = None;
+let mut v47: Option<String> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<Vec<i64>> = None;
+let mut v50: Option<T_3_ast_Ty> = None;
+let mut v51: Option<Vec<String>> = None;
+let mut v52: Option<T_2_ir_State> = None;
+let mut v53: Option<String> = None;
+let mut v54: Option<Vec<T_3_ast_Expr>> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<bool> = None;
+let mut v59: Option<bool> = None;
+let mut v60: Option<bool> = None;
+let mut v61: Option<T_3_ast_Expr> = None;
+let mut v62: Option<T_3_ast_Ty> = None;
+let mut v63: Option<T_2_ir_State> = None;
+let mut v64: Option<i64> = None;
+let mut v65: Option<String> = None;
+let mut v66: Option<bool> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<bool> = None;
+let mut v69: Option<bool> = None;
+let mut v70: Option<T_2_ir_State> = None;
+let mut v71: Option<i64> = None;
+let mut v72: Option<T_2_ir_State> = None;
+let mut v73: Option<i64> = None;
+let mut v74: Option<T_2_ir_State> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<String> = None;
+let mut v77: Option<String> = None;
+let mut v78: Option<String> = None;
+let mut v79: Option<String> = None;
+let mut v80: Option<String> = None;
+let mut v81: Option<String> = None;
+let mut v82: Option<String> = None;
+let mut v83: Option<String> = None;
+let mut v84: Option<String> = None;
+let mut v85: Option<String> = None;
+let mut v86: Option<String> = None;
+let mut v87: Option<String> = None;
+let mut v88: Option<bool> = None;
+let mut v89: Option<String> = None;
+let mut v90: Option<String> = None;
+let mut v91: Option<String> = None;
+let mut v92: Option<String> = None;
+let mut v93: Option<String> = None;
+let mut v94: Option<String> = None;
+let mut v95: Option<String> = None;
+let mut v96: Option<String> = None;
+let mut v97: Option<String> = None;
+let mut v98: Option<String> = None;
+let mut v99: Option<String> = None;
+let mut v100: Option<String> = None;
+let mut v101: Option<T_2_ir_State> = None;
+let mut v102: Option<T_2_ir_State> = None;
+let mut v103: Option<i64> = None;
+let mut v104: Option<i64> = None;
+let mut v105: Option<i64> = None;
+let mut v106: Option<bool> = None;
+let mut v107: Option<bool> = None;
+let mut v108: Option<bool> = None;
+let mut v109: Option<T_3_ast_Expr> = None;
+let mut v110: Option<T_3_ast_Ty> = None;
+let mut v111: Option<T_2_ir_State> = None;
+let mut v112: Option<i64> = None;
+let mut v113: Option<i64> = None;
+let mut v114: Option<String> = None;
+let mut v115: Option<String> = None;
+let mut v116: Option<String> = None;
+let mut v117: Option<T_2_ir_State> = None;
+let mut v118: Option<T_2_ir_State> = None;
+let mut v119: Option<String> = None;
+let mut v120: Option<String> = None;
+let mut v121: Option<String> = None;
+let mut v122: Option<T_2_ir_State> = None;
+let mut v123: Option<T_2_ir_State> = None;
+let mut v124: Option<T_3_ast_Ty> = None;
+let mut v125: Option<T_2_ir_State> = None;
+let mut v126: Option<i64> = None;
+let mut v127: Option<T_3_ast_Ty> = None;
+let mut v128: Option<T_2_ir_Incoming> = None;
+let mut v129: Option<T_2_ir_Incoming> = None;
+let mut v130: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v131: Option<T_2_ir_State> = None;
+let mut v132: Option<i64> = None;
+let mut v133: Option<i64> = None;
+let mut v134: Option<i64> = None;
+let mut v135: Option<bool> = None;
+let mut v136: Option<bool> = None;
+let mut v137: Option<bool> = None;
+let mut v138: Option<T_3_ast_Expr> = None;
+let mut v139: Option<T_3_ast_Ty> = None;
+let mut v140: Option<T_2_ir_State> = None;
+let mut v141: Option<i64> = None;
+let mut v142: Option<String> = None;
+let mut v143: Option<bool> = None;
+let mut v144: Option<String> = None;
+let mut v145: Option<bool> = None;
+let mut v146: Option<bool> = None;
+let mut v147: Option<String> = None;
+let mut v148: Option<Vec<i64>> = None;
+let mut v149: Option<T_3_ast_Ty> = None;
+let mut v150: Option<String> = None;
+let mut v151: Option<Vec<String>> = None;
+let mut v152: Option<T_2_ir_State> = None;
+let mut v153: Option<String> = None;
+let mut v154: Option<i64> = None;
+let mut v155: Option<Vec<i64>> = None;
+let mut v156: Option<T_3_ast_Ty> = None;
+let mut v157: Option<String> = None;
+let mut v158: Option<Vec<String>> = None;
+let mut v159: Option<T_2_ir_State> = None;
+let mut v160: Option<String> = None;
+let mut v161: Option<String> = None;
+let mut v162: Option<bool> = None;
+let mut v163: Option<String> = None;
+let mut v164: Option<String> = None;
+let mut v165: Option<i64> = None;
+let mut v166: Option<T_2_ir_State> = None;
+let mut v167: Option<T_2_ir_State> = None;
+let mut v168: Option<String> = None;
+let mut v169: Option<Vec<i64>> = None;
+let mut v170: Option<T_3_ast_Ty> = None;
+let mut v171: Option<String> = None;
+let mut v172: Option<Vec<String>> = None;
+let mut v173: Option<T_2_ir_State> = None;
+let mut v174: Option<String> = None;
+let mut v175: Option<Vec<T_3_ast_Expr>> = None;
+let mut v176: Option<T_2_ir_State> = None;
+let mut v177: Option<Vec<T_3_ast_Expr>> = None;
+let mut v178: Option<i64> = None;
+let mut v179: Option<i64> = None;
+let mut v180: Option<i64> = None;
+let mut v181: Option<bool> = None;
+let mut v182: Option<bool> = None;
+let mut v183: Option<bool> = None;
+let mut v184: Option<T_3_ast_Expr> = None;
+let mut v185: Option<T_3_ast_Ty> = None;
+let mut v186: Option<T_2_ir_State> = None;
+let mut v187: Option<i64> = None;
+let mut v188: Option<i64> = None;
+let mut v189: Option<i64> = None;
+let mut v190: Option<i64> = None;
+let mut v191: Option<bool> = None;
+let mut v192: Option<bool> = None;
+let mut v193: Option<bool> = None;
+let mut v194: Option<T_3_ast_Expr> = None;
+let mut v195: Option<T_3_ast_Ty> = None;
+let mut v196: Option<T_2_ir_State> = None;
+let mut v197: Option<i64> = None;
+let mut v198: Option<T_2_ir_State> = None;
+let mut v199: Option<String> = None;
+let mut v200: Option<Vec<i64>> = None;
+let mut v201: Option<T_3_ast_Ty> = None;
+let mut v202: Option<String> = None;
+let mut v203: Option<Vec<String>> = None;
+let mut v204: Option<T_2_ir_State> = None;
+let mut v205: Option<String> = None;
+let mut v206: Option<Vec<T_3_ast_Expr>> = None;
+let mut v207: Option<String> = None;
+let mut v208: Option<Vec<String>> = None;
+let mut v209: Option<T_7_codegen_GenEnv> = None;
+let mut v210: Option<String> = None;
+let mut v211: Option<i64> = None;
+let mut v212: Option<i64> = None;
+let mut v213: Option<i64> = None;
+let mut v214: Option<bool> = None;
+let mut v215: Option<bool> = None;
+let mut v216: Option<bool> = None;
+let mut v217: Option<String> = None;
+let mut v218: Option<String> = None;
+let mut v219: Option<Vec<T_3_ast_VariantD>> = None;
+let mut v220: Option<i64> = None;
+let mut v221: Option<i64> = None;
+let mut v222: Option<i64> = None;
+let mut v223: Option<bool> = None;
+let mut v224: Option<T_3_ast_VariantD> = None;
+let mut v225: Option<String> = None;
+let mut v226: Option<bool> = None;
+let mut v227: Option<String> = None;
+let mut v228: Option<Vec<i64>> = None;
+let mut v229: Option<T_3_ast_Ty> = None;
+let mut v230: Option<Vec<String>> = None;
+let mut v231: Option<T_2_ir_State> = None;
+let mut v232: Option<i64> = None;
+let mut v233: Option<i64> = None;
+let mut v234: Option<i64> = None;
+let mut v235: Option<i64> = None;
+let mut v236: Option<i64> = None;
+let mut v237: Option<bool> = None;
+let mut v238: Option<bool> = None;
+let mut v239: Option<bool> = None;
+let mut v240: Option<T_3_ast_Expr> = None;
+let mut v241: Option<T_3_ast_Ty> = None;
+let mut v242: Option<T_2_ir_State> = None;
+let mut v243: Option<String> = None;
+let mut v244: Option<i64> = None;
+let mut v245: Option<Vec<i64>> = None;
+let mut v246: Option<T_3_ast_Ty> = None;
+let mut v247: Option<Vec<String>> = None;
+let mut v248: Option<T_2_ir_State> = None;
+let mut v249: Option<Vec<T_3_ast_Expr>> = None;
+let mut v250: Option<T_3_ast_Ty> = None;
+let mut v251: Option<i64> = None;
+let mut v252: Option<i64> = None;
+let mut v253: Option<bool> = None;
+let mut v254: Option<T_3_ast_Ty> = None;
+let mut v255: Option<Vec<i64>> = None;
+let mut v256: Option<i64> = None;
+let mut v257: Option<i64> = None;
+let mut v258: Option<i64> = None;
+let mut v259: Option<Vec<i64>> = None;
+let mut v260: Option<T_2_ir_State> = None;
+let mut v261: Option<bool> = None;
+let mut v262: Option<T_3_ast_Expr> = None;
+let mut v263: Option<T_3_ast_Ty> = None;
+let mut v264: Option<T_2_ir_State> = None;
+let mut v265: Option<i64> = None;
+let mut v266: Option<Vec<i64>> = None;
+let mut v267: Option<i64> = None;
+let mut v268: Option<i64> = None;
+let mut v269: Option<String> = None;
+let mut v270: Option<String> = None;
+let mut v271: Option<Vec<String>> = None;
+let mut v272: Option<T_2_ir_State> = None;
+let mut v273: Option<String> = None;
+let mut v274: Option<Vec<T_3_ast_FieldInit>> = None;
+let mut v275: Option<T_7_codegen_GenEnv> = None;
+let mut v276: Option<String> = None;
+let mut v277: Option<String> = None;
+let mut v278: Option<Vec<i64>> = None;
+let mut v279: Option<Vec<String>> = None;
+let mut v280: Option<i64> = None;
+let mut v281: Option<i64> = None;
+let mut v282: Option<i64> = None;
+let mut v283: Option<Vec<i64>> = None;
+let mut v284: Option<Vec<String>> = None;
+let mut v285: Option<T_2_ir_State> = None;
+let mut v286: Option<bool> = None;
+let mut v287: Option<T_3_ast_FieldInit> = None;
+let mut v288: Option<T_3_ast_Ty> = None;
+let mut v289: Option<Vec<T_3_ast_FieldD>> = None;
+let mut v290: Option<i64> = None;
+let mut v291: Option<i64> = None;
+let mut v292: Option<i64> = None;
+let mut v293: Option<T_3_ast_Ty> = None;
+let mut v294: Option<bool> = None;
+let mut v295: Option<T_3_ast_FieldD> = None;
+let mut v296: Option<String> = None;
+let mut v297: Option<String> = None;
+let mut v298: Option<bool> = None;
+let mut v299: Option<T_3_ast_Ty> = None;
+let mut v300: Option<T_3_ast_Ty> = None;
+let mut v301: Option<i64> = None;
+let mut v302: Option<i64> = None;
+let mut v303: Option<T_3_ast_Expr> = None;
+let mut v304: Option<T_2_ir_State> = None;
+let mut v305: Option<i64> = None;
+let mut v306: Option<Vec<i64>> = None;
+let mut v307: Option<String> = None;
+let mut v308: Option<Vec<String>> = None;
+let mut v309: Option<i64> = None;
+let mut v310: Option<i64> = None;
+let mut v311: Option<String> = None;
+let mut v312: Option<T_3_ast_Ty> = None;
+let mut v313: Option<T_2_ir_State> = None;
+let mut v314: Option<Vec<T_3_ast_Expr>> = None;
+let mut v315: Option<i64> = None;
+let mut v316: Option<i64> = None;
+let mut v317: Option<i64> = None;
+let mut v318: Option<bool> = None;
+let mut v319: Option<bool> = None;
+let mut v320: Option<bool> = None;
+let mut v321: Option<T_3_ast_Expr> = None;
+let mut v322: Option<T_3_ast_Ty> = None;
+let mut v323: Option<T_2_ir_State> = None;
+let mut v324: Option<String> = None;
+let mut v325: Option<i64> = None;
+let mut v326: Option<Vec<i64>> = None;
+let mut v327: Option<T_3_ast_Ty> = None;
+let mut v328: Option<String> = None;
+let mut v329: Option<String> = None;
+let mut v330: Option<Vec<String>> = None;
+let mut v331: Option<T_2_ir_State> = None;
+let mut v332: Option<String> = None;
+let mut v333: Option<Vec<i64>> = None;
+let mut v334: Option<String> = None;
+let mut v335: Option<String> = None;
+let mut v336: Option<Vec<String>> = None;
+let mut v337: Option<T_2_ir_State> = None;
+let mut v338: Option<Vec<T_3_ast_Expr>> = None;
+let mut v339: Option<i64> = None;
+let mut v340: Option<i64> = None;
+let mut v341: Option<i64> = None;
+let mut v342: Option<bool> = None;
+let mut v343: Option<bool> = None;
+let mut v344: Option<bool> = None;
+let mut v345: Option<T_3_ast_Expr> = None;
+let mut v346: Option<T_3_ast_Ty> = None;
+let mut v347: Option<T_2_ir_State> = None;
+let mut v348: Option<String> = None;
+let mut v349: Option<i64> = None;
+let mut v350: Option<Vec<i64>> = None;
+let mut v351: Option<String> = None;
+let mut v352: Option<String> = None;
+let mut v353: Option<Vec<String>> = None;
+let mut v354: Option<T_2_ir_State> = None;
+let mut v355: Option<Vec<T_3_ast_Expr>> = None;
+let mut v356: Option<i64> = None;
+let mut v357: Option<i64> = None;
+let mut v358: Option<i64> = None;
+let mut v359: Option<bool> = None;
+let mut v360: Option<bool> = None;
+let mut v361: Option<bool> = None;
+let mut v362: Option<T_3_ast_Expr> = None;
+let mut v363: Option<T_3_ast_Ty> = None;
+let mut v364: Option<T_2_ir_State> = None;
+let mut v365: Option<String> = None;
+let mut v366: Option<i64> = None;
+let mut v367: Option<Vec<i64>> = None;
+let mut v368: Option<String> = None;
+let mut v369: Option<String> = None;
+let mut v370: Option<Vec<String>> = None;
+let mut v371: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_e).clone());
+v4 = Some((*a_hint).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v3)).clone() {T_3_ast_Expr::_enum(..) => {  pc = 1; } T_3_ast_Expr::ebool(..) => {  pc = 2; } T_3_ast_Expr::estr(..) => {  pc = 3; } T_3_ast_Expr::evar(..) => {  pc = 4; } T_3_ast_Expr::eun(..) => {  pc = 5; } T_3_ast_Expr::ebin(..) => {  pc = 6; } T_3_ast_Expr::ecall(..) => {  pc = 7; } T_3_ast_Expr::eindex(..) => {  pc = 8; } T_3_ast_Expr::efield(..) => {  pc = 9; } T_3_ast_Expr::earray(..) => {  pc = 10; } T_3_ast_Expr::estruct(..) => {  pc = 11; } T_3_ast_Expr::esome(..) => {  pc = 12; } T_3_ast_Expr::enone => {  pc = 13; } T_3_ast_Expr::eok(..) => {  pc = 14; } T_3_ast_Expr::eerr(..) => {  pc = 15; } }
+        }
+        1 => {
+            v5 = Some(match aipl_read(&v3) { T_3_ast_Expr::_enum(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v6 = Some(String::from("const"));
+            v7 = Some(vec![]);
+            v8 = Some(T_3_ast_Ty::tint);
+            v9 = Some(format!("{}", (*aipl_read(&v5)).clone()));
+            v10 = Some(vec![]);
+            v11 = Some(f_2_ir_emit(aipl_read(&v2), aipl_read(&v6), aipl_read(&v7), aipl_read(&v8), aipl_read(&v9), aipl_read(&v10)));
+            return (*aipl_read(&v11)).clone();
+        }
+        2 => {
+            v12 = Some(match aipl_read(&v3) { T_3_ast_Expr::ebool(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v13 = Some(String::from("const"));
+            v14 = Some(vec![]);
+            v15 = Some(T_3_ast_Ty::tbool);
+            v16 = Some(format!("{}", (*aipl_read(&v12)).clone()));
+            v17 = Some(vec![]);
+            v18 = Some(f_2_ir_emit(aipl_read(&v2), aipl_read(&v13), aipl_read(&v14), aipl_read(&v15), aipl_read(&v16), aipl_read(&v17)));
+            return (*aipl_read(&v18)).clone();
+        }
+        3 => {
+            v19 = Some(match aipl_read(&v3) { T_3_ast_Expr::estr(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v20 = Some(String::from("const"));
+            v21 = Some(vec![]);
+            v22 = Some(T_3_ast_Ty::tstr);
+            v23 = Some(f_7_codegen_rust_str(aipl_read(&v19)));
+            v24 = Some(vec![]);
+            v25 = Some(f_2_ir_emit(aipl_read(&v2), aipl_read(&v20), aipl_read(&v21), aipl_read(&v22), aipl_read(&v23), aipl_read(&v24)));
+            return (*aipl_read(&v25)).clone();
+        }
+        4 => {
+            v26 = Some(match aipl_read(&v3) { T_3_ast_Expr::evar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v27 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v28 = Some(f_2_ir_lookup(aipl_read(&v27), aipl_read(&v26)));
+            v29 = Some(((*aipl_read(&v28)).clone()).id);
+            v30 = Some({ let mut tmp = (*aipl_read(&v2)).clone(); tmp.value = (*aipl_read(&v29)).clone(); tmp });
+            return (*aipl_read(&v30)).clone();
+        }
+        5 => {
+            v31 = Some(match aipl_read(&v3) { T_3_ast_Expr::eun(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v32 = Some(match aipl_read(&v3) { T_3_ast_Expr::eun(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v33 = Some(0i64);
+            v34 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v35 = Some(0i64);
+            v36 = Some(((*aipl_read(&v33)).clone()) < ((*aipl_read(&v35)).clone()));
+            v37 = Some(((*aipl_read(&v33)).clone()) >= ((*aipl_read(&v34)).clone()));
+            v38 = Some(((*aipl_read(&v36)).clone()) || ((*aipl_read(&v37)).clone()));
+            if (*aipl_read(&v38)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        6 => {
+            v53 = Some(match aipl_read(&v3) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v54 = Some(match aipl_read(&v3) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v55 = Some(0i64);
+            v56 = Some(((*aipl_read(&v54)).clone()).len() as i64);
+            v57 = Some(0i64);
+            v58 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v57)).clone()));
+            v59 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v56)).clone()));
+            v60 = Some(((*aipl_read(&v58)).clone()) || ((*aipl_read(&v59)).clone()));
+            if (*aipl_read(&v60)).clone() {  pc = 21; } else {  pc = 22; }
+        }
+        7 => {
+            v174 = Some(match aipl_read(&v3) { T_3_ast_Expr::ecall(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v175 = Some(match aipl_read(&v3) { T_3_ast_Expr::ecall(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v176 = Some(f_2_ir_call(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v174), aipl_read(&v175)));
+            return (*aipl_read(&v176)).clone();
+        }
+        8 => {
+            v177 = Some(match aipl_read(&v3) { T_3_ast_Expr::eindex(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v178 = Some(0i64);
+            v179 = Some(((*aipl_read(&v177)).clone()).len() as i64);
+            v180 = Some(0i64);
+            v181 = Some(((*aipl_read(&v178)).clone()) < ((*aipl_read(&v180)).clone()));
+            v182 = Some(((*aipl_read(&v178)).clone()) >= ((*aipl_read(&v179)).clone()));
+            v183 = Some(((*aipl_read(&v181)).clone()) || ((*aipl_read(&v182)).clone()));
+            if (*aipl_read(&v183)).clone() {  pc = 45; } else {  pc = 46; }
+        }
+        9 => {
+            v205 = Some(match aipl_read(&v3) { T_3_ast_Expr::efield(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v206 = Some(match aipl_read(&v3) { T_3_ast_Expr::efield(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v207 = Some(f_7_codegen_flatten_dotted(aipl_read(&v3)));
+            v208 = Some(f_2_ir_split_last(aipl_read(&v207)));
+            v209 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v210 = Some(((*aipl_read(&v209)).clone()).module.clone());
+            v211 = Some(0i64);
+            v212 = Some(((*aipl_read(&v208)).clone()).len() as i64);
+            v213 = Some(0i64);
+            v214 = Some(((*aipl_read(&v211)).clone()) < ((*aipl_read(&v213)).clone()));
+            v215 = Some(((*aipl_read(&v211)).clone()) >= ((*aipl_read(&v212)).clone()));
+            v216 = Some(((*aipl_read(&v214)).clone()) || ((*aipl_read(&v215)).clone()));
+            if (*aipl_read(&v216)).clone() {  pc = 49; } else {  pc = 50; }
+        }
+        10 => {
+            v249 = Some(match aipl_read(&v3) { T_3_ast_Expr::earray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v250 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3)));
+            v251 = Some(((*aipl_read(&v249)).clone()).len() as i64);
+            v252 = Some(0i64);
+            v253 = Some(((*aipl_read(&v251)).clone()) == ((*aipl_read(&v252)).clone()));
+            if (*aipl_read(&v253)).clone() {  pc = 60; } else {  pc = 61; }
+        }
+        11 => {
+            v273 = Some(match aipl_read(&v3) { T_3_ast_Expr::estruct(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v274 = Some(match aipl_read(&v3) { T_3_ast_Expr::estruct(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v275 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v276 = Some(((*aipl_read(&v275)).clone()).module.clone());
+            v277 = Some(f_2_ir_canonical(aipl_read(&v276), aipl_read(&v273)));
+            v278 = Some(vec![]);
+            v279 = Some(vec![]);
+            v280 = Some(((*aipl_read(&v274)).clone()).len() as i64);
+            v281 = Some(0i64);
+            let __pm0 = (*aipl_read(&v281)).clone(); let __pm1 = (*aipl_read(&v278)).clone(); let __pm2 = (*aipl_read(&v279)).clone(); let __pm3 = (*aipl_read(&v2)).clone(); v282 = Some(__pm0); v283 = Some(__pm1); v284 = Some(__pm2); v285 = Some(__pm3); pc = 67;
+        }
+        12 => {
+            v314 = Some(match aipl_read(&v3) { T_3_ast_Expr::esome(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v315 = Some(0i64);
+            v316 = Some(((*aipl_read(&v314)).clone()).len() as i64);
+            v317 = Some(0i64);
+            v318 = Some(((*aipl_read(&v315)).clone()) < ((*aipl_read(&v317)).clone()));
+            v319 = Some(((*aipl_read(&v315)).clone()) >= ((*aipl_read(&v316)).clone()));
+            v320 = Some(((*aipl_read(&v318)).clone()) || ((*aipl_read(&v319)).clone()));
+            if (*aipl_read(&v320)).clone() {  pc = 78; } else {  pc = 79; }
+        }
+        13 => {
+            v332 = Some(String::from("variant"));
+            v333 = Some(vec![]);
+            v334 = Some(String::from("option"));
+            v335 = Some(String::from("none"));
+            v336 = Some(vec![(*aipl_read(&v335)).clone()]);
+            v337 = Some(f_2_ir_emit(aipl_read(&v2), aipl_read(&v332), aipl_read(&v333), aipl_read(&v4), aipl_read(&v334), aipl_read(&v336)));
+            return (*aipl_read(&v337)).clone();
+        }
+        14 => {
+            v338 = Some(match aipl_read(&v3) { T_3_ast_Expr::eok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v339 = Some(0i64);
+            v340 = Some(((*aipl_read(&v338)).clone()).len() as i64);
+            v341 = Some(0i64);
+            v342 = Some(((*aipl_read(&v339)).clone()) < ((*aipl_read(&v341)).clone()));
+            v343 = Some(((*aipl_read(&v339)).clone()) >= ((*aipl_read(&v340)).clone()));
+            v344 = Some(((*aipl_read(&v342)).clone()) || ((*aipl_read(&v343)).clone()));
+            if (*aipl_read(&v344)).clone() {  pc = 80; } else {  pc = 81; }
+        }
+        15 => {
+            v355 = Some(match aipl_read(&v3) { T_3_ast_Expr::eerr(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v356 = Some(0i64);
+            v357 = Some(((*aipl_read(&v355)).clone()).len() as i64);
+            v358 = Some(0i64);
+            v359 = Some(((*aipl_read(&v356)).clone()) < ((*aipl_read(&v358)).clone()));
+            v360 = Some(((*aipl_read(&v356)).clone()) >= ((*aipl_read(&v357)).clone()));
+            v361 = Some(((*aipl_read(&v359)).clone()) || ((*aipl_read(&v360)).clone()));
+            if (*aipl_read(&v361)).clone() {  pc = 82; } else {  pc = 83; }
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v39 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v33)).clone()) as usize].clone());
+            v40 = Some(T_3_ast_Ty::tint);
+            v41 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v39), aipl_read(&v40)));
+            v42 = Some(String::from("not"));
+            v43 = Some(String::from("-"));
+            v44 = Some(((*aipl_read(&v31)).clone()) == ((*aipl_read(&v43)).clone()));
+            if (*aipl_read(&v44)).clone() {  pc = 18; } else {  pc = 19; }
+        }
+        18 => {
+            v45 = Some(String::from("neg"));
+            let __pm0 = (*aipl_read(&v45)).clone(); v46 = Some(__pm0); pc = 20;
+        }
+        19 => {
+            let __pm0 = (*aipl_read(&v42)).clone(); v46 = Some(__pm0); pc = 20;
+        }
+        20 => {
+            v47 = Some(String::from("un"));
+            v48 = Some(((*aipl_read(&v41)).clone()).value);
+            v49 = Some(vec![(*aipl_read(&v48)).clone()]);
+            v50 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v41), aipl_read(&v3)));
+            v51 = Some(vec![]);
+            v52 = Some(f_2_ir_emit(aipl_read(&v41), aipl_read(&v47), aipl_read(&v49), aipl_read(&v50), aipl_read(&v46), aipl_read(&v51)));
+            return (*aipl_read(&v52)).clone();
+        }
+        21 => {
+            aipl_trap("index out of bounds");
+        }
+        22 => {
+            v61 = Some(((*aipl_read(&v54)).clone())[((*aipl_read(&v55)).clone()) as usize].clone());
+            v62 = Some(T_3_ast_Ty::tint);
+            v63 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v61), aipl_read(&v62)));
+            v64 = Some(((*aipl_read(&v63)).clone()).value);
+            v65 = Some(String::from("and"));
+            v66 = Some(((*aipl_read(&v53)).clone()) == ((*aipl_read(&v65)).clone()));
+            if (*aipl_read(&v66)).clone() {  pc = 25; } else {  pc = 23; }
+        }
+        23 => {
+            v67 = Some(String::from("or"));
+            v68 = Some(((*aipl_read(&v53)).clone()) == ((*aipl_read(&v67)).clone()));
+            let __pm0 = (*aipl_read(&v68)).clone(); v69 = Some(__pm0); pc = 24;
+        }
+        24 => {
+            if (*aipl_read(&v69)).clone() {  pc = 26; } else {  pc = 27; }
+        }
+        25 => {
+            let __pm0 = (*aipl_read(&v66)).clone(); v69 = Some(__pm0); pc = 24;
+        }
+        26 => {
+            v70 = Some(f_2_ir_block_new(aipl_read(&v63)));
+            v71 = Some(((*aipl_read(&v70)).clone()).value);
+            v72 = Some(f_2_ir_block_new(aipl_read(&v70)));
+            v73 = Some(((*aipl_read(&v72)).clone()).value);
+            v74 = Some(f_2_ir_block_new(aipl_read(&v72)));
+            v75 = Some(((*aipl_read(&v74)).clone()).value);
+            v76 = Some(String::from("branch "));
+            v77 = Some(f_2_ir_vs((*aipl_read(&v64)).clone()));
+            v78 = Some(format!("{}{}", (*aipl_read(&v76)).clone(), (*aipl_read(&v77)).clone()));
+            v79 = Some(String::from(" bb"));
+            v80 = Some(format!("{}{}", (*aipl_read(&v78)).clone(), (*aipl_read(&v79)).clone()));
+            v81 = Some(format!("{}", (*aipl_read(&v71)).clone()));
+            v82 = Some(format!("{}{}", (*aipl_read(&v80)).clone(), (*aipl_read(&v81)).clone()));
+            v83 = Some(String::from(" bb"));
+            v84 = Some(format!("{}{}", (*aipl_read(&v82)).clone(), (*aipl_read(&v83)).clone()));
+            v85 = Some(format!("{}", (*aipl_read(&v75)).clone()));
+            v86 = Some(format!("{}{}", (*aipl_read(&v84)).clone(), (*aipl_read(&v85)).clone()));
+            v87 = Some(String::from("or"));
+            v88 = Some(((*aipl_read(&v53)).clone()) == ((*aipl_read(&v87)).clone()));
+            if (*aipl_read(&v88)).clone() {  pc = 28; } else {  pc = 29; }
+        }
+        27 => {
+             pc = 33;
+        }
+        28 => {
+            v89 = Some(String::from("branch "));
+            v90 = Some(f_2_ir_vs((*aipl_read(&v64)).clone()));
+            v91 = Some(format!("{}{}", (*aipl_read(&v89)).clone(), (*aipl_read(&v90)).clone()));
+            v92 = Some(String::from(" bb"));
+            v93 = Some(format!("{}{}", (*aipl_read(&v91)).clone(), (*aipl_read(&v92)).clone()));
+            v94 = Some(format!("{}", (*aipl_read(&v75)).clone()));
+            v95 = Some(format!("{}{}", (*aipl_read(&v93)).clone(), (*aipl_read(&v94)).clone()));
+            v96 = Some(String::from(" bb"));
+            v97 = Some(format!("{}{}", (*aipl_read(&v95)).clone(), (*aipl_read(&v96)).clone()));
+            v98 = Some(format!("{}", (*aipl_read(&v71)).clone()));
+            v99 = Some(format!("{}{}", (*aipl_read(&v97)).clone(), (*aipl_read(&v98)).clone()));
+            let __pm0 = (*aipl_read(&v99)).clone(); v100 = Some(__pm0); pc = 30;
+        }
+        29 => {
+            let __pm0 = (*aipl_read(&v86)).clone(); v100 = Some(__pm0); pc = 30;
+        }
+        30 => {
+            v101 = Some(f_2_ir_seal(aipl_read(&v74), aipl_read(&v100)));
+            v102 = Some({ let mut tmp = (*aipl_read(&v101)).clone(); tmp.cur = (*aipl_read(&v71)).clone(); tmp });
+            v103 = Some(1i64);
+            v104 = Some(((*aipl_read(&v54)).clone()).len() as i64);
+            v105 = Some(0i64);
+            v106 = Some(((*aipl_read(&v103)).clone()) < ((*aipl_read(&v105)).clone()));
+            v107 = Some(((*aipl_read(&v103)).clone()) >= ((*aipl_read(&v104)).clone()));
+            v108 = Some(((*aipl_read(&v106)).clone()) || ((*aipl_read(&v107)).clone()));
+            if (*aipl_read(&v108)).clone() {  pc = 31; } else {  pc = 32; }
+        }
+        31 => {
+            aipl_trap("index out of bounds");
+        }
+        32 => {
+            v109 = Some(((*aipl_read(&v54)).clone())[((*aipl_read(&v103)).clone()) as usize].clone());
+            v110 = Some(T_3_ast_Ty::tbool);
+            v111 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v102), aipl_read(&v109), aipl_read(&v110)));
+            v112 = Some(((*aipl_read(&v111)).clone()).value);
+            v113 = Some(((*aipl_read(&v111)).clone()).cur);
+            v114 = Some(String::from("jump bb"));
+            v115 = Some(format!("{}", (*aipl_read(&v73)).clone()));
+            v116 = Some(format!("{}{}", (*aipl_read(&v114)).clone(), (*aipl_read(&v115)).clone()));
+            v117 = Some(f_2_ir_seal(aipl_read(&v111), aipl_read(&v116)));
+            v118 = Some({ let mut tmp = (*aipl_read(&v117)).clone(); tmp.cur = (*aipl_read(&v75)).clone(); tmp });
+            v119 = Some(String::from("jump bb"));
+            v120 = Some(format!("{}", (*aipl_read(&v73)).clone()));
+            v121 = Some(format!("{}{}", (*aipl_read(&v119)).clone(), (*aipl_read(&v120)).clone()));
+            v122 = Some(f_2_ir_seal(aipl_read(&v118), aipl_read(&v121)));
+            v123 = Some({ let mut tmp = (*aipl_read(&v122)).clone(); tmp.cur = (*aipl_read(&v73)).clone(); tmp });
+            v124 = Some(T_3_ast_Ty::tbool);
+            v125 = Some(f_2_ir_fresh(aipl_read(&v123), aipl_read(&v124)));
+            v126 = Some(((*aipl_read(&v125)).clone()).value);
+            v127 = Some(T_3_ast_Ty::tbool);
+            v128 = Some(T_2_ir_Incoming { block: (*aipl_read(&v113)).clone(), value: (*aipl_read(&v112)).clone() });
+            v129 = Some(T_2_ir_Incoming { block: (*aipl_read(&v75)).clone(), value: (*aipl_read(&v64)).clone() });
+            v130 = Some(vec![(*aipl_read(&v128)).clone(), (*aipl_read(&v129)).clone()]);
+            v131 = Some(f_2_ir_add_phi(aipl_read(&v125), (*aipl_read(&v73)).clone(), (*aipl_read(&v126)).clone(), aipl_read(&v127), aipl_read(&v130)));
+            return (*aipl_read(&v131)).clone();
+        }
+        33 => {
+            v132 = Some(1i64);
+            v133 = Some(((*aipl_read(&v54)).clone()).len() as i64);
+            v134 = Some(0i64);
+            v135 = Some(((*aipl_read(&v132)).clone()) < ((*aipl_read(&v134)).clone()));
+            v136 = Some(((*aipl_read(&v132)).clone()) >= ((*aipl_read(&v133)).clone()));
+            v137 = Some(((*aipl_read(&v135)).clone()) || ((*aipl_read(&v136)).clone()));
+            if (*aipl_read(&v137)).clone() {  pc = 34; } else {  pc = 35; }
+        }
+        34 => {
+            aipl_trap("index out of bounds");
+        }
+        35 => {
+            v138 = Some(((*aipl_read(&v54)).clone())[((*aipl_read(&v132)).clone()) as usize].clone());
+            v139 = Some(T_3_ast_Ty::tint);
+            v140 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v63), aipl_read(&v138), aipl_read(&v139)));
+            v141 = Some(((*aipl_read(&v140)).clone()).value);
+            v142 = Some(String::from("/"));
+            v143 = Some(((*aipl_read(&v53)).clone()) == ((*aipl_read(&v142)).clone()));
+            if (*aipl_read(&v143)).clone() {  pc = 38; } else {  pc = 36; }
+        }
+        36 => {
+            v144 = Some(String::from("%"));
+            v145 = Some(((*aipl_read(&v53)).clone()) == ((*aipl_read(&v144)).clone()));
+            let __pm0 = (*aipl_read(&v145)).clone(); v146 = Some(__pm0); pc = 37;
+        }
+        37 => {
+            if (*aipl_read(&v146)).clone() {  pc = 39; } else {  pc = 40; }
+        }
+        38 => {
+            let __pm0 = (*aipl_read(&v143)).clone(); v146 = Some(__pm0); pc = 37;
+        }
+        39 => {
+            v147 = Some(String::from("const"));
+            v148 = Some(vec![]);
+            v149 = Some(T_3_ast_Ty::tint);
+            v150 = Some(String::from("0"));
+            v151 = Some(vec![]);
+            v152 = Some(f_2_ir_emit(aipl_read(&v140), aipl_read(&v147), aipl_read(&v148), aipl_read(&v149), aipl_read(&v150), aipl_read(&v151)));
+            v153 = Some(String::from("bin"));
+            v154 = Some(((*aipl_read(&v152)).clone()).value);
+            v155 = Some(vec![(*aipl_read(&v141)).clone(), (*aipl_read(&v154)).clone()]);
+            v156 = Some(T_3_ast_Ty::tbool);
+            v157 = Some(String::from("eq"));
+            v158 = Some(vec![]);
+            v159 = Some(f_2_ir_emit(aipl_read(&v152), aipl_read(&v153), aipl_read(&v155), aipl_read(&v156), aipl_read(&v157), aipl_read(&v158)));
+            v160 = Some(String::from("division by zero"));
+            v161 = Some(String::from("%"));
+            v162 = Some(((*aipl_read(&v53)).clone()) == ((*aipl_read(&v161)).clone()));
+            if (*aipl_read(&v162)).clone() {  pc = 41; } else {  pc = 42; }
+        }
+        40 => {
+            let __pm0 = (*aipl_read(&v140)).clone(); v167 = Some(__pm0); pc = 44;
+        }
+        41 => {
+            v163 = Some(String::from("remainder by zero"));
+            let __pm0 = (*aipl_read(&v163)).clone(); v164 = Some(__pm0); pc = 43;
+        }
+        42 => {
+            let __pm0 = (*aipl_read(&v160)).clone(); v164 = Some(__pm0); pc = 43;
+        }
+        43 => {
+            v165 = Some(((*aipl_read(&v159)).clone()).value);
+            v166 = Some(f_2_ir_trap_check(aipl_read(&v159), (*aipl_read(&v165)).clone(), aipl_read(&v164)));
+            let __pm0 = (*aipl_read(&v166)).clone(); v167 = Some(__pm0); pc = 44;
+        }
+        44 => {
+            v168 = Some(String::from("bin"));
+            v169 = Some(vec![(*aipl_read(&v64)).clone(), (*aipl_read(&v141)).clone()]);
+            v170 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v167), aipl_read(&v3)));
+            v171 = Some(f_2_ir_bin_name(aipl_read(&v53)));
+            v172 = Some(vec![]);
+            v173 = Some(f_2_ir_emit(aipl_read(&v167), aipl_read(&v168), aipl_read(&v169), aipl_read(&v170), aipl_read(&v171), aipl_read(&v172)));
+            return (*aipl_read(&v173)).clone();
+        }
+        45 => {
+            aipl_trap("index out of bounds");
+        }
+        46 => {
+            v184 = Some(((*aipl_read(&v177)).clone())[((*aipl_read(&v178)).clone()) as usize].clone());
+            v185 = Some(T_3_ast_Ty::tint);
+            v186 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v184), aipl_read(&v185)));
+            v187 = Some(((*aipl_read(&v186)).clone()).value);
+            v188 = Some(1i64);
+            v189 = Some(((*aipl_read(&v177)).clone()).len() as i64);
+            v190 = Some(0i64);
+            v191 = Some(((*aipl_read(&v188)).clone()) < ((*aipl_read(&v190)).clone()));
+            v192 = Some(((*aipl_read(&v188)).clone()) >= ((*aipl_read(&v189)).clone()));
+            v193 = Some(((*aipl_read(&v191)).clone()) || ((*aipl_read(&v192)).clone()));
+            if (*aipl_read(&v193)).clone() {  pc = 47; } else {  pc = 48; }
+        }
+        47 => {
+            aipl_trap("index out of bounds");
+        }
+        48 => {
+            v194 = Some(((*aipl_read(&v177)).clone())[((*aipl_read(&v188)).clone()) as usize].clone());
+            v195 = Some(T_3_ast_Ty::tint);
+            v196 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v186), aipl_read(&v194), aipl_read(&v195)));
+            v197 = Some(((*aipl_read(&v196)).clone()).value);
+            v198 = Some(f_2_ir_bounds(aipl_read(&v196), (*aipl_read(&v187)).clone(), (*aipl_read(&v197)).clone()));
+            v199 = Some(String::from("index"));
+            v200 = Some(vec![(*aipl_read(&v187)).clone(), (*aipl_read(&v197)).clone()]);
+            v201 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v198), aipl_read(&v3)));
+            v202 = Some(String::from(""));
+            v203 = Some(vec![]);
+            v204 = Some(f_2_ir_emit(aipl_read(&v198), aipl_read(&v199), aipl_read(&v200), aipl_read(&v201), aipl_read(&v202), aipl_read(&v203)));
+            return (*aipl_read(&v204)).clone();
+        }
+        49 => {
+            aipl_trap("index out of bounds");
+        }
+        50 => {
+            v217 = Some(((*aipl_read(&v208)).clone())[((*aipl_read(&v211)).clone()) as usize].clone());
+            v218 = Some(f_2_ir_canonical(aipl_read(&v210), aipl_read(&v217)));
+            v219 = Some(((*aipl_read(&v0)).clone()).variants.clone());
+            v220 = Some(((*aipl_read(&v219)).clone()).len() as i64);
+            v221 = Some(0i64);
+            let __pm0 = (*aipl_read(&v221)).clone(); v222 = Some(__pm0); pc = 51;
+        }
+        51 => {
+            v223 = Some(((*aipl_read(&v222)).clone()) < ((*aipl_read(&v220)).clone()));
+            if (*aipl_read(&v223)).clone() {  pc = 52; } else {  pc = 54; }
+        }
+        52 => {
+            v224 = Some(((*aipl_read(&v219)).clone())[((*aipl_read(&v222)).clone()) as usize].clone());
+            v225 = Some(((*aipl_read(&v224)).clone()).name.clone());
+            v226 = Some(((*aipl_read(&v225)).clone()) == ((*aipl_read(&v218)).clone()));
+            if (*aipl_read(&v226)).clone() {  pc = 55; } else {  pc = 56; }
+        }
+        53 => {
+            v232 = Some(1i64);
+            v233 = Some(((*aipl_read(&v222)).clone()).wrapping_add((*aipl_read(&v232)).clone()));
+            let __pm0 = (*aipl_read(&v233)).clone(); v222 = Some(__pm0); pc = 51;
+        }
+        54 => {
+            v234 = Some(0i64);
+            v235 = Some(((*aipl_read(&v206)).clone()).len() as i64);
+            v236 = Some(0i64);
+            v237 = Some(((*aipl_read(&v234)).clone()) < ((*aipl_read(&v236)).clone()));
+            v238 = Some(((*aipl_read(&v234)).clone()) >= ((*aipl_read(&v235)).clone()));
+            v239 = Some(((*aipl_read(&v237)).clone()) || ((*aipl_read(&v238)).clone()));
+            if (*aipl_read(&v239)).clone() {  pc = 58; } else {  pc = 59; }
+        }
+        55 => {
+            v227 = Some(String::from("variant"));
+            v228 = Some(vec![]);
+            v229 = Some(T_3_ast_Ty::tnamed((*aipl_read(&v218)).clone()));
+            v230 = Some(vec![(*aipl_read(&v205)).clone()]);
+            v231 = Some(f_2_ir_emit(aipl_read(&v2), aipl_read(&v227), aipl_read(&v228), aipl_read(&v229), aipl_read(&v218), aipl_read(&v230)));
+            return (*aipl_read(&v231)).clone();
+        }
+        56 => {
+             pc = 57;
+        }
+        57 => {
+             pc = 53;
+        }
+        58 => {
+            aipl_trap("index out of bounds");
+        }
+        59 => {
+            v240 = Some(((*aipl_read(&v206)).clone())[((*aipl_read(&v234)).clone()) as usize].clone());
+            v241 = Some(T_3_ast_Ty::tint);
+            v242 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v240), aipl_read(&v241)));
+            v243 = Some(String::from("field"));
+            v244 = Some(((*aipl_read(&v242)).clone()).value);
+            v245 = Some(vec![(*aipl_read(&v244)).clone()]);
+            v246 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v242), aipl_read(&v3)));
+            v247 = Some(vec![]);
+            v248 = Some(f_2_ir_emit(aipl_read(&v242), aipl_read(&v243), aipl_read(&v245), aipl_read(&v246), aipl_read(&v205), aipl_read(&v247)));
+            return (*aipl_read(&v248)).clone();
+        }
+        60 => {
+            let __pm0 = (*aipl_read(&v4)).clone(); v254 = Some(__pm0); pc = 62;
+        }
+        61 => {
+            let __pm0 = (*aipl_read(&v250)).clone(); v254 = Some(__pm0); pc = 62;
+        }
+        62 => {
+            v255 = Some(vec![]);
+            v256 = Some(((*aipl_read(&v249)).clone()).len() as i64);
+            v257 = Some(0i64);
+            let __pm0 = (*aipl_read(&v257)).clone(); let __pm1 = (*aipl_read(&v255)).clone(); let __pm2 = (*aipl_read(&v2)).clone(); v258 = Some(__pm0); v259 = Some(__pm1); v260 = Some(__pm2); pc = 63;
+        }
+        63 => {
+            v261 = Some(((*aipl_read(&v258)).clone()) < ((*aipl_read(&v256)).clone()));
+            if (*aipl_read(&v261)).clone() {  pc = 64; } else {  pc = 66; }
+        }
+        64 => {
+            v262 = Some(((*aipl_read(&v249)).clone())[((*aipl_read(&v258)).clone()) as usize].clone());
+            v263 = Some(T_3_ast_Ty::tint);
+            v264 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v260), aipl_read(&v262), aipl_read(&v263)));
+            v265 = Some(((*aipl_read(&v264)).clone()).value);
+            v266 = Some({ let mut tmp = (*aipl_read(&v259)).clone(); tmp.push((*aipl_read(&v265)).clone()); tmp });
+             pc = 65;
+        }
+        65 => {
+            v267 = Some(1i64);
+            v268 = Some(((*aipl_read(&v258)).clone()).wrapping_add((*aipl_read(&v267)).clone()));
+            let __pm0 = (*aipl_read(&v268)).clone(); let __pm1 = (*aipl_read(&v266)).clone(); let __pm2 = (*aipl_read(&v264)).clone(); v258 = Some(__pm0); v259 = Some(__pm1); v260 = Some(__pm2); pc = 63;
+        }
+        66 => {
+            v269 = Some(String::from("array"));
+            v270 = Some(String::from(""));
+            v271 = Some(vec![]);
+            v272 = Some(f_2_ir_emit(aipl_read(&v260), aipl_read(&v269), aipl_read(&v259), aipl_read(&v254), aipl_read(&v270), aipl_read(&v271)));
+            return (*aipl_read(&v272)).clone();
+        }
+        67 => {
+            v286 = Some(((*aipl_read(&v282)).clone()) < ((*aipl_read(&v280)).clone()));
+            if (*aipl_read(&v286)).clone() {  pc = 68; } else {  pc = 70; }
+        }
+        68 => {
+            v287 = Some(((*aipl_read(&v274)).clone())[((*aipl_read(&v282)).clone()) as usize].clone());
+            v288 = Some(T_3_ast_Ty::tint);
+            v289 = Some(f_7_codegen_struct_fields_of(aipl_read(&v0), aipl_read(&v277)));
+            v290 = Some(((*aipl_read(&v289)).clone()).len() as i64);
+            v291 = Some(0i64);
+            let __pm0 = (*aipl_read(&v291)).clone(); let __pm1 = (*aipl_read(&v288)).clone(); v292 = Some(__pm0); v293 = Some(__pm1); pc = 71;
+        }
+        69 => {
+            v309 = Some(1i64);
+            v310 = Some(((*aipl_read(&v282)).clone()).wrapping_add((*aipl_read(&v309)).clone()));
+            let __pm0 = (*aipl_read(&v310)).clone(); let __pm1 = (*aipl_read(&v306)).clone(); let __pm2 = (*aipl_read(&v308)).clone(); let __pm3 = (*aipl_read(&v304)).clone(); v282 = Some(__pm0); v283 = Some(__pm1); v284 = Some(__pm2); v285 = Some(__pm3); pc = 67;
+        }
+        70 => {
+            v311 = Some(String::from("struct"));
+            v312 = Some(T_3_ast_Ty::tnamed((*aipl_read(&v277)).clone()));
+            v313 = Some(f_2_ir_emit(aipl_read(&v285), aipl_read(&v311), aipl_read(&v283), aipl_read(&v312), aipl_read(&v277), aipl_read(&v284)));
+            return (*aipl_read(&v313)).clone();
+        }
+        71 => {
+            v294 = Some(((*aipl_read(&v292)).clone()) < ((*aipl_read(&v290)).clone()));
+            if (*aipl_read(&v294)).clone() {  pc = 72; } else {  pc = 74; }
+        }
+        72 => {
+            v295 = Some(((*aipl_read(&v289)).clone())[((*aipl_read(&v292)).clone()) as usize].clone());
+            v296 = Some(((*aipl_read(&v295)).clone()).name.clone());
+            v297 = Some(((*aipl_read(&v287)).clone()).name.clone());
+            v298 = Some(((*aipl_read(&v296)).clone()) == ((*aipl_read(&v297)).clone()));
+            if (*aipl_read(&v298)).clone() {  pc = 75; } else {  pc = 76; }
+        }
+        73 => {
+            v301 = Some(1i64);
+            v302 = Some(((*aipl_read(&v292)).clone()).wrapping_add((*aipl_read(&v301)).clone()));
+            let __pm0 = (*aipl_read(&v302)).clone(); let __pm1 = (*aipl_read(&v300)).clone(); v292 = Some(__pm0); v293 = Some(__pm1); pc = 71;
+        }
+        74 => {
+            v303 = Some(((*aipl_read(&v287)).clone()).value.clone());
+            v304 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v285), aipl_read(&v303), aipl_read(&v293)));
+            v305 = Some(((*aipl_read(&v304)).clone()).value);
+            v306 = Some({ let mut tmp = (*aipl_read(&v283)).clone(); tmp.push((*aipl_read(&v305)).clone()); tmp });
+            v307 = Some(((*aipl_read(&v287)).clone()).name.clone());
+            v308 = Some({ let mut tmp = (*aipl_read(&v284)).clone(); tmp.push((*aipl_read(&v307)).clone()); tmp });
+             pc = 69;
+        }
+        75 => {
+            v299 = Some(((*aipl_read(&v295)).clone()).ty.clone());
+            let __pm0 = (*aipl_read(&v299)).clone(); v300 = Some(__pm0); pc = 77;
+        }
+        76 => {
+            let __pm0 = (*aipl_read(&v293)).clone(); v300 = Some(__pm0); pc = 77;
+        }
+        77 => {
+             pc = 73;
+        }
+        78 => {
+            aipl_trap("index out of bounds");
+        }
+        79 => {
+            v321 = Some(((*aipl_read(&v314)).clone())[((*aipl_read(&v315)).clone()) as usize].clone());
+            v322 = Some(T_3_ast_Ty::tint);
+            v323 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v321), aipl_read(&v322)));
+            v324 = Some(String::from("variant"));
+            v325 = Some(((*aipl_read(&v323)).clone()).value);
+            v326 = Some(vec![(*aipl_read(&v325)).clone()]);
+            v327 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v323), aipl_read(&v3)));
+            v328 = Some(String::from("option"));
+            v329 = Some(String::from("some"));
+            v330 = Some(vec![(*aipl_read(&v329)).clone()]);
+            v331 = Some(f_2_ir_emit(aipl_read(&v323), aipl_read(&v324), aipl_read(&v326), aipl_read(&v327), aipl_read(&v328), aipl_read(&v330)));
+            return (*aipl_read(&v331)).clone();
+        }
+        80 => {
+            aipl_trap("index out of bounds");
+        }
+        81 => {
+            v345 = Some(((*aipl_read(&v338)).clone())[((*aipl_read(&v339)).clone()) as usize].clone());
+            v346 = Some(T_3_ast_Ty::tint);
+            v347 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v345), aipl_read(&v346)));
+            v348 = Some(String::from("variant"));
+            v349 = Some(((*aipl_read(&v347)).clone()).value);
+            v350 = Some(vec![(*aipl_read(&v349)).clone()]);
+            v351 = Some(String::from("result"));
+            v352 = Some(String::from("ok"));
+            v353 = Some(vec![(*aipl_read(&v352)).clone()]);
+            v354 = Some(f_2_ir_emit(aipl_read(&v347), aipl_read(&v348), aipl_read(&v350), aipl_read(&v4), aipl_read(&v351), aipl_read(&v353)));
+            return (*aipl_read(&v354)).clone();
+        }
+        82 => {
+            aipl_trap("index out of bounds");
+        }
+        83 => {
+            v362 = Some(((*aipl_read(&v355)).clone())[((*aipl_read(&v356)).clone()) as usize].clone());
+            v363 = Some(T_3_ast_Ty::tint);
+            v364 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v362), aipl_read(&v363)));
+            v365 = Some(String::from("variant"));
+            v366 = Some(((*aipl_read(&v364)).clone()).value);
+            v367 = Some(vec![(*aipl_read(&v366)).clone()]);
+            v368 = Some(String::from("result"));
+            v369 = Some(String::from("error"));
+            v370 = Some(vec![(*aipl_read(&v369)).clone()]);
+            v371 = Some(f_2_ir_emit(aipl_read(&v364), aipl_read(&v365), aipl_read(&v367), aipl_read(&v4), aipl_read(&v368), aipl_read(&v370)));
+            return (*aipl_read(&v371)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_expr_type(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_st: &T_2_ir_State, a_e: &T_3_ast_Expr) -> T_3_ast_Ty {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<T_3_ast_Expr> = None;
+let mut v4: Option<Vec<T_3_ast_Expr>> = None;
+let mut v5: Option<T_3_ast_Ty> = None;
+let mut v6: Option<Vec<T_3_ast_Ty>> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<T_3_ast_Expr> = None;
+let mut v23: Option<T_3_ast_Ty> = None;
+let mut v24: Option<Vec<T_3_ast_Ty>> = None;
+let mut v25: Option<Vec<T_3_ast_Ty>> = None;
+let mut v26: Option<T_3_ast_Ty> = None;
+let mut v27: Option<Vec<T_3_ast_Expr>> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<bool> = None;
+let mut v34: Option<T_3_ast_Expr> = None;
+let mut v35: Option<T_3_ast_Ty> = None;
+let mut v36: Option<Vec<T_3_ast_Ty>> = None;
+let mut v37: Option<T_3_ast_Ty> = None;
+let mut v38: Option<Vec<T_3_ast_Expr>> = None;
+let mut v39: Option<i64> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<bool> = None;
+let mut v43: Option<bool> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<T_3_ast_Expr> = None;
+let mut v46: Option<T_3_ast_Ty> = None;
+let mut v47: Option<T_3_ast_Ty> = None;
+let mut v48: Option<Vec<T_3_ast_Ty>> = None;
+let mut v49: Option<T_3_ast_Ty> = None;
+let mut v50: Option<Vec<T_3_ast_Expr>> = None;
+let mut v51: Option<T_3_ast_Ty> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<i64> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<bool> = None;
+let mut v56: Option<bool> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<T_3_ast_Expr> = None;
+let mut v59: Option<T_3_ast_Ty> = None;
+let mut v60: Option<Vec<T_3_ast_Ty>> = None;
+let mut v61: Option<T_3_ast_Ty> = None;
+let mut v62: Option<String> = None;
+let mut v63: Option<Vec<T_3_ast_Expr>> = None;
+let mut v64: Option<Vec<String>> = None;
+let mut v65: Option<T_7_codegen_GenEnv> = None;
+let mut v66: Option<String> = None;
+let mut v67: Option<i64> = None;
+let mut v68: Option<i64> = None;
+let mut v69: Option<i64> = None;
+let mut v70: Option<bool> = None;
+let mut v71: Option<bool> = None;
+let mut v72: Option<bool> = None;
+let mut v73: Option<String> = None;
+let mut v74: Option<String> = None;
+let mut v75: Option<Vec<T_3_ast_VariantD>> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<i64> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<bool> = None;
+let mut v80: Option<T_3_ast_VariantD> = None;
+let mut v81: Option<String> = None;
+let mut v82: Option<bool> = None;
+let mut v83: Option<T_3_ast_Ty> = None;
+let mut v84: Option<i64> = None;
+let mut v85: Option<i64> = None;
+let mut v86: Option<T_7_codegen_GenEnv> = None;
+let mut v87: Option<T_3_ast_Ty> = None;
+let mut v88: Option<T_7_codegen_GenEnv> = None;
+let mut v89: Option<T_3_ast_Ty> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_st).clone());
+v3 = Some((*a_e).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v3)).clone() {T_3_ast_Expr::earray(..) => {  pc = 1; } T_3_ast_Expr::esome(..) => {  pc = 2; } T_3_ast_Expr::eok(..) => {  pc = 3; } T_3_ast_Expr::eerr(..) => {  pc = 4; } T_3_ast_Expr::ecall(..) => {  pc = 5; } _ => {  pc = 6; } }
+        }
+        1 => {
+            v4 = Some(match aipl_read(&v3) { T_3_ast_Expr::earray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v5 = Some(T_3_ast_Ty::tint);
+            v6 = Some(vec![(*aipl_read(&v5)).clone()]);
+            v7 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v8 = Some(0i64);
+            v9 = Some(((*aipl_read(&v7)).clone()) > ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        2 => {
+            v27 = Some(match aipl_read(&v3) { T_3_ast_Expr::esome(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v28 = Some(0i64);
+            v29 = Some(((*aipl_read(&v27)).clone()).len() as i64);
+            v30 = Some(0i64);
+            v31 = Some(((*aipl_read(&v28)).clone()) < ((*aipl_read(&v30)).clone()));
+            v32 = Some(((*aipl_read(&v28)).clone()) >= ((*aipl_read(&v29)).clone()));
+            v33 = Some(((*aipl_read(&v31)).clone()) || ((*aipl_read(&v32)).clone()));
+            if (*aipl_read(&v33)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        3 => {
+            v38 = Some(match aipl_read(&v3) { T_3_ast_Expr::eok(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v39 = Some(0i64);
+            v40 = Some(((*aipl_read(&v38)).clone()).len() as i64);
+            v41 = Some(0i64);
+            v42 = Some(((*aipl_read(&v39)).clone()) < ((*aipl_read(&v41)).clone()));
+            v43 = Some(((*aipl_read(&v39)).clone()) >= ((*aipl_read(&v40)).clone()));
+            v44 = Some(((*aipl_read(&v42)).clone()) || ((*aipl_read(&v43)).clone()));
+            if (*aipl_read(&v44)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        4 => {
+            v50 = Some(match aipl_read(&v3) { T_3_ast_Expr::eerr(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v51 = Some(T_3_ast_Ty::tint);
+            v52 = Some(0i64);
+            v53 = Some(((*aipl_read(&v50)).clone()).len() as i64);
+            v54 = Some(0i64);
+            v55 = Some(((*aipl_read(&v52)).clone()) < ((*aipl_read(&v54)).clone()));
+            v56 = Some(((*aipl_read(&v52)).clone()) >= ((*aipl_read(&v53)).clone()));
+            v57 = Some(((*aipl_read(&v55)).clone()) || ((*aipl_read(&v56)).clone()));
+            if (*aipl_read(&v57)).clone() {  pc = 18; } else {  pc = 19; }
+        }
+        5 => {
+            v62 = Some(match aipl_read(&v3) { T_3_ast_Expr::ecall(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v63 = Some(match aipl_read(&v3) { T_3_ast_Expr::ecall(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v64 = Some(f_2_ir_split_last(aipl_read(&v62)));
+            v65 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v66 = Some(((*aipl_read(&v65)).clone()).module.clone());
+            v67 = Some(0i64);
+            v68 = Some(((*aipl_read(&v64)).clone()).len() as i64);
+            v69 = Some(0i64);
+            v70 = Some(((*aipl_read(&v67)).clone()) < ((*aipl_read(&v69)).clone()));
+            v71 = Some(((*aipl_read(&v67)).clone()) >= ((*aipl_read(&v68)).clone()));
+            v72 = Some(((*aipl_read(&v70)).clone()) || ((*aipl_read(&v71)).clone()));
+            if (*aipl_read(&v72)).clone() {  pc = 20; } else {  pc = 21; }
+        }
+        6 => {
+            v88 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v89 = Some(f_7_codegen_expr_ty(aipl_read(&v0), aipl_read(&v1), aipl_read(&v88), aipl_read(&v3)));
+            return (*aipl_read(&v89)).clone();
+        }
+        7 => {
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v6)).clone()).len() as i64);
+            v12 = Some(0i64);
+            v13 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
+            if (*aipl_read(&v15)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        8 => {
+            let __pm0 = (*aipl_read(&v6)).clone(); v25 = Some(__pm0); pc = 13;
+        }
+        9 => {
+            aipl_trap("index out of bounds");
+        }
+        10 => {
+            v16 = Some(0i64);
+            v17 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v18 = Some(0i64);
+            v19 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v18)).clone()));
+            v20 = Some(((*aipl_read(&v16)).clone()) >= ((*aipl_read(&v17)).clone()));
+            v21 = Some(((*aipl_read(&v19)).clone()) || ((*aipl_read(&v20)).clone()));
+            if (*aipl_read(&v21)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        11 => {
+            aipl_trap("index out of bounds");
+        }
+        12 => {
+            v22 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v16)).clone()) as usize].clone());
+            v23 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v22)));
+            v24 = Some({ let mut tmp = (*aipl_read(&v6)).clone(); tmp[((*aipl_read(&v10)).clone()) as usize] = (*aipl_read(&v23)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v24)).clone(); v25 = Some(__pm0); pc = 13;
+        }
+        13 => {
+            v26 = Some(T_3_ast_Ty::tarray((*aipl_read(&v25)).clone()));
+            return (*aipl_read(&v26)).clone();
+        }
+        14 => {
+            aipl_trap("index out of bounds");
+        }
+        15 => {
+            v34 = Some(((*aipl_read(&v27)).clone())[((*aipl_read(&v28)).clone()) as usize].clone());
+            v35 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v34)));
+            v36 = Some(vec![(*aipl_read(&v35)).clone()]);
+            v37 = Some(T_3_ast_Ty::toption((*aipl_read(&v36)).clone()));
+            return (*aipl_read(&v37)).clone();
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v45 = Some(((*aipl_read(&v38)).clone())[((*aipl_read(&v39)).clone()) as usize].clone());
+            v46 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v45)));
+            v47 = Some(T_3_ast_Ty::tstr);
+            v48 = Some(vec![(*aipl_read(&v46)).clone(), (*aipl_read(&v47)).clone()]);
+            v49 = Some(T_3_ast_Ty::tresult((*aipl_read(&v48)).clone()));
+            return (*aipl_read(&v49)).clone();
+        }
+        18 => {
+            aipl_trap("index out of bounds");
+        }
+        19 => {
+            v58 = Some(((*aipl_read(&v50)).clone())[((*aipl_read(&v52)).clone()) as usize].clone());
+            v59 = Some(f_2_ir_expr_type(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v58)));
+            v60 = Some(vec![(*aipl_read(&v51)).clone(), (*aipl_read(&v59)).clone()]);
+            v61 = Some(T_3_ast_Ty::tresult((*aipl_read(&v60)).clone()));
+            return (*aipl_read(&v61)).clone();
+        }
+        20 => {
+            aipl_trap("index out of bounds");
+        }
+        21 => {
+            v73 = Some(((*aipl_read(&v64)).clone())[((*aipl_read(&v67)).clone()) as usize].clone());
+            v74 = Some(f_2_ir_canonical(aipl_read(&v66), aipl_read(&v73)));
+            v75 = Some(((*aipl_read(&v0)).clone()).variants.clone());
+            v76 = Some(((*aipl_read(&v75)).clone()).len() as i64);
+            v77 = Some(0i64);
+            let __pm0 = (*aipl_read(&v77)).clone(); v78 = Some(__pm0); pc = 22;
+        }
+        22 => {
+            v79 = Some(((*aipl_read(&v78)).clone()) < ((*aipl_read(&v76)).clone()));
+            if (*aipl_read(&v79)).clone() {  pc = 23; } else {  pc = 25; }
+        }
+        23 => {
+            v80 = Some(((*aipl_read(&v75)).clone())[((*aipl_read(&v78)).clone()) as usize].clone());
+            v81 = Some(((*aipl_read(&v80)).clone()).name.clone());
+            v82 = Some(((*aipl_read(&v81)).clone()) == ((*aipl_read(&v74)).clone()));
+            if (*aipl_read(&v82)).clone() {  pc = 26; } else {  pc = 27; }
+        }
+        24 => {
+            v84 = Some(1i64);
+            v85 = Some(((*aipl_read(&v78)).clone()).wrapping_add((*aipl_read(&v84)).clone()));
+            let __pm0 = (*aipl_read(&v85)).clone(); v78 = Some(__pm0); pc = 22;
+        }
+        25 => {
+            v86 = Some(((*aipl_read(&v2)).clone()).env.clone());
+            v87 = Some(f_7_codegen_expr_ty(aipl_read(&v0), aipl_read(&v1), aipl_read(&v86), aipl_read(&v3)));
+            return (*aipl_read(&v87)).clone();
+        }
+        26 => {
+            v83 = Some(T_3_ast_Ty::tnamed((*aipl_read(&v74)).clone()));
+            return (*aipl_read(&v83)).clone();
+        }
+        27 => {
+             pc = 28;
+        }
+        28 => {
+             pc = 24;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_fresh(a_state: &T_2_ir_State, a_ty: &T_3_ast_Ty) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<T_3_ast_Ty> = None;
+let mut v2: Option<Vec<T_3_ast_Ty>> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<T_2_ir_State> = None;
+let mut v5: Option<Vec<T_3_ast_Ty>> = None;
+let mut v6: Option<Vec<T_3_ast_Ty>> = None;
+let mut v7: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_ty).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(((*aipl_read(&v0)).clone()).value_types.clone());
+            v3 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v4 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.value = (*aipl_read(&v3)).clone(); tmp });
+            v5 = Some(((*aipl_read(&v4)).clone()).value_types.clone());
+            v6 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp.push((*aipl_read(&v1)).clone()); tmp });
+            v7 = Some({ let mut tmp = (*aipl_read(&v4)).clone(); tmp.value_types = (*aipl_read(&v6)).clone(); tmp });
+            return (*aipl_read(&v7)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_header_phis(a_state: &T_2_ir_State, a_names: &Vec<String>, a_header: i64, a_pre: i64) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<Vec<String>> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<T_2_ir_State> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<Vec<T_2_ir_Value>> = None;
+let mut v11: Option<T_2_ir_Value> = None;
+let mut v12: Option<T_3_ast_Ty> = None;
+let mut v13: Option<T_2_ir_State> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<T_3_ast_Ty> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<T_2_ir_Incoming> = None;
+let mut v18: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v19: Option<T_2_ir_State> = None;
+let mut v20: Option<T_3_ast_Ty> = None;
+let mut v21: Option<T_2_ir_State> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_names).clone());
+v2 = Some(a_header);
+v3 = Some(a_pre);
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v4 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v5 = Some(0i64);
+            let __pm0 = (*aipl_read(&v5)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v8 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v4)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v9 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v10 = Some(((*aipl_read(&v7)).clone()).vars.clone());
+            v11 = Some(f_2_ir_lookup(aipl_read(&v10), aipl_read(&v9)));
+            v12 = Some(((*aipl_read(&v11)).clone()).ty.clone());
+            v13 = Some(f_2_ir_fresh(aipl_read(&v7), aipl_read(&v12)));
+            v14 = Some(((*aipl_read(&v13)).clone()).value);
+            v15 = Some(((*aipl_read(&v11)).clone()).ty.clone());
+            v16 = Some(((*aipl_read(&v11)).clone()).id);
+            v17 = Some(T_2_ir_Incoming { block: (*aipl_read(&v3)).clone(), value: (*aipl_read(&v16)).clone() });
+            v18 = Some(vec![(*aipl_read(&v17)).clone()]);
+            v19 = Some(f_2_ir_add_phi(aipl_read(&v13), (*aipl_read(&v2)).clone(), (*aipl_read(&v14)).clone(), aipl_read(&v15), aipl_read(&v18)));
+            v20 = Some(((*aipl_read(&v11)).clone()).ty.clone());
+            v21 = Some(f_2_ir_bind(aipl_read(&v19), aipl_read(&v9), (*aipl_read(&v14)).clone(), aipl_read(&v20)));
+             pc = 3;
+        }
+        3 => {
+            v22 = Some(1i64);
+            v23 = Some(((*aipl_read(&v6)).clone()).wrapping_add((*aipl_read(&v22)).clone()));
+            let __pm0 = (*aipl_read(&v23)).clone(); let __pm1 = (*aipl_read(&v21)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 1;
+        }
+        4 => {
+            return (*aipl_read(&v7)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_instr_text(a_ins: &T_2_ir_Instr) -> String {
+let mut v0: Option<T_2_ir_Instr> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<String> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<String> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<String> = None;
+let mut v9: Option<Vec<i64>> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<String> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<String> = None;
+let mut v24: Option<T_3_ast_Ty> = None;
+let mut v25: Option<String> = None;
+let mut v26: Option<String> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<String> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<String> = None;
+let mut v33: Option<T_3_ast_Ty> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<String> = None;
+let mut v36: Option<String> = None;
+let mut v37: Option<String> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<String> = None;
+let mut v40: Option<String> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<String> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<String> = None;
+let mut v45: Option<Vec<i64>> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<i64> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<bool> = None;
+let mut v50: Option<bool> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<String> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<Vec<i64>> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<bool> = None;
+let mut v62: Option<bool> = None;
+let mut v63: Option<bool> = None;
+let mut v64: Option<i64> = None;
+let mut v65: Option<String> = None;
+let mut v66: Option<String> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<bool> = None;
+let mut v70: Option<String> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<String> = None;
+let mut v73: Option<String> = None;
+let mut v74: Option<String> = None;
+let mut v75: Option<String> = None;
+let mut v76: Option<Vec<i64>> = None;
+let mut v77: Option<i64> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<bool> = None;
+let mut v81: Option<bool> = None;
+let mut v82: Option<bool> = None;
+let mut v83: Option<i64> = None;
+let mut v84: Option<String> = None;
+let mut v85: Option<String> = None;
+let mut v86: Option<String> = None;
+let mut v87: Option<String> = None;
+let mut v88: Option<bool> = None;
+let mut v89: Option<String> = None;
+let mut v90: Option<String> = None;
+let mut v91: Option<String> = None;
+let mut v92: Option<String> = None;
+let mut v93: Option<String> = None;
+let mut v94: Option<String> = None;
+let mut v95: Option<Vec<i64>> = None;
+let mut v96: Option<String> = None;
+let mut v97: Option<String> = None;
+let mut v98: Option<String> = None;
+let mut v99: Option<String> = None;
+let mut v100: Option<T_3_ast_Ty> = None;
+let mut v101: Option<String> = None;
+let mut v102: Option<String> = None;
+let mut v103: Option<String> = None;
+let mut v104: Option<String> = None;
+let mut v105: Option<bool> = None;
+let mut v106: Option<String> = None;
+let mut v107: Option<String> = None;
+let mut v108: Option<Vec<i64>> = None;
+let mut v109: Option<i64> = None;
+let mut v110: Option<i64> = None;
+let mut v111: Option<i64> = None;
+let mut v112: Option<bool> = None;
+let mut v113: Option<bool> = None;
+let mut v114: Option<bool> = None;
+let mut v115: Option<i64> = None;
+let mut v116: Option<String> = None;
+let mut v117: Option<String> = None;
+let mut v118: Option<String> = None;
+let mut v119: Option<String> = None;
+let mut v120: Option<bool> = None;
+let mut v121: Option<T_3_ast_Ty> = None;
+let mut v122: Option<Vec<T_3_ast_Ty>> = None;
+let mut v123: Option<String> = None;
+let mut v124: Option<String> = None;
+let mut v125: Option<i64> = None;
+let mut v126: Option<i64> = None;
+let mut v127: Option<i64> = None;
+let mut v128: Option<bool> = None;
+let mut v129: Option<bool> = None;
+let mut v130: Option<bool> = None;
+let mut v131: Option<T_3_ast_Ty> = None;
+let mut v132: Option<String> = None;
+let mut v133: Option<String> = None;
+let mut v134: Option<String> = None;
+let mut v135: Option<String> = None;
+let mut v136: Option<Vec<i64>> = None;
+let mut v137: Option<String> = None;
+let mut v138: Option<String> = None;
+let mut v139: Option<String> = None;
+let mut v140: Option<String> = None;
+let mut v141: Option<String> = None;
+let mut v142: Option<String> = None;
+let mut v143: Option<String> = None;
+let mut v144: Option<bool> = None;
+let mut v145: Option<String> = None;
+let mut v146: Option<i64> = None;
+let mut v147: Option<String> = None;
+let mut v148: Option<i64> = None;
+let mut v149: Option<Vec<i64>> = None;
+let mut v150: Option<i64> = None;
+let mut v151: Option<bool> = None;
+let mut v152: Option<i64> = None;
+let mut v153: Option<bool> = None;
+let mut v154: Option<String> = None;
+let mut v155: Option<String> = None;
+let mut v156: Option<String> = None;
+let mut v157: Option<Vec<String>> = None;
+let mut v158: Option<i64> = None;
+let mut v159: Option<i64> = None;
+let mut v160: Option<bool> = None;
+let mut v161: Option<bool> = None;
+let mut v162: Option<bool> = None;
+let mut v163: Option<String> = None;
+let mut v164: Option<String> = None;
+let mut v165: Option<String> = None;
+let mut v166: Option<String> = None;
+let mut v167: Option<Vec<i64>> = None;
+let mut v168: Option<i64> = None;
+let mut v169: Option<i64> = None;
+let mut v170: Option<bool> = None;
+let mut v171: Option<bool> = None;
+let mut v172: Option<bool> = None;
+let mut v173: Option<i64> = None;
+let mut v174: Option<String> = None;
+let mut v175: Option<String> = None;
+let mut v176: Option<i64> = None;
+let mut v177: Option<i64> = None;
+let mut v178: Option<String> = None;
+let mut v179: Option<String> = None;
+let mut v180: Option<String> = None;
+let mut v181: Option<String> = None;
+let mut v182: Option<String> = None;
+let mut v183: Option<String> = None;
+let mut v184: Option<String> = None;
+let mut v185: Option<String> = None;
+let mut v186: Option<String> = None;
+let mut v187: Option<String> = None;
+let mut v188: Option<String> = None;
+let mut v189: Option<bool> = None;
+let mut v190: Option<String> = None;
+let mut v191: Option<String> = None;
+let mut v192: Option<String> = None;
+let mut v193: Option<String> = None;
+let mut v194: Option<String> = None;
+let mut v195: Option<String> = None;
+let mut v196: Option<Vec<String>> = None;
+let mut v197: Option<i64> = None;
+let mut v198: Option<i64> = None;
+let mut v199: Option<i64> = None;
+let mut v200: Option<bool> = None;
+let mut v201: Option<bool> = None;
+let mut v202: Option<bool> = None;
+let mut v203: Option<String> = None;
+let mut v204: Option<String> = None;
+let mut v205: Option<String> = None;
+let mut v206: Option<String> = None;
+let mut v207: Option<Vec<i64>> = None;
+let mut v208: Option<String> = None;
+let mut v209: Option<String> = None;
+let mut v210: Option<String> = None;
+let mut v211: Option<String> = None;
+let mut v212: Option<String> = None;
+let mut v213: Option<String> = None;
+let mut v214: Option<bool> = None;
+let mut v215: Option<String> = None;
+let mut v216: Option<String> = None;
+let mut v217: Option<Vec<i64>> = None;
+let mut v218: Option<i64> = None;
+let mut v219: Option<i64> = None;
+let mut v220: Option<i64> = None;
+let mut v221: Option<bool> = None;
+let mut v222: Option<bool> = None;
+let mut v223: Option<bool> = None;
+let mut v224: Option<i64> = None;
+let mut v225: Option<String> = None;
+let mut v226: Option<String> = None;
+let mut v227: Option<String> = None;
+let mut v228: Option<String> = None;
+let mut v229: Option<String> = None;
+let mut v230: Option<String> = None;
+let mut v231: Option<String> = None;
+let mut v232: Option<String> = None;
+let mut v233: Option<bool> = None;
+let mut v234: Option<String> = None;
+let mut v235: Option<String> = None;
+let mut v236: Option<Vec<i64>> = None;
+let mut v237: Option<i64> = None;
+let mut v238: Option<i64> = None;
+let mut v239: Option<i64> = None;
+let mut v240: Option<bool> = None;
+let mut v241: Option<bool> = None;
+let mut v242: Option<bool> = None;
+let mut v243: Option<i64> = None;
+let mut v244: Option<String> = None;
+let mut v245: Option<String> = None;
+let mut v246: Option<String> = None;
+let mut v247: Option<String> = None;
+let mut v248: Option<String> = None;
+let mut v249: Option<String> = None;
+let mut v250: Option<String> = None;
+let mut v251: Option<String> = None;
+let mut v252: Option<Vec<i64>> = None;
+let mut v253: Option<i64> = None;
+let mut v254: Option<i64> = None;
+let mut v255: Option<i64> = None;
+let mut v256: Option<bool> = None;
+let mut v257: Option<bool> = None;
+let mut v258: Option<bool> = None;
+let mut v259: Option<i64> = None;
+let mut v260: Option<String> = None;
+let mut v261: Option<String> = None;
+let mut v262: Option<String> = None;
+let mut v263: Option<String> = None;
+let mut v264: Option<bool> = None;
+let mut v265: Option<String> = None;
+let mut v266: Option<String> = None;
+let mut v267: Option<Vec<i64>> = None;
+let mut v268: Option<i64> = None;
+let mut v269: Option<i64> = None;
+let mut v270: Option<i64> = None;
+let mut v271: Option<bool> = None;
+let mut v272: Option<bool> = None;
+let mut v273: Option<bool> = None;
+let mut v274: Option<i64> = None;
+let mut v275: Option<String> = None;
+let mut v276: Option<String> = None;
+let mut v277: Option<String> = None;
+let mut v278: Option<String> = None;
+let mut v279: Option<String> = None;
+let mut v280: Option<String> = None;
+let mut v281: Option<String> = None;
+let mut v282: Option<String> = None;
+let mut v283: Option<Vec<i64>> = None;
+let mut v284: Option<i64> = None;
+let mut v285: Option<i64> = None;
+let mut v286: Option<i64> = None;
+let mut v287: Option<bool> = None;
+let mut v288: Option<bool> = None;
+let mut v289: Option<bool> = None;
+let mut v290: Option<i64> = None;
+let mut v291: Option<String> = None;
+let mut v292: Option<String> = None;
+let mut v293: Option<String> = None;
+let mut v294: Option<String> = None;
+let mut v295: Option<Vec<i64>> = None;
+let mut v296: Option<i64> = None;
+let mut v297: Option<i64> = None;
+let mut v298: Option<i64> = None;
+let mut v299: Option<String> = None;
+let mut v300: Option<bool> = None;
+let mut v301: Option<i64> = None;
+let mut v302: Option<String> = None;
+let mut v303: Option<String> = None;
+let mut v304: Option<String> = None;
+let mut v305: Option<String> = None;
+let mut v306: Option<i64> = None;
+let mut v307: Option<i64> = None;
+v0 = Some((*a_ins).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(((*aipl_read(&v0)).clone()).dst);
+            v2 = Some(f_2_ir_vs((*aipl_read(&v1)).clone()));
+            v3 = Some(String::from(" = "));
+            v4 = Some(format!("{}{}", (*aipl_read(&v2)).clone(), (*aipl_read(&v3)).clone()));
+            v5 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v6 = Some(String::from("print"));
+            v7 = Some(((*aipl_read(&v5)).clone()) == ((*aipl_read(&v6)).clone()));
+            if (*aipl_read(&v7)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v8 = Some(String::from("print "));
+            v9 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v9)).clone()).len() as i64);
+            v12 = Some(0i64);
+            v13 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
+            if (*aipl_read(&v15)).clone() {  pc = 3; } else {  pc = 4; }
+        }
+        2 => {
+             pc = 5;
+        }
+        3 => {
+            aipl_trap("index out of bounds");
+        }
+        4 => {
+            v16 = Some(((*aipl_read(&v9)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v17 = Some(f_2_ir_vs((*aipl_read(&v16)).clone()));
+            v18 = Some(format!("{}{}", (*aipl_read(&v8)).clone(), (*aipl_read(&v17)).clone()));
+            return (*aipl_read(&v18)).clone();
+        }
+        5 => {
+            v19 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v20 = Some(String::from("const"));
+            v21 = Some(((*aipl_read(&v19)).clone()) == ((*aipl_read(&v20)).clone()));
+            if (*aipl_read(&v21)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            v22 = Some(String::from("const "));
+            v23 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v22)).clone()));
+            v24 = Some(((*aipl_read(&v0)).clone()).ty.clone());
+            v25 = Some(f_2_ir_ty_text(aipl_read(&v24)));
+            v26 = Some(format!("{}{}", (*aipl_read(&v23)).clone(), (*aipl_read(&v25)).clone()));
+            v27 = Some(String::from(" "));
+            v28 = Some(format!("{}{}", (*aipl_read(&v26)).clone(), (*aipl_read(&v27)).clone()));
+            v29 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v30 = Some(format!("{}{}", (*aipl_read(&v28)).clone(), (*aipl_read(&v29)).clone()));
+            v31 = Some(String::from(" ; "));
+            v32 = Some(format!("{}{}", (*aipl_read(&v30)).clone(), (*aipl_read(&v31)).clone()));
+            v33 = Some(((*aipl_read(&v0)).clone()).ty.clone());
+            v34 = Some(f_2_ir_ty_text(aipl_read(&v33)));
+            v35 = Some(format!("{}{}", (*aipl_read(&v32)).clone(), (*aipl_read(&v34)).clone()));
+            return (*aipl_read(&v35)).clone();
+        }
+        7 => {
+             pc = 8;
+        }
+        8 => {
+            v36 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v37 = Some(String::from("bin"));
+            v38 = Some(((*aipl_read(&v36)).clone()) == ((*aipl_read(&v37)).clone()));
+            if (*aipl_read(&v38)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        9 => {
+            v39 = Some(String::from("bin "));
+            v40 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v39)).clone()));
+            v41 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v42 = Some(format!("{}{}", (*aipl_read(&v40)).clone(), (*aipl_read(&v41)).clone()));
+            v43 = Some(String::from(" "));
+            v44 = Some(format!("{}{}", (*aipl_read(&v42)).clone(), (*aipl_read(&v43)).clone()));
+            v45 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v46 = Some(0i64);
+            v47 = Some(((*aipl_read(&v45)).clone()).len() as i64);
+            v48 = Some(0i64);
+            v49 = Some(((*aipl_read(&v46)).clone()) < ((*aipl_read(&v48)).clone()));
+            v50 = Some(((*aipl_read(&v46)).clone()) >= ((*aipl_read(&v47)).clone()));
+            v51 = Some(((*aipl_read(&v49)).clone()) || ((*aipl_read(&v50)).clone()));
+            if (*aipl_read(&v51)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        10 => {
+             pc = 15;
+        }
+        11 => {
+            aipl_trap("index out of bounds");
+        }
+        12 => {
+            v52 = Some(((*aipl_read(&v45)).clone())[((*aipl_read(&v46)).clone()) as usize].clone());
+            v53 = Some(f_2_ir_vs((*aipl_read(&v52)).clone()));
+            v54 = Some(format!("{}{}", (*aipl_read(&v44)).clone(), (*aipl_read(&v53)).clone()));
+            v55 = Some(String::from(" "));
+            v56 = Some(format!("{}{}", (*aipl_read(&v54)).clone(), (*aipl_read(&v55)).clone()));
+            v57 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v58 = Some(1i64);
+            v59 = Some(((*aipl_read(&v57)).clone()).len() as i64);
+            v60 = Some(0i64);
+            v61 = Some(((*aipl_read(&v58)).clone()) < ((*aipl_read(&v60)).clone()));
+            v62 = Some(((*aipl_read(&v58)).clone()) >= ((*aipl_read(&v59)).clone()));
+            v63 = Some(((*aipl_read(&v61)).clone()) || ((*aipl_read(&v62)).clone()));
+            if (*aipl_read(&v63)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        13 => {
+            aipl_trap("index out of bounds");
+        }
+        14 => {
+            v64 = Some(((*aipl_read(&v57)).clone())[((*aipl_read(&v58)).clone()) as usize].clone());
+            v65 = Some(f_2_ir_vs((*aipl_read(&v64)).clone()));
+            v66 = Some(format!("{}{}", (*aipl_read(&v56)).clone(), (*aipl_read(&v65)).clone()));
+            return (*aipl_read(&v66)).clone();
+        }
+        15 => {
+            v67 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v68 = Some(String::from("un"));
+            v69 = Some(((*aipl_read(&v67)).clone()) == ((*aipl_read(&v68)).clone()));
+            if (*aipl_read(&v69)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        16 => {
+            v70 = Some(String::from("un "));
+            v71 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v70)).clone()));
+            v72 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v73 = Some(format!("{}{}", (*aipl_read(&v71)).clone(), (*aipl_read(&v72)).clone()));
+            v74 = Some(String::from(" "));
+            v75 = Some(format!("{}{}", (*aipl_read(&v73)).clone(), (*aipl_read(&v74)).clone()));
+            v76 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v77 = Some(0i64);
+            v78 = Some(((*aipl_read(&v76)).clone()).len() as i64);
+            v79 = Some(0i64);
+            v80 = Some(((*aipl_read(&v77)).clone()) < ((*aipl_read(&v79)).clone()));
+            v81 = Some(((*aipl_read(&v77)).clone()) >= ((*aipl_read(&v78)).clone()));
+            v82 = Some(((*aipl_read(&v80)).clone()) || ((*aipl_read(&v81)).clone()));
+            if (*aipl_read(&v82)).clone() {  pc = 18; } else {  pc = 19; }
+        }
+        17 => {
+             pc = 20;
+        }
+        18 => {
+            aipl_trap("index out of bounds");
+        }
+        19 => {
+            v83 = Some(((*aipl_read(&v76)).clone())[((*aipl_read(&v77)).clone()) as usize].clone());
+            v84 = Some(f_2_ir_vs((*aipl_read(&v83)).clone()));
+            v85 = Some(format!("{}{}", (*aipl_read(&v75)).clone(), (*aipl_read(&v84)).clone()));
+            return (*aipl_read(&v85)).clone();
+        }
+        20 => {
+            v86 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v87 = Some(String::from("call"));
+            v88 = Some(((*aipl_read(&v86)).clone()) == ((*aipl_read(&v87)).clone()));
+            if (*aipl_read(&v88)).clone() {  pc = 21; } else {  pc = 22; }
+        }
+        21 => {
+            v89 = Some(String::from("call "));
+            v90 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v89)).clone()));
+            v91 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v92 = Some(format!("{}{}", (*aipl_read(&v90)).clone(), (*aipl_read(&v91)).clone()));
+            v93 = Some(String::from("("));
+            v94 = Some(format!("{}{}", (*aipl_read(&v92)).clone(), (*aipl_read(&v93)).clone()));
+            v95 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v96 = Some(f_2_ir_values_text(aipl_read(&v95)));
+            v97 = Some(format!("{}{}", (*aipl_read(&v94)).clone(), (*aipl_read(&v96)).clone()));
+            v98 = Some(String::from(") ; "));
+            v99 = Some(format!("{}{}", (*aipl_read(&v97)).clone(), (*aipl_read(&v98)).clone()));
+            v100 = Some(((*aipl_read(&v0)).clone()).ty.clone());
+            v101 = Some(f_2_ir_ty_text(aipl_read(&v100)));
+            v102 = Some(format!("{}{}", (*aipl_read(&v99)).clone(), (*aipl_read(&v101)).clone()));
+            return (*aipl_read(&v102)).clone();
+        }
+        22 => {
+             pc = 23;
+        }
+        23 => {
+            v103 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v104 = Some(String::from("len"));
+            v105 = Some(((*aipl_read(&v103)).clone()) == ((*aipl_read(&v104)).clone()));
+            if (*aipl_read(&v105)).clone() {  pc = 24; } else {  pc = 25; }
+        }
+        24 => {
+            v106 = Some(String::from("len "));
+            v107 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v106)).clone()));
+            v108 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v109 = Some(0i64);
+            v110 = Some(((*aipl_read(&v108)).clone()).len() as i64);
+            v111 = Some(0i64);
+            v112 = Some(((*aipl_read(&v109)).clone()) < ((*aipl_read(&v111)).clone()));
+            v113 = Some(((*aipl_read(&v109)).clone()) >= ((*aipl_read(&v110)).clone()));
+            v114 = Some(((*aipl_read(&v112)).clone()) || ((*aipl_read(&v113)).clone()));
+            if (*aipl_read(&v114)).clone() {  pc = 26; } else {  pc = 27; }
+        }
+        25 => {
+             pc = 28;
+        }
+        26 => {
+            aipl_trap("index out of bounds");
+        }
+        27 => {
+            v115 = Some(((*aipl_read(&v108)).clone())[((*aipl_read(&v109)).clone()) as usize].clone());
+            v116 = Some(f_2_ir_vs((*aipl_read(&v115)).clone()));
+            v117 = Some(format!("{}{}", (*aipl_read(&v107)).clone(), (*aipl_read(&v116)).clone()));
+            return (*aipl_read(&v117)).clone();
+        }
+        28 => {
+            v118 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v119 = Some(String::from("array"));
+            v120 = Some(((*aipl_read(&v118)).clone()) == ((*aipl_read(&v119)).clone()));
+            if (*aipl_read(&v120)).clone() {  pc = 29; } else {  pc = 30; }
+        }
+        29 => {
+            v121 = Some(((*aipl_read(&v0)).clone()).ty.clone());
+            match (*aipl_read(&v121)).clone() {T_3_ast_Ty::tarray(..) => {  pc = 31; } _ => {  pc = 32; } }
+        }
+        30 => {
+             pc = 35;
+        }
+        31 => {
+            v122 = Some(match aipl_read(&v121) { T_3_ast_Ty::tarray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v123 = Some(String::from("array<"));
+            v124 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v123)).clone()));
+            v125 = Some(0i64);
+            v126 = Some(((*aipl_read(&v122)).clone()).len() as i64);
+            v127 = Some(0i64);
+            v128 = Some(((*aipl_read(&v125)).clone()) < ((*aipl_read(&v127)).clone()));
+            v129 = Some(((*aipl_read(&v125)).clone()) >= ((*aipl_read(&v126)).clone()));
+            v130 = Some(((*aipl_read(&v128)).clone()) || ((*aipl_read(&v129)).clone()));
+            if (*aipl_read(&v130)).clone() {  pc = 33; } else {  pc = 34; }
+        }
+        32 => {
+            v141 = Some(String::from("invalid array type"));
+            return (*aipl_read(&v141)).clone();
+        }
+        33 => {
+            aipl_trap("index out of bounds");
+        }
+        34 => {
+            v131 = Some(((*aipl_read(&v122)).clone())[((*aipl_read(&v125)).clone()) as usize].clone());
+            v132 = Some(f_2_ir_ty_text(aipl_read(&v131)));
+            v133 = Some(format!("{}{}", (*aipl_read(&v124)).clone(), (*aipl_read(&v132)).clone()));
+            v134 = Some(String::from("> ["));
+            v135 = Some(format!("{}{}", (*aipl_read(&v133)).clone(), (*aipl_read(&v134)).clone()));
+            v136 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v137 = Some(f_2_ir_values_text(aipl_read(&v136)));
+            v138 = Some(format!("{}{}", (*aipl_read(&v135)).clone(), (*aipl_read(&v137)).clone()));
+            v139 = Some(String::from("]"));
+            v140 = Some(format!("{}{}", (*aipl_read(&v138)).clone(), (*aipl_read(&v139)).clone()));
+            return (*aipl_read(&v140)).clone();
+        }
+        35 => {
+            v142 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v143 = Some(String::from("struct"));
+            v144 = Some(((*aipl_read(&v142)).clone()) == ((*aipl_read(&v143)).clone()));
+            if (*aipl_read(&v144)).clone() {  pc = 36; } else {  pc = 37; }
+        }
+        36 => {
+            v145 = Some(String::from(""));
+            v146 = Some(0i64);
+            let __pm0 = (*aipl_read(&v145)).clone(); let __pm1 = (*aipl_read(&v146)).clone(); v147 = Some(__pm0); v148 = Some(__pm1); pc = 38;
+        }
+        37 => {
+             pc = 48;
+        }
+        38 => {
+            v149 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v150 = Some(((*aipl_read(&v149)).clone()).len() as i64);
+            v151 = Some(((*aipl_read(&v148)).clone()) < ((*aipl_read(&v150)).clone()));
+            if (*aipl_read(&v151)).clone() {  pc = 39; } else {  pc = 40; }
+        }
+        39 => {
+            v152 = Some(0i64);
+            v153 = Some(((*aipl_read(&v148)).clone()) > ((*aipl_read(&v152)).clone()));
+            if (*aipl_read(&v153)).clone() {  pc = 41; } else {  pc = 42; }
+        }
+        40 => {
+            v178 = Some(String::from("struct "));
+            v179 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v178)).clone()));
+            v180 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v181 = Some(format!("{}{}", (*aipl_read(&v179)).clone(), (*aipl_read(&v180)).clone()));
+            v182 = Some(String::from(" { "));
+            v183 = Some(format!("{}{}", (*aipl_read(&v181)).clone(), (*aipl_read(&v182)).clone()));
+            v184 = Some(format!("{}{}", (*aipl_read(&v183)).clone(), (*aipl_read(&v147)).clone()));
+            v185 = Some(String::from(" }"));
+            v186 = Some(format!("{}{}", (*aipl_read(&v184)).clone(), (*aipl_read(&v185)).clone()));
+            return (*aipl_read(&v186)).clone();
+        }
+        41 => {
+            v154 = Some(String::from(", "));
+            v155 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v154)).clone()));
+            let __pm0 = (*aipl_read(&v155)).clone(); v156 = Some(__pm0); pc = 43;
+        }
+        42 => {
+            let __pm0 = (*aipl_read(&v147)).clone(); v156 = Some(__pm0); pc = 43;
+        }
+        43 => {
+            v157 = Some(((*aipl_read(&v0)).clone()).names.clone());
+            v158 = Some(((*aipl_read(&v157)).clone()).len() as i64);
+            v159 = Some(0i64);
+            v160 = Some(((*aipl_read(&v148)).clone()) < ((*aipl_read(&v159)).clone()));
+            v161 = Some(((*aipl_read(&v148)).clone()) >= ((*aipl_read(&v158)).clone()));
+            v162 = Some(((*aipl_read(&v160)).clone()) || ((*aipl_read(&v161)).clone()));
+            if (*aipl_read(&v162)).clone() {  pc = 44; } else {  pc = 45; }
+        }
+        44 => {
+            aipl_trap("index out of bounds");
+        }
+        45 => {
+            v163 = Some(((*aipl_read(&v157)).clone())[((*aipl_read(&v148)).clone()) as usize].clone());
+            v164 = Some(format!("{}{}", (*aipl_read(&v156)).clone(), (*aipl_read(&v163)).clone()));
+            v165 = Some(String::from(": "));
+            v166 = Some(format!("{}{}", (*aipl_read(&v164)).clone(), (*aipl_read(&v165)).clone()));
+            v167 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v168 = Some(((*aipl_read(&v167)).clone()).len() as i64);
+            v169 = Some(0i64);
+            v170 = Some(((*aipl_read(&v148)).clone()) < ((*aipl_read(&v169)).clone()));
+            v171 = Some(((*aipl_read(&v148)).clone()) >= ((*aipl_read(&v168)).clone()));
+            v172 = Some(((*aipl_read(&v170)).clone()) || ((*aipl_read(&v171)).clone()));
+            if (*aipl_read(&v172)).clone() {  pc = 46; } else {  pc = 47; }
+        }
+        46 => {
+            aipl_trap("index out of bounds");
+        }
+        47 => {
+            v173 = Some(((*aipl_read(&v167)).clone())[((*aipl_read(&v148)).clone()) as usize].clone());
+            v174 = Some(f_2_ir_vs((*aipl_read(&v173)).clone()));
+            v175 = Some(format!("{}{}", (*aipl_read(&v166)).clone(), (*aipl_read(&v174)).clone()));
+            v176 = Some(1i64);
+            v177 = Some(((*aipl_read(&v148)).clone()).wrapping_add((*aipl_read(&v176)).clone()));
+            let __pm0 = (*aipl_read(&v175)).clone(); let __pm1 = (*aipl_read(&v177)).clone(); v147 = Some(__pm0); v148 = Some(__pm1); pc = 38;
+        }
+        48 => {
+            v187 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v188 = Some(String::from("variant"));
+            v189 = Some(((*aipl_read(&v187)).clone()) == ((*aipl_read(&v188)).clone()));
+            if (*aipl_read(&v189)).clone() {  pc = 49; } else {  pc = 50; }
+        }
+        49 => {
+            v190 = Some(String::from("variant "));
+            v191 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v190)).clone()));
+            v192 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v193 = Some(format!("{}{}", (*aipl_read(&v191)).clone(), (*aipl_read(&v192)).clone()));
+            v194 = Some(String::from("::"));
+            v195 = Some(format!("{}{}", (*aipl_read(&v193)).clone(), (*aipl_read(&v194)).clone()));
+            v196 = Some(((*aipl_read(&v0)).clone()).names.clone());
+            v197 = Some(0i64);
+            v198 = Some(((*aipl_read(&v196)).clone()).len() as i64);
+            v199 = Some(0i64);
+            v200 = Some(((*aipl_read(&v197)).clone()) < ((*aipl_read(&v199)).clone()));
+            v201 = Some(((*aipl_read(&v197)).clone()) >= ((*aipl_read(&v198)).clone()));
+            v202 = Some(((*aipl_read(&v200)).clone()) || ((*aipl_read(&v201)).clone()));
+            if (*aipl_read(&v202)).clone() {  pc = 51; } else {  pc = 52; }
+        }
+        50 => {
+             pc = 53;
+        }
+        51 => {
+            aipl_trap("index out of bounds");
+        }
+        52 => {
+            v203 = Some(((*aipl_read(&v196)).clone())[((*aipl_read(&v197)).clone()) as usize].clone());
+            v204 = Some(format!("{}{}", (*aipl_read(&v195)).clone(), (*aipl_read(&v203)).clone()));
+            v205 = Some(String::from("("));
+            v206 = Some(format!("{}{}", (*aipl_read(&v204)).clone(), (*aipl_read(&v205)).clone()));
+            v207 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v208 = Some(f_2_ir_values_text(aipl_read(&v207)));
+            v209 = Some(format!("{}{}", (*aipl_read(&v206)).clone(), (*aipl_read(&v208)).clone()));
+            v210 = Some(String::from(")"));
+            v211 = Some(format!("{}{}", (*aipl_read(&v209)).clone(), (*aipl_read(&v210)).clone()));
+            return (*aipl_read(&v211)).clone();
+        }
+        53 => {
+            v212 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v213 = Some(String::from("field"));
+            v214 = Some(((*aipl_read(&v212)).clone()) == ((*aipl_read(&v213)).clone()));
+            if (*aipl_read(&v214)).clone() {  pc = 54; } else {  pc = 55; }
+        }
+        54 => {
+            v215 = Some(String::from("field "));
+            v216 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v215)).clone()));
+            v217 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v218 = Some(0i64);
+            v219 = Some(((*aipl_read(&v217)).clone()).len() as i64);
+            v220 = Some(0i64);
+            v221 = Some(((*aipl_read(&v218)).clone()) < ((*aipl_read(&v220)).clone()));
+            v222 = Some(((*aipl_read(&v218)).clone()) >= ((*aipl_read(&v219)).clone()));
+            v223 = Some(((*aipl_read(&v221)).clone()) || ((*aipl_read(&v222)).clone()));
+            if (*aipl_read(&v223)).clone() {  pc = 56; } else {  pc = 57; }
+        }
+        55 => {
+             pc = 58;
+        }
+        56 => {
+            aipl_trap("index out of bounds");
+        }
+        57 => {
+            v224 = Some(((*aipl_read(&v217)).clone())[((*aipl_read(&v218)).clone()) as usize].clone());
+            v225 = Some(f_2_ir_vs((*aipl_read(&v224)).clone()));
+            v226 = Some(format!("{}{}", (*aipl_read(&v216)).clone(), (*aipl_read(&v225)).clone()));
+            v227 = Some(String::from(" ."));
+            v228 = Some(format!("{}{}", (*aipl_read(&v226)).clone(), (*aipl_read(&v227)).clone()));
+            v229 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v230 = Some(format!("{}{}", (*aipl_read(&v228)).clone(), (*aipl_read(&v229)).clone()));
+            return (*aipl_read(&v230)).clone();
+        }
+        58 => {
+            v231 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v232 = Some(String::from("fieldset"));
+            v233 = Some(((*aipl_read(&v231)).clone()) == ((*aipl_read(&v232)).clone()));
+            if (*aipl_read(&v233)).clone() {  pc = 59; } else {  pc = 60; }
+        }
+        59 => {
+            v234 = Some(String::from("fieldset "));
+            v235 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v234)).clone()));
+            v236 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v237 = Some(0i64);
+            v238 = Some(((*aipl_read(&v236)).clone()).len() as i64);
+            v239 = Some(0i64);
+            v240 = Some(((*aipl_read(&v237)).clone()) < ((*aipl_read(&v239)).clone()));
+            v241 = Some(((*aipl_read(&v237)).clone()) >= ((*aipl_read(&v238)).clone()));
+            v242 = Some(((*aipl_read(&v240)).clone()) || ((*aipl_read(&v241)).clone()));
+            if (*aipl_read(&v242)).clone() {  pc = 61; } else {  pc = 62; }
+        }
+        60 => {
+             pc = 65;
+        }
+        61 => {
+            aipl_trap("index out of bounds");
+        }
+        62 => {
+            v243 = Some(((*aipl_read(&v236)).clone())[((*aipl_read(&v237)).clone()) as usize].clone());
+            v244 = Some(f_2_ir_vs((*aipl_read(&v243)).clone()));
+            v245 = Some(format!("{}{}", (*aipl_read(&v235)).clone(), (*aipl_read(&v244)).clone()));
+            v246 = Some(String::from(" ."));
+            v247 = Some(format!("{}{}", (*aipl_read(&v245)).clone(), (*aipl_read(&v246)).clone()));
+            v248 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v249 = Some(format!("{}{}", (*aipl_read(&v247)).clone(), (*aipl_read(&v248)).clone()));
+            v250 = Some(String::from(" "));
+            v251 = Some(format!("{}{}", (*aipl_read(&v249)).clone(), (*aipl_read(&v250)).clone()));
+            v252 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v253 = Some(1i64);
+            v254 = Some(((*aipl_read(&v252)).clone()).len() as i64);
+            v255 = Some(0i64);
+            v256 = Some(((*aipl_read(&v253)).clone()) < ((*aipl_read(&v255)).clone()));
+            v257 = Some(((*aipl_read(&v253)).clone()) >= ((*aipl_read(&v254)).clone()));
+            v258 = Some(((*aipl_read(&v256)).clone()) || ((*aipl_read(&v257)).clone()));
+            if (*aipl_read(&v258)).clone() {  pc = 63; } else {  pc = 64; }
+        }
+        63 => {
+            aipl_trap("index out of bounds");
+        }
+        64 => {
+            v259 = Some(((*aipl_read(&v252)).clone())[((*aipl_read(&v253)).clone()) as usize].clone());
+            v260 = Some(f_2_ir_vs((*aipl_read(&v259)).clone()));
+            v261 = Some(format!("{}{}", (*aipl_read(&v251)).clone(), (*aipl_read(&v260)).clone()));
+            return (*aipl_read(&v261)).clone();
+        }
+        65 => {
+            v262 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v263 = Some(String::from("extract"));
+            v264 = Some(((*aipl_read(&v262)).clone()) == ((*aipl_read(&v263)).clone()));
+            if (*aipl_read(&v264)).clone() {  pc = 66; } else {  pc = 67; }
+        }
+        66 => {
+            v265 = Some(String::from("extract "));
+            v266 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v265)).clone()));
+            v267 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v268 = Some(0i64);
+            v269 = Some(((*aipl_read(&v267)).clone()).len() as i64);
+            v270 = Some(0i64);
+            v271 = Some(((*aipl_read(&v268)).clone()) < ((*aipl_read(&v270)).clone()));
+            v272 = Some(((*aipl_read(&v268)).clone()) >= ((*aipl_read(&v269)).clone()));
+            v273 = Some(((*aipl_read(&v271)).clone()) || ((*aipl_read(&v272)).clone()));
+            if (*aipl_read(&v273)).clone() {  pc = 68; } else {  pc = 69; }
+        }
+        67 => {
+             pc = 72;
+        }
+        68 => {
+            aipl_trap("index out of bounds");
+        }
+        69 => {
+            v274 = Some(((*aipl_read(&v267)).clone())[((*aipl_read(&v268)).clone()) as usize].clone());
+            v275 = Some(f_2_ir_vs((*aipl_read(&v274)).clone()));
+            v276 = Some(format!("{}{}", (*aipl_read(&v266)).clone(), (*aipl_read(&v275)).clone()));
+            v277 = Some(String::from(" ::"));
+            v278 = Some(format!("{}{}", (*aipl_read(&v276)).clone(), (*aipl_read(&v277)).clone()));
+            v279 = Some(((*aipl_read(&v0)).clone()).text.clone());
+            v280 = Some(format!("{}{}", (*aipl_read(&v278)).clone(), (*aipl_read(&v279)).clone()));
+            v281 = Some(String::from(" #"));
+            v282 = Some(format!("{}{}", (*aipl_read(&v280)).clone(), (*aipl_read(&v281)).clone()));
+            v283 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v284 = Some(1i64);
+            v285 = Some(((*aipl_read(&v283)).clone()).len() as i64);
+            v286 = Some(0i64);
+            v287 = Some(((*aipl_read(&v284)).clone()) < ((*aipl_read(&v286)).clone()));
+            v288 = Some(((*aipl_read(&v284)).clone()) >= ((*aipl_read(&v285)).clone()));
+            v289 = Some(((*aipl_read(&v287)).clone()) || ((*aipl_read(&v288)).clone()));
+            if (*aipl_read(&v289)).clone() {  pc = 70; } else {  pc = 71; }
+        }
+        70 => {
+            aipl_trap("index out of bounds");
+        }
+        71 => {
+            v290 = Some(((*aipl_read(&v283)).clone())[((*aipl_read(&v284)).clone()) as usize].clone());
+            v291 = Some(format!("{}", (*aipl_read(&v290)).clone()));
+            v292 = Some(format!("{}{}", (*aipl_read(&v282)).clone(), (*aipl_read(&v291)).clone()));
+            return (*aipl_read(&v292)).clone();
+        }
+        72 => {
+            v293 = Some(((*aipl_read(&v0)).clone()).op.clone());
+            v294 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v293)).clone()));
+            v295 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v296 = Some(((*aipl_read(&v295)).clone()).len() as i64);
+            v297 = Some(0i64);
+            let __pm0 = (*aipl_read(&v297)).clone(); let __pm1 = (*aipl_read(&v294)).clone(); v298 = Some(__pm0); v299 = Some(__pm1); pc = 73;
+        }
+        73 => {
+            v300 = Some(((*aipl_read(&v298)).clone()) < ((*aipl_read(&v296)).clone()));
+            if (*aipl_read(&v300)).clone() {  pc = 74; } else {  pc = 76; }
+        }
+        74 => {
+            v301 = Some(((*aipl_read(&v295)).clone())[((*aipl_read(&v298)).clone()) as usize].clone());
+            v302 = Some(String::from(" "));
+            v303 = Some(format!("{}{}", (*aipl_read(&v299)).clone(), (*aipl_read(&v302)).clone()));
+            v304 = Some(f_2_ir_vs((*aipl_read(&v301)).clone()));
+            v305 = Some(format!("{}{}", (*aipl_read(&v303)).clone(), (*aipl_read(&v304)).clone()));
+             pc = 75;
+        }
+        75 => {
+            v306 = Some(1i64);
+            v307 = Some(((*aipl_read(&v298)).clone()).wrapping_add((*aipl_read(&v306)).clone()));
+            let __pm0 = (*aipl_read(&v307)).clone(); let __pm1 = (*aipl_read(&v305)).clone(); v298 = Some(__pm0); v299 = Some(__pm1); pc = 73;
+        }
+        76 => {
+            return (*aipl_read(&v299)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_join_sides(a_state: &T_2_ir_State, a_before: &Vec<T_2_ir_Value>, a_sides: &Vec<T_2_ir_Side>) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<Vec<T_2_ir_Value>> = None;
+let mut v2: Option<Vec<T_2_ir_Side>> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<bool> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<T_2_ir_State> = None;
+let mut v10: Option<T_2_ir_State> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<T_2_ir_State> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<T_2_ir_Side> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<T_2_ir_State> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<String> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<T_2_ir_State> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<T_2_ir_State> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<bool> = None;
+let mut v34: Option<bool> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<T_2_ir_Side> = None;
+let mut v37: Option<Vec<T_2_ir_Value>> = None;
+let mut v38: Option<T_2_ir_State> = None;
+let mut v39: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_before).clone());
+v2 = Some((*a_sides).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v4 = Some(0i64);
+            v5 = Some(((*aipl_read(&v3)).clone()) == ((*aipl_read(&v4)).clone()));
+            if (*aipl_read(&v5)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v6 = Some(0i64);
+            v7 = Some(1i64);
+            v8 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v7)).clone()));
+            v9 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.cur = (*aipl_read(&v8)).clone(); tmp });
+            return (*aipl_read(&v9)).clone();
+        }
+        2 => {
+             pc = 3;
+        }
+        3 => {
+            v10 = Some(f_2_ir_block_new(aipl_read(&v0)));
+            v11 = Some(((*aipl_read(&v10)).clone()).value);
+            v12 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v13 = Some(0i64);
+            let __pm0 = (*aipl_read(&v13)).clone(); let __pm1 = (*aipl_read(&v10)).clone(); v14 = Some(__pm0); v15 = Some(__pm1); pc = 4;
+        }
+        4 => {
+            v16 = Some(((*aipl_read(&v14)).clone()) < ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 5; } else {  pc = 7; }
+        }
+        5 => {
+            v17 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v14)).clone()) as usize].clone());
+            v18 = Some(((*aipl_read(&v17)).clone()).block);
+            v19 = Some({ let mut tmp = (*aipl_read(&v15)).clone(); tmp.cur = (*aipl_read(&v18)).clone(); tmp });
+            v20 = Some(String::from("jump bb"));
+            v21 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v22 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v21)).clone()));
+            v23 = Some(f_2_ir_seal(aipl_read(&v19), aipl_read(&v22)));
+             pc = 6;
+        }
+        6 => {
+            v24 = Some(1i64);
+            v25 = Some(((*aipl_read(&v14)).clone()).wrapping_add((*aipl_read(&v24)).clone()));
+            let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v23)).clone(); v14 = Some(__pm0); v15 = Some(__pm1); pc = 4;
+        }
+        7 => {
+            v26 = Some({ let mut tmp = (*aipl_read(&v15)).clone(); tmp.cur = (*aipl_read(&v11)).clone(); tmp });
+            v27 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v28 = Some(1i64);
+            v29 = Some(((*aipl_read(&v27)).clone()) == ((*aipl_read(&v28)).clone()));
+            if (*aipl_read(&v29)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        8 => {
+            v30 = Some(0i64);
+            v31 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v32 = Some(0i64);
+            v33 = Some(((*aipl_read(&v30)).clone()) < ((*aipl_read(&v32)).clone()));
+            v34 = Some(((*aipl_read(&v30)).clone()) >= ((*aipl_read(&v31)).clone()));
+            v35 = Some(((*aipl_read(&v33)).clone()) || ((*aipl_read(&v34)).clone()));
+            if (*aipl_read(&v35)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        9 => {
+             pc = 12;
+        }
+        10 => {
+            aipl_trap("index out of bounds");
+        }
+        11 => {
+            v36 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v30)).clone()) as usize].clone());
+            v37 = Some(((*aipl_read(&v36)).clone()).vars.clone());
+            v38 = Some({ let mut tmp = (*aipl_read(&v26)).clone(); tmp.vars = (*aipl_read(&v37)).clone(); tmp });
+            return (*aipl_read(&v38)).clone();
+        }
+        12 => {
+            v39 = Some(f_2_ir_merge_vars(aipl_read(&v26), aipl_read(&v1), aipl_read(&v2)));
+            return (*aipl_read(&v39)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_lookup(a_vars: &Vec<T_2_ir_Value>, a_name: &String) -> T_2_ir_Value {
+let mut v0: Option<Vec<T_2_ir_Value>> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<T_2_ir_Value> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<T_2_ir_Value> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<i64> = None;
+let mut v27: Option<T_3_ast_Ty> = None;
+let mut v28: Option<T_2_ir_Value> = None;
+v0 = Some((*a_vars).clone());
+v1 = Some((*a_name).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v3 = Some(1i64);
+            v4 = Some(((*aipl_read(&v2)).clone()).wrapping_sub((*aipl_read(&v3)).clone()));
+            let __pm0 = (*aipl_read(&v4)).clone(); v5 = Some(__pm0); pc = 1;
+        }
+        1 => {
+            v6 = Some(0i64);
+            v7 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v6)).clone()));
+            if (*aipl_read(&v7)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        2 => {
+            v8 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v9 = Some(0i64);
+            v10 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v8)).clone()));
+            v12 = Some(((*aipl_read(&v10)).clone()) || ((*aipl_read(&v11)).clone()));
+            if (*aipl_read(&v12)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        3 => {
+            v24 = Some(0i64);
+            v25 = Some(1i64);
+            v26 = Some(((*aipl_read(&v24)).clone()).wrapping_sub((*aipl_read(&v25)).clone()));
+            v27 = Some(T_3_ast_Ty::tint);
+            v28 = Some(T_2_ir_Value { name: (*aipl_read(&v1)).clone(), id: (*aipl_read(&v26)).clone(), ty: (*aipl_read(&v27)).clone() });
+            return (*aipl_read(&v28)).clone();
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v13 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v14 = Some(((*aipl_read(&v13)).clone()).name.clone());
+            v15 = Some(((*aipl_read(&v14)).clone()) == ((*aipl_read(&v1)).clone()));
+            if (*aipl_read(&v15)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            v16 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v17 = Some(0i64);
+            v18 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v17)).clone()));
+            v19 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v16)).clone()));
+            v20 = Some(((*aipl_read(&v18)).clone()) || ((*aipl_read(&v19)).clone()));
+            if (*aipl_read(&v20)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        7 => {
+             pc = 10;
+        }
+        8 => {
+            aipl_trap("index out of bounds");
+        }
+        9 => {
+            v21 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            return (*aipl_read(&v21)).clone();
+        }
+        10 => {
+            v22 = Some(1i64);
+            v23 = Some(((*aipl_read(&v5)).clone()).wrapping_sub((*aipl_read(&v22)).clone()));
+            let __pm0 = (*aipl_read(&v23)).clone(); v5 = Some(__pm0); pc = 1;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_lower(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>) -> T_2_ir_Project {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<Vec<T_2_ir_Func>> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<Vec<T_3_ast_Func>> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<String> = None;
+let mut v9: Option<Vec<T_2_ir_Func>> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<T_3_ast_Func> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<Vec<String>> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<Vec<T_3_ast_Ty>> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<T_3_ast_Ty> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<String> = None;
+let mut v25: Option<Vec<String>> = None;
+let mut v26: Option<T_2_ir_State> = None;
+let mut v27: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v28: Option<T_2_ir_State> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<String> = None;
+let mut v33: Option<String> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<Vec<String>> = None;
+let mut v36: Option<String> = None;
+let mut v37: Option<Vec<T_2_ir_Block>> = None;
+let mut v38: Option<Vec<T_3_ast_Ty>> = None;
+let mut v39: Option<T_2_ir_Func> = None;
+let mut v40: Option<Vec<T_2_ir_Func>> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<Vec<String>> = None;
+let mut v45: Option<Vec<T_3_ast_Ty>> = None;
+let mut v46: Option<T_3_ast_Ty> = None;
+let mut v47: Option<T_2_ir_State> = None;
+let mut v48: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v49: Option<T_2_ir_State> = None;
+let mut v50: Option<String> = None;
+let mut v51: Option<String> = None;
+let mut v52: Option<bool> = None;
+let mut v53: Option<String> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<String> = None;
+let mut v59: Option<Vec<i64>> = None;
+let mut v60: Option<T_3_ast_Ty> = None;
+let mut v61: Option<String> = None;
+let mut v62: Option<Vec<String>> = None;
+let mut v63: Option<T_2_ir_State> = None;
+let mut v64: Option<String> = None;
+let mut v65: Option<i64> = None;
+let mut v66: Option<String> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<T_2_ir_State> = None;
+let mut v69: Option<T_2_ir_State> = None;
+let mut v70: Option<String> = None;
+let mut v71: Option<Vec<String>> = None;
+let mut v72: Option<Vec<T_3_ast_Ty>> = None;
+let mut v73: Option<T_3_ast_Ty> = None;
+let mut v74: Option<String> = None;
+let mut v75: Option<Vec<T_2_ir_Block>> = None;
+let mut v76: Option<Vec<T_3_ast_Ty>> = None;
+let mut v77: Option<T_2_ir_Func> = None;
+let mut v78: Option<Vec<T_2_ir_Func>> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<Vec<T_2_ir_Func>> = None;
+let mut v81: Option<i64> = None;
+let mut v82: Option<i64> = None;
+let mut v83: Option<bool> = None;
+let mut v84: Option<Vec<T_2_ir_Func>> = None;
+let mut v85: Option<i64> = None;
+let mut v86: Option<i64> = None;
+let mut v87: Option<bool> = None;
+let mut v88: Option<i64> = None;
+let mut v89: Option<i64> = None;
+let mut v90: Option<bool> = None;
+let mut v91: Option<bool> = None;
+let mut v92: Option<bool> = None;
+let mut v93: Option<T_2_ir_Func> = None;
+let mut v94: Option<String> = None;
+let mut v95: Option<i64> = None;
+let mut v96: Option<i64> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<i64> = None;
+let mut v99: Option<bool> = None;
+let mut v100: Option<bool> = None;
+let mut v101: Option<bool> = None;
+let mut v102: Option<T_2_ir_Func> = None;
+let mut v103: Option<String> = None;
+let mut v104: Option<bool> = None;
+let mut v105: Option<bool> = None;
+let mut v106: Option<i64> = None;
+let mut v107: Option<i64> = None;
+let mut v108: Option<bool> = None;
+let mut v109: Option<bool> = None;
+let mut v110: Option<bool> = None;
+let mut v111: Option<T_2_ir_Func> = None;
+let mut v112: Option<i64> = None;
+let mut v113: Option<i64> = None;
+let mut v114: Option<bool> = None;
+let mut v115: Option<bool> = None;
+let mut v116: Option<bool> = None;
+let mut v117: Option<i64> = None;
+let mut v118: Option<i64> = None;
+let mut v119: Option<i64> = None;
+let mut v120: Option<i64> = None;
+let mut v121: Option<bool> = None;
+let mut v122: Option<bool> = None;
+let mut v123: Option<bool> = None;
+let mut v124: Option<T_2_ir_Func> = None;
+let mut v125: Option<Vec<T_2_ir_Func>> = None;
+let mut v126: Option<i64> = None;
+let mut v127: Option<i64> = None;
+let mut v128: Option<i64> = None;
+let mut v129: Option<i64> = None;
+let mut v130: Option<bool> = None;
+let mut v131: Option<bool> = None;
+let mut v132: Option<bool> = None;
+let mut v133: Option<Vec<T_2_ir_Func>> = None;
+let mut v134: Option<i64> = None;
+let mut v135: Option<i64> = None;
+let mut v136: Option<i64> = None;
+let mut v137: Option<i64> = None;
+let mut v138: Option<Vec<String>> = None;
+let mut v139: Option<Vec<T_3_ast_Contract>> = None;
+let mut v140: Option<i64> = None;
+let mut v141: Option<i64> = None;
+let mut v142: Option<i64> = None;
+let mut v143: Option<Vec<String>> = None;
+let mut v144: Option<bool> = None;
+let mut v145: Option<T_3_ast_Contract> = None;
+let mut v146: Option<String> = None;
+let mut v147: Option<Vec<String>> = None;
+let mut v148: Option<i64> = None;
+let mut v149: Option<i64> = None;
+let mut v150: Option<T_2_ir_Project> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(vec![]);
+            v3 = Some(String::from(""));
+            v4 = Some(((*aipl_read(&v0)).clone()).funcs.clone());
+            v5 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v6 = Some(0i64);
+            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); let __pm2 = (*aipl_read(&v2)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); pc = 1;
+        }
+        1 => {
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v5)).clone()));
+            if (*aipl_read(&v10)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v11 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v12 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v13 = Some(f_7_codegen_split_dot(aipl_read(&v12)));
+            v14 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v15 = Some(f_7_codegen_sig_params_of(aipl_read(&v1), aipl_read(&v14)));
+            v16 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v17 = Some(f_7_codegen_sig_ret_of(aipl_read(&v1), aipl_read(&v16)));
+            v18 = Some(0i64);
+            v19 = Some(((*aipl_read(&v13)).clone()).len() as i64);
+            v20 = Some(0i64);
+            v21 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v20)).clone()));
+            v22 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v19)).clone()));
+            v23 = Some(((*aipl_read(&v21)).clone()) || ((*aipl_read(&v22)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v41 = Some(1i64);
+            v42 = Some(((*aipl_read(&v7)).clone()).wrapping_add((*aipl_read(&v41)).clone()));
+            let __pm0 = (*aipl_read(&v42)).clone(); let __pm1 = (*aipl_read(&v33)).clone(); let __pm2 = (*aipl_read(&v40)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); pc = 1;
+        }
+        4 => {
+            v43 = Some(String::from("core"));
+            v44 = Some(vec![]);
+            v45 = Some(vec![]);
+            v46 = Some(T_3_ast_Ty::tint);
+            v47 = Some(f_2_ir_new_state(aipl_read(&v43), aipl_read(&v44), aipl_read(&v45), aipl_read(&v46)));
+            v48 = Some(((*aipl_read(&v0)).clone()).main_body.clone());
+            v49 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v47), aipl_read(&v48)));
+            v50 = Some(((*aipl_read(&v49)).clone()).err.clone());
+            v51 = Some(String::from(""));
+            v52 = Some(((*aipl_read(&v50)).clone()) != ((*aipl_read(&v51)).clone()));
+            if (*aipl_read(&v52)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        5 => {
+            aipl_trap("index out of bounds");
+        }
+        6 => {
+            v24 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v25 = Some(((*aipl_read(&v11)).clone()).args.clone());
+            v26 = Some(f_2_ir_new_state(aipl_read(&v24), aipl_read(&v25), aipl_read(&v15), aipl_read(&v17)));
+            v27 = Some(((*aipl_read(&v11)).clone()).body.clone());
+            v28 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v26), aipl_read(&v27)));
+            v29 = Some(((*aipl_read(&v28)).clone()).err.clone());
+            v30 = Some(String::from(""));
+            v31 = Some(((*aipl_read(&v29)).clone()) != ((*aipl_read(&v30)).clone()));
+            if (*aipl_read(&v31)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        7 => {
+            v32 = Some(((*aipl_read(&v28)).clone()).err.clone());
+            let __pm0 = (*aipl_read(&v32)).clone(); v33 = Some(__pm0); pc = 9;
+        }
+        8 => {
+            let __pm0 = (*aipl_read(&v8)).clone(); v33 = Some(__pm0); pc = 9;
+        }
+        9 => {
+            v34 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v35 = Some(((*aipl_read(&v11)).clone()).args.clone());
+            v36 = Some(String::from("pure"));
+            v37 = Some(((*aipl_read(&v28)).clone()).blocks.clone());
+            v38 = Some(((*aipl_read(&v28)).clone()).value_types.clone());
+            v39 = Some(T_2_ir_Func { name: (*aipl_read(&v34)).clone(), params: (*aipl_read(&v35)).clone(), param_tys: (*aipl_read(&v15)).clone(), ret: (*aipl_read(&v17)).clone(), effect: (*aipl_read(&v36)).clone(), blocks: (*aipl_read(&v37)).clone(), value_types: (*aipl_read(&v38)).clone() });
+            v40 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.push((*aipl_read(&v39)).clone()); tmp });
+             pc = 3;
+        }
+        10 => {
+            v53 = Some(((*aipl_read(&v49)).clone()).err.clone());
+            let __pm0 = (*aipl_read(&v53)).clone(); v54 = Some(__pm0); pc = 12;
+        }
+        11 => {
+            let __pm0 = (*aipl_read(&v8)).clone(); v54 = Some(__pm0); pc = 12;
+        }
+        12 => {
+            v55 = Some(((*aipl_read(&v49)).clone()).cur);
+            v56 = Some(0i64);
+            v57 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v56)).clone()));
+            if (*aipl_read(&v57)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        13 => {
+            v58 = Some(String::from("const"));
+            v59 = Some(vec![]);
+            v60 = Some(T_3_ast_Ty::tint);
+            v61 = Some(String::from("0"));
+            v62 = Some(vec![]);
+            v63 = Some(f_2_ir_emit(aipl_read(&v49), aipl_read(&v58), aipl_read(&v59), aipl_read(&v60), aipl_read(&v61), aipl_read(&v62)));
+            v64 = Some(String::from("return "));
+            v65 = Some(((*aipl_read(&v63)).clone()).value);
+            v66 = Some(f_2_ir_vs((*aipl_read(&v65)).clone()));
+            v67 = Some(format!("{}{}", (*aipl_read(&v64)).clone(), (*aipl_read(&v66)).clone()));
+            v68 = Some(f_2_ir_seal(aipl_read(&v63), aipl_read(&v67)));
+            let __pm0 = (*aipl_read(&v68)).clone(); v69 = Some(__pm0); pc = 15;
+        }
+        14 => {
+            let __pm0 = (*aipl_read(&v49)).clone(); v69 = Some(__pm0); pc = 15;
+        }
+        15 => {
+            v70 = Some(String::from("core.main"));
+            v71 = Some(vec![]);
+            v72 = Some(vec![]);
+            v73 = Some(T_3_ast_Ty::tint);
+            v74 = Some(String::from("io"));
+            v75 = Some(((*aipl_read(&v69)).clone()).blocks.clone());
+            v76 = Some(((*aipl_read(&v69)).clone()).value_types.clone());
+            v77 = Some(T_2_ir_Func { name: (*aipl_read(&v70)).clone(), params: (*aipl_read(&v71)).clone(), param_tys: (*aipl_read(&v72)).clone(), ret: (*aipl_read(&v73)).clone(), effect: (*aipl_read(&v74)).clone(), blocks: (*aipl_read(&v75)).clone(), value_types: (*aipl_read(&v76)).clone() });
+            v78 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.push((*aipl_read(&v77)).clone()); tmp });
+            v79 = Some(1i64);
+            let __pm0 = (*aipl_read(&v78)).clone(); let __pm1 = (*aipl_read(&v79)).clone(); v80 = Some(__pm0); v81 = Some(__pm1); pc = 16;
+        }
+        16 => {
+            v82 = Some(((*aipl_read(&v80)).clone()).len() as i64);
+            v83 = Some(((*aipl_read(&v81)).clone()) < ((*aipl_read(&v82)).clone()));
+            if (*aipl_read(&v83)).clone() {  pc = 17; } else {  pc = 18; }
+        }
+        17 => {
+            let __pm0 = (*aipl_read(&v80)).clone(); let __pm1 = (*aipl_read(&v81)).clone(); v84 = Some(__pm0); v85 = Some(__pm1); pc = 19;
+        }
+        18 => {
+            v138 = Some(vec![]);
+            v139 = Some(((*aipl_read(&v0)).clone()).contracts.clone());
+            v140 = Some(((*aipl_read(&v139)).clone()).len() as i64);
+            v141 = Some(0i64);
+            let __pm0 = (*aipl_read(&v141)).clone(); let __pm1 = (*aipl_read(&v138)).clone(); v142 = Some(__pm0); v143 = Some(__pm1); pc = 37;
+        }
+        19 => {
+            v86 = Some(0i64);
+            v87 = Some(((*aipl_read(&v85)).clone()) > ((*aipl_read(&v86)).clone()));
+            if (*aipl_read(&v87)).clone() {  pc = 22; } else {  pc = 24; }
+        }
+        20 => {
+            v106 = Some(((*aipl_read(&v84)).clone()).len() as i64);
+            v107 = Some(0i64);
+            v108 = Some(((*aipl_read(&v85)).clone()) < ((*aipl_read(&v107)).clone()));
+            v109 = Some(((*aipl_read(&v85)).clone()) >= ((*aipl_read(&v106)).clone()));
+            v110 = Some(((*aipl_read(&v108)).clone()) || ((*aipl_read(&v109)).clone()));
+            if (*aipl_read(&v110)).clone() {  pc = 29; } else {  pc = 30; }
+        }
+        21 => {
+            v136 = Some(1i64);
+            v137 = Some(((*aipl_read(&v81)).clone()).wrapping_add((*aipl_read(&v136)).clone()));
+            let __pm0 = (*aipl_read(&v84)).clone(); let __pm1 = (*aipl_read(&v137)).clone(); v80 = Some(__pm0); v81 = Some(__pm1); pc = 16;
+        }
+        22 => {
+            v88 = Some(((*aipl_read(&v84)).clone()).len() as i64);
+            v89 = Some(0i64);
+            v90 = Some(((*aipl_read(&v85)).clone()) < ((*aipl_read(&v89)).clone()));
+            v91 = Some(((*aipl_read(&v85)).clone()) >= ((*aipl_read(&v88)).clone()));
+            v92 = Some(((*aipl_read(&v90)).clone()) || ((*aipl_read(&v91)).clone()));
+            if (*aipl_read(&v92)).clone() {  pc = 25; } else {  pc = 26; }
+        }
+        23 => {
+            if (*aipl_read(&v105)).clone() {  pc = 20; } else {  pc = 21; }
+        }
+        24 => {
+            let __pm0 = (*aipl_read(&v87)).clone(); v105 = Some(__pm0); pc = 23;
+        }
+        25 => {
+            aipl_trap("index out of bounds");
+        }
+        26 => {
+            v93 = Some(((*aipl_read(&v84)).clone())[((*aipl_read(&v85)).clone()) as usize].clone());
+            v94 = Some(((*aipl_read(&v93)).clone()).name.clone());
+            v95 = Some(1i64);
+            v96 = Some(((*aipl_read(&v85)).clone()).wrapping_sub((*aipl_read(&v95)).clone()));
+            v97 = Some(((*aipl_read(&v84)).clone()).len() as i64);
+            v98 = Some(0i64);
+            v99 = Some(((*aipl_read(&v96)).clone()) < ((*aipl_read(&v98)).clone()));
+            v100 = Some(((*aipl_read(&v96)).clone()) >= ((*aipl_read(&v97)).clone()));
+            v101 = Some(((*aipl_read(&v99)).clone()) || ((*aipl_read(&v100)).clone()));
+            if (*aipl_read(&v101)).clone() {  pc = 27; } else {  pc = 28; }
+        }
+        27 => {
+            aipl_trap("index out of bounds");
+        }
+        28 => {
+            v102 = Some(((*aipl_read(&v84)).clone())[((*aipl_read(&v96)).clone()) as usize].clone());
+            v103 = Some(((*aipl_read(&v102)).clone()).name.clone());
+            v104 = Some(f_2_ir_str_less(aipl_read(&v94), aipl_read(&v103)));
+            let __pm0 = (*aipl_read(&v104)).clone(); v105 = Some(__pm0); pc = 23;
+        }
+        29 => {
+            aipl_trap("index out of bounds");
+        }
+        30 => {
+            v111 = Some(((*aipl_read(&v84)).clone())[((*aipl_read(&v85)).clone()) as usize].clone());
+            v112 = Some(((*aipl_read(&v84)).clone()).len() as i64);
+            v113 = Some(0i64);
+            v114 = Some(((*aipl_read(&v85)).clone()) < ((*aipl_read(&v113)).clone()));
+            v115 = Some(((*aipl_read(&v85)).clone()) >= ((*aipl_read(&v112)).clone()));
+            v116 = Some(((*aipl_read(&v114)).clone()) || ((*aipl_read(&v115)).clone()));
+            if (*aipl_read(&v116)).clone() {  pc = 31; } else {  pc = 32; }
+        }
+        31 => {
+            aipl_trap("index out of bounds");
+        }
+        32 => {
+            v117 = Some(1i64);
+            v118 = Some(((*aipl_read(&v85)).clone()).wrapping_sub((*aipl_read(&v117)).clone()));
+            v119 = Some(((*aipl_read(&v84)).clone()).len() as i64);
+            v120 = Some(0i64);
+            v121 = Some(((*aipl_read(&v118)).clone()) < ((*aipl_read(&v120)).clone()));
+            v122 = Some(((*aipl_read(&v118)).clone()) >= ((*aipl_read(&v119)).clone()));
+            v123 = Some(((*aipl_read(&v121)).clone()) || ((*aipl_read(&v122)).clone()));
+            if (*aipl_read(&v123)).clone() {  pc = 33; } else {  pc = 34; }
+        }
+        33 => {
+            aipl_trap("index out of bounds");
+        }
+        34 => {
+            v124 = Some(((*aipl_read(&v84)).clone())[((*aipl_read(&v118)).clone()) as usize].clone());
+            v125 = Some({ let mut tmp = (*aipl_read(&v84)).clone(); tmp[((*aipl_read(&v85)).clone()) as usize] = (*aipl_read(&v124)).clone(); tmp });
+            v126 = Some(1i64);
+            v127 = Some(((*aipl_read(&v85)).clone()).wrapping_sub((*aipl_read(&v126)).clone()));
+            v128 = Some(((*aipl_read(&v125)).clone()).len() as i64);
+            v129 = Some(0i64);
+            v130 = Some(((*aipl_read(&v127)).clone()) < ((*aipl_read(&v129)).clone()));
+            v131 = Some(((*aipl_read(&v127)).clone()) >= ((*aipl_read(&v128)).clone()));
+            v132 = Some(((*aipl_read(&v130)).clone()) || ((*aipl_read(&v131)).clone()));
+            if (*aipl_read(&v132)).clone() {  pc = 35; } else {  pc = 36; }
+        }
+        35 => {
+            aipl_trap("index out of bounds");
+        }
+        36 => {
+            v133 = Some({ let mut tmp = (*aipl_read(&v125)).clone(); tmp[((*aipl_read(&v127)).clone()) as usize] = (*aipl_read(&v111)).clone(); tmp });
+            v134 = Some(1i64);
+            v135 = Some(((*aipl_read(&v85)).clone()).wrapping_sub((*aipl_read(&v134)).clone()));
+            let __pm0 = (*aipl_read(&v133)).clone(); let __pm1 = (*aipl_read(&v135)).clone(); v84 = Some(__pm0); v85 = Some(__pm1); pc = 19;
+        }
+        37 => {
+            v144 = Some(((*aipl_read(&v142)).clone()) < ((*aipl_read(&v140)).clone()));
+            if (*aipl_read(&v144)).clone() {  pc = 38; } else {  pc = 40; }
+        }
+        38 => {
+            v145 = Some(((*aipl_read(&v139)).clone())[((*aipl_read(&v142)).clone()) as usize].clone());
+            v146 = Some(((*aipl_read(&v145)).clone()).target.clone());
+            v147 = Some({ let mut tmp = (*aipl_read(&v143)).clone(); tmp.push((*aipl_read(&v146)).clone()); tmp });
+             pc = 39;
+        }
+        39 => {
+            v148 = Some(1i64);
+            v149 = Some(((*aipl_read(&v142)).clone()).wrapping_add((*aipl_read(&v148)).clone()));
+            let __pm0 = (*aipl_read(&v149)).clone(); let __pm1 = (*aipl_read(&v147)).clone(); v142 = Some(__pm0); v143 = Some(__pm1); pc = 37;
+        }
+        40 => {
+            v150 = Some(T_2_ir_Project { funcs: (*aipl_read(&v80)).clone(), contracts: (*aipl_read(&v143)).clone(), err: (*aipl_read(&v54)).clone() });
+            return (*aipl_read(&v150)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_lower_for(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_name: &String, a_iter: &T_3_ast_Expr, a_body: &Vec<T_3_ast_Stmt>) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<T_3_ast_Expr> = None;
+let mut v5: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v6: Option<T_3_ast_Ty> = None;
+let mut v7: Option<T_2_ir_State> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<T_3_ast_Ty> = None;
+let mut v10: Option<Vec<T_3_ast_Ty>> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<T_3_ast_Ty> = None;
+let mut v17: Option<Vec<T_3_ast_Ty>> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<T_3_ast_Ty> = None;
+let mut v25: Option<String> = None;
+let mut v26: Option<T_2_ir_State> = None;
+let mut v27: Option<T_3_ast_Ty> = None;
+let mut v28: Option<T_2_ir_State> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<Vec<i64>> = None;
+let mut v31: Option<T_3_ast_Ty> = None;
+let mut v32: Option<String> = None;
+let mut v33: Option<Vec<String>> = None;
+let mut v34: Option<T_2_ir_State> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<String> = None;
+let mut v37: Option<Vec<i64>> = None;
+let mut v38: Option<T_3_ast_Ty> = None;
+let mut v39: Option<String> = None;
+let mut v40: Option<Vec<String>> = None;
+let mut v41: Option<T_2_ir_State> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<Vec<T_2_ir_Value>> = None;
+let mut v44: Option<Vec<String>> = None;
+let mut v45: Option<Vec<String>> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<T_2_ir_State> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<T_2_ir_State> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<T_2_ir_State> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<T_2_ir_State> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<String> = None;
+let mut v58: Option<T_2_ir_State> = None;
+let mut v59: Option<T_3_ast_Ty> = None;
+let mut v60: Option<T_2_ir_State> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<T_3_ast_Ty> = None;
+let mut v63: Option<T_2_ir_Incoming> = None;
+let mut v64: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v65: Option<T_2_ir_State> = None;
+let mut v66: Option<T_2_ir_State> = None;
+let mut v67: Option<T_2_ir_State> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<Vec<i64>> = None;
+let mut v70: Option<T_3_ast_Ty> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<Vec<String>> = None;
+let mut v73: Option<T_2_ir_State> = None;
+let mut v74: Option<String> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<String> = None;
+let mut v77: Option<String> = None;
+let mut v78: Option<String> = None;
+let mut v79: Option<String> = None;
+let mut v80: Option<String> = None;
+let mut v81: Option<String> = None;
+let mut v82: Option<String> = None;
+let mut v83: Option<String> = None;
+let mut v84: Option<String> = None;
+let mut v85: Option<String> = None;
+let mut v86: Option<T_2_ir_State> = None;
+let mut v87: Option<Vec<T_2_ir_Value>> = None;
+let mut v88: Option<T_7_codegen_GenEnv> = None;
+let mut v89: Option<Vec<T_2_ir_Loop>> = None;
+let mut v90: Option<Vec<T_2_ir_Side>> = None;
+let mut v91: Option<Vec<T_2_ir_Side>> = None;
+let mut v92: Option<T_2_ir_Loop> = None;
+let mut v93: Option<Vec<T_2_ir_Loop>> = None;
+let mut v94: Option<T_2_ir_State> = None;
+let mut v95: Option<T_2_ir_State> = None;
+let mut v96: Option<String> = None;
+let mut v97: Option<Vec<i64>> = None;
+let mut v98: Option<String> = None;
+let mut v99: Option<Vec<String>> = None;
+let mut v100: Option<T_2_ir_State> = None;
+let mut v101: Option<i64> = None;
+let mut v102: Option<T_2_ir_State> = None;
+let mut v103: Option<T_2_ir_State> = None;
+let mut v104: Option<Vec<T_2_ir_Loop>> = None;
+let mut v105: Option<Vec<T_2_ir_Loop>> = None;
+let mut v106: Option<i64> = None;
+let mut v107: Option<i64> = None;
+let mut v108: Option<i64> = None;
+let mut v109: Option<i64> = None;
+let mut v110: Option<i64> = None;
+let mut v111: Option<bool> = None;
+let mut v112: Option<bool> = None;
+let mut v113: Option<bool> = None;
+let mut v114: Option<T_2_ir_Loop> = None;
+let mut v115: Option<T_2_ir_State> = None;
+let mut v116: Option<Vec<T_2_ir_Side>> = None;
+let mut v117: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v118: Option<i64> = None;
+let mut v119: Option<i64> = None;
+let mut v120: Option<bool> = None;
+let mut v121: Option<Vec<T_2_ir_Value>> = None;
+let mut v122: Option<String> = None;
+let mut v123: Option<String> = None;
+let mut v124: Option<String> = None;
+let mut v125: Option<T_2_ir_State> = None;
+let mut v126: Option<T_2_ir_State> = None;
+let mut v127: Option<String> = None;
+let mut v128: Option<Vec<i64>> = None;
+let mut v129: Option<T_3_ast_Ty> = None;
+let mut v130: Option<String> = None;
+let mut v131: Option<Vec<String>> = None;
+let mut v132: Option<T_2_ir_State> = None;
+let mut v133: Option<String> = None;
+let mut v134: Option<i64> = None;
+let mut v135: Option<Vec<i64>> = None;
+let mut v136: Option<T_3_ast_Ty> = None;
+let mut v137: Option<String> = None;
+let mut v138: Option<Vec<String>> = None;
+let mut v139: Option<T_2_ir_State> = None;
+let mut v140: Option<i64> = None;
+let mut v141: Option<T_2_ir_Incoming> = None;
+let mut v142: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v143: Option<T_2_ir_Side> = None;
+let mut v144: Option<Vec<T_2_ir_Side>> = None;
+let mut v145: Option<String> = None;
+let mut v146: Option<String> = None;
+let mut v147: Option<String> = None;
+let mut v148: Option<T_2_ir_State> = None;
+let mut v149: Option<Vec<T_2_ir_Side>> = None;
+let mut v150: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v151: Option<T_2_ir_State> = None;
+let mut v152: Option<Vec<T_2_ir_Side>> = None;
+let mut v153: Option<i64> = None;
+let mut v154: Option<i64> = None;
+let mut v155: Option<i64> = None;
+let mut v156: Option<Vec<T_2_ir_Side>> = None;
+let mut v157: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v158: Option<T_2_ir_State> = None;
+let mut v159: Option<bool> = None;
+let mut v160: Option<T_2_ir_Side> = None;
+let mut v161: Option<i64> = None;
+let mut v162: Option<T_2_ir_State> = None;
+let mut v163: Option<String> = None;
+let mut v164: Option<Vec<i64>> = None;
+let mut v165: Option<T_3_ast_Ty> = None;
+let mut v166: Option<String> = None;
+let mut v167: Option<Vec<String>> = None;
+let mut v168: Option<T_2_ir_State> = None;
+let mut v169: Option<String> = None;
+let mut v170: Option<i64> = None;
+let mut v171: Option<Vec<i64>> = None;
+let mut v172: Option<T_3_ast_Ty> = None;
+let mut v173: Option<String> = None;
+let mut v174: Option<Vec<String>> = None;
+let mut v175: Option<T_2_ir_State> = None;
+let mut v176: Option<i64> = None;
+let mut v177: Option<i64> = None;
+let mut v178: Option<T_2_ir_Incoming> = None;
+let mut v179: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v180: Option<Vec<T_2_ir_Side>> = None;
+let mut v181: Option<i64> = None;
+let mut v182: Option<i64> = None;
+let mut v183: Option<i64> = None;
+let mut v184: Option<T_2_ir_State> = None;
+let mut v185: Option<Vec<T_2_ir_Block>> = None;
+let mut v186: Option<i64> = None;
+let mut v187: Option<i64> = None;
+let mut v188: Option<bool> = None;
+let mut v189: Option<bool> = None;
+let mut v190: Option<bool> = None;
+let mut v191: Option<T_2_ir_Block> = None;
+let mut v192: Option<Vec<T_2_ir_Phi>> = None;
+let mut v193: Option<i64> = None;
+let mut v194: Option<i64> = None;
+let mut v195: Option<i64> = None;
+let mut v196: Option<bool> = None;
+let mut v197: Option<bool> = None;
+let mut v198: Option<bool> = None;
+let mut v199: Option<T_2_ir_Phi> = None;
+let mut v200: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v201: Option<i64> = None;
+let mut v202: Option<i64> = None;
+let mut v203: Option<i64> = None;
+let mut v204: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v205: Option<bool> = None;
+let mut v206: Option<T_2_ir_Incoming> = None;
+let mut v207: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v208: Option<i64> = None;
+let mut v209: Option<i64> = None;
+let mut v210: Option<T_2_ir_Phi> = None;
+let mut v211: Option<i64> = None;
+let mut v212: Option<i64> = None;
+let mut v213: Option<i64> = None;
+let mut v214: Option<bool> = None;
+let mut v215: Option<bool> = None;
+let mut v216: Option<bool> = None;
+let mut v217: Option<Vec<T_2_ir_Phi>> = None;
+let mut v218: Option<T_2_ir_Block> = None;
+let mut v219: Option<i64> = None;
+let mut v220: Option<i64> = None;
+let mut v221: Option<bool> = None;
+let mut v222: Option<bool> = None;
+let mut v223: Option<bool> = None;
+let mut v224: Option<Vec<T_2_ir_Block>> = None;
+let mut v225: Option<T_2_ir_State> = None;
+let mut v226: Option<T_2_ir_State> = None;
+let mut v227: Option<T_2_ir_State> = None;
+let mut v228: Option<T_2_ir_State> = None;
+let mut v229: Option<Vec<T_2_ir_Side>> = None;
+let mut v230: Option<i64> = None;
+let mut v231: Option<i64> = None;
+let mut v232: Option<bool> = None;
+let mut v233: Option<T_2_ir_Side> = None;
+let mut v234: Option<Vec<T_2_ir_Side>> = None;
+let mut v235: Option<Vec<T_2_ir_Side>> = None;
+let mut v236: Option<i64> = None;
+let mut v237: Option<i64> = None;
+let mut v238: Option<i64> = None;
+let mut v239: Option<Vec<T_2_ir_Side>> = None;
+let mut v240: Option<bool> = None;
+let mut v241: Option<T_2_ir_Side> = None;
+let mut v242: Option<Vec<T_2_ir_Side>> = None;
+let mut v243: Option<i64> = None;
+let mut v244: Option<i64> = None;
+let mut v245: Option<T_2_ir_State> = None;
+let mut v246: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_name).clone());
+v4 = Some((*a_iter).clone());
+v5 = Some((*a_body).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v6 = Some(T_3_ast_Ty::tint);
+            v7 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v4), aipl_read(&v6)));
+            v8 = Some(((*aipl_read(&v7)).clone()).value);
+            v9 = Some(T_3_ast_Ty::tint);
+            v10 = Some(((*aipl_read(&v7)).clone()).value_types.clone());
+            v11 = Some(((*aipl_read(&v10)).clone()).len() as i64);
+            v12 = Some(0i64);
+            v13 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
+            if (*aipl_read(&v15)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            aipl_trap("index out of bounds");
+        }
+        2 => {
+            v16 = Some(((*aipl_read(&v10)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
+            match (*aipl_read(&v16)).clone() {T_3_ast_Ty::tarray(..) => {  pc = 3; } _ => {  pc = 4; } }
+        }
+        3 => {
+            v17 = Some(match aipl_read(&v16) { T_3_ast_Ty::tarray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v18 = Some(0i64);
+            v19 = Some(((*aipl_read(&v17)).clone()).len() as i64);
+            v20 = Some(0i64);
+            v21 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v20)).clone()));
+            v22 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v19)).clone()));
+            v23 = Some(((*aipl_read(&v21)).clone()) || ((*aipl_read(&v22)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        4 => {
+            v25 = Some(String::from("IR for requires array"));
+            v26 = Some({ let mut tmp = (*aipl_read(&v7)).clone(); tmp.err = (*aipl_read(&v25)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v26)).clone(); v27 = Some(__pm0); v28 = Some(__pm1); pc = 7;
+        }
+        5 => {
+            aipl_trap("index out of bounds");
+        }
+        6 => {
+            v24 = Some(((*aipl_read(&v17)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            let __pm0 = (*aipl_read(&v24)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); v27 = Some(__pm0); v28 = Some(__pm1); pc = 7;
+        }
+        7 => {
+            v29 = Some(String::from("len"));
+            v30 = Some(vec![(*aipl_read(&v8)).clone()]);
+            v31 = Some(T_3_ast_Ty::tint);
+            v32 = Some(String::from(""));
+            v33 = Some(vec![]);
+            v34 = Some(f_2_ir_emit(aipl_read(&v28), aipl_read(&v29), aipl_read(&v30), aipl_read(&v31), aipl_read(&v32), aipl_read(&v33)));
+            v35 = Some(((*aipl_read(&v34)).clone()).value);
+            v36 = Some(String::from("const"));
+            v37 = Some(vec![]);
+            v38 = Some(T_3_ast_Ty::tint);
+            v39 = Some(String::from("0"));
+            v40 = Some(vec![]);
+            v41 = Some(f_2_ir_emit(aipl_read(&v34), aipl_read(&v36), aipl_read(&v37), aipl_read(&v38), aipl_read(&v39), aipl_read(&v40)));
+            v42 = Some(((*aipl_read(&v41)).clone()).value);
+            v43 = Some(((*aipl_read(&v41)).clone()).vars.clone());
+            v44 = Some(vec![]);
+            v45 = Some(f_2_ir_assigned_names(aipl_read(&v5), aipl_read(&v43), aipl_read(&v44)));
+            v46 = Some(((*aipl_read(&v41)).clone()).cur);
+            v47 = Some(f_2_ir_block_new(aipl_read(&v41)));
+            v48 = Some(((*aipl_read(&v47)).clone()).value);
+            v49 = Some(f_2_ir_block_new(aipl_read(&v47)));
+            v50 = Some(((*aipl_read(&v49)).clone()).value);
+            v51 = Some(f_2_ir_block_new(aipl_read(&v49)));
+            v52 = Some(((*aipl_read(&v51)).clone()).value);
+            v53 = Some(f_2_ir_block_new(aipl_read(&v51)));
+            v54 = Some(((*aipl_read(&v53)).clone()).value);
+            v55 = Some(String::from("jump bb"));
+            v56 = Some(format!("{}", (*aipl_read(&v48)).clone()));
+            v57 = Some(format!("{}{}", (*aipl_read(&v55)).clone(), (*aipl_read(&v56)).clone()));
+            v58 = Some(f_2_ir_seal(aipl_read(&v53), aipl_read(&v57)));
+            v59 = Some(T_3_ast_Ty::tint);
+            v60 = Some(f_2_ir_fresh(aipl_read(&v58), aipl_read(&v59)));
+            v61 = Some(((*aipl_read(&v60)).clone()).value);
+            v62 = Some(T_3_ast_Ty::tint);
+            v63 = Some(T_2_ir_Incoming { block: (*aipl_read(&v46)).clone(), value: (*aipl_read(&v42)).clone() });
+            v64 = Some(vec![(*aipl_read(&v63)).clone()]);
+            v65 = Some(f_2_ir_add_phi(aipl_read(&v60), (*aipl_read(&v48)).clone(), (*aipl_read(&v61)).clone(), aipl_read(&v62), aipl_read(&v64)));
+            v66 = Some(f_2_ir_header_phis(aipl_read(&v65), aipl_read(&v45), (*aipl_read(&v48)).clone(), (*aipl_read(&v46)).clone()));
+            v67 = Some({ let mut tmp = (*aipl_read(&v66)).clone(); tmp.cur = (*aipl_read(&v48)).clone(); tmp });
+            v68 = Some(String::from("bin"));
+            v69 = Some(vec![(*aipl_read(&v61)).clone(), (*aipl_read(&v35)).clone()]);
+            v70 = Some(T_3_ast_Ty::tbool);
+            v71 = Some(String::from("lt"));
+            v72 = Some(vec![]);
+            v73 = Some(f_2_ir_emit(aipl_read(&v67), aipl_read(&v68), aipl_read(&v69), aipl_read(&v70), aipl_read(&v71), aipl_read(&v72)));
+            v74 = Some(String::from("branch "));
+            v75 = Some(((*aipl_read(&v73)).clone()).value);
+            v76 = Some(f_2_ir_vs((*aipl_read(&v75)).clone()));
+            v77 = Some(format!("{}{}", (*aipl_read(&v74)).clone(), (*aipl_read(&v76)).clone()));
+            v78 = Some(String::from(" bb"));
+            v79 = Some(format!("{}{}", (*aipl_read(&v77)).clone(), (*aipl_read(&v78)).clone()));
+            v80 = Some(format!("{}", (*aipl_read(&v50)).clone()));
+            v81 = Some(format!("{}{}", (*aipl_read(&v79)).clone(), (*aipl_read(&v80)).clone()));
+            v82 = Some(String::from(" bb"));
+            v83 = Some(format!("{}{}", (*aipl_read(&v81)).clone(), (*aipl_read(&v82)).clone()));
+            v84 = Some(format!("{}", (*aipl_read(&v54)).clone()));
+            v85 = Some(format!("{}{}", (*aipl_read(&v83)).clone(), (*aipl_read(&v84)).clone()));
+            v86 = Some(f_2_ir_seal(aipl_read(&v73), aipl_read(&v85)));
+            v87 = Some(((*aipl_read(&v86)).clone()).vars.clone());
+            v88 = Some(((*aipl_read(&v86)).clone()).env.clone());
+            v89 = Some(((*aipl_read(&v86)).clone()).loops.clone());
+            v90 = Some(vec![]);
+            v91 = Some(vec![]);
+            v92 = Some(T_2_ir_Loop { header: (*aipl_read(&v48)).clone(), exit_block: (*aipl_read(&v54)).clone(), continues: (*aipl_read(&v90)).clone(), breaks: (*aipl_read(&v91)).clone() });
+            v93 = Some({ let mut tmp = (*aipl_read(&v89)).clone(); tmp.push((*aipl_read(&v92)).clone()); tmp });
+            v94 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.loops = (*aipl_read(&v93)).clone(); tmp });
+            v95 = Some({ let mut tmp = (*aipl_read(&v94)).clone(); tmp.cur = (*aipl_read(&v50)).clone(); tmp });
+            v96 = Some(String::from("index"));
+            v97 = Some(vec![(*aipl_read(&v8)).clone(), (*aipl_read(&v61)).clone()]);
+            v98 = Some(String::from(""));
+            v99 = Some(vec![]);
+            v100 = Some(f_2_ir_emit(aipl_read(&v95), aipl_read(&v96), aipl_read(&v97), aipl_read(&v27), aipl_read(&v98), aipl_read(&v99)));
+            v101 = Some(((*aipl_read(&v100)).clone()).value);
+            v102 = Some(f_2_ir_bind(aipl_read(&v100), aipl_read(&v3), (*aipl_read(&v101)).clone(), aipl_read(&v27)));
+            v103 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v102), aipl_read(&v5)));
+            v104 = Some(((*aipl_read(&v103)).clone()).loops.clone());
+            v105 = Some(((*aipl_read(&v103)).clone()).loops.clone());
+            v106 = Some(((*aipl_read(&v105)).clone()).len() as i64);
+            v107 = Some(1i64);
+            v108 = Some(((*aipl_read(&v106)).clone()).wrapping_sub((*aipl_read(&v107)).clone()));
+            v109 = Some(((*aipl_read(&v104)).clone()).len() as i64);
+            v110 = Some(0i64);
+            v111 = Some(((*aipl_read(&v108)).clone()) < ((*aipl_read(&v110)).clone()));
+            v112 = Some(((*aipl_read(&v108)).clone()) >= ((*aipl_read(&v109)).clone()));
+            v113 = Some(((*aipl_read(&v111)).clone()) || ((*aipl_read(&v112)).clone()));
+            if (*aipl_read(&v113)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        8 => {
+            aipl_trap("index out of bounds");
+        }
+        9 => {
+            v114 = Some(((*aipl_read(&v104)).clone())[((*aipl_read(&v108)).clone()) as usize].clone());
+            v115 = Some(f_2_ir_pop_loop(aipl_read(&v103)));
+            v116 = Some(vec![]);
+            v117 = Some(vec![]);
+            v118 = Some(((*aipl_read(&v115)).clone()).cur);
+            v119 = Some(0i64);
+            v120 = Some(((*aipl_read(&v118)).clone()) >= ((*aipl_read(&v119)).clone()));
+            if (*aipl_read(&v120)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        10 => {
+            v121 = Some(((*aipl_read(&v115)).clone()).vars.clone());
+            v122 = Some(String::from("jump bb"));
+            v123 = Some(format!("{}", (*aipl_read(&v52)).clone()));
+            v124 = Some(format!("{}{}", (*aipl_read(&v122)).clone(), (*aipl_read(&v123)).clone()));
+            v125 = Some(f_2_ir_seal(aipl_read(&v115), aipl_read(&v124)));
+            v126 = Some({ let mut tmp = (*aipl_read(&v125)).clone(); tmp.cur = (*aipl_read(&v52)).clone(); tmp });
+            v127 = Some(String::from("const"));
+            v128 = Some(vec![]);
+            v129 = Some(T_3_ast_Ty::tint);
+            v130 = Some(String::from("1"));
+            v131 = Some(vec![]);
+            v132 = Some(f_2_ir_emit(aipl_read(&v126), aipl_read(&v127), aipl_read(&v128), aipl_read(&v129), aipl_read(&v130), aipl_read(&v131)));
+            v133 = Some(String::from("bin"));
+            v134 = Some(((*aipl_read(&v132)).clone()).value);
+            v135 = Some(vec![(*aipl_read(&v61)).clone(), (*aipl_read(&v134)).clone()]);
+            v136 = Some(T_3_ast_Ty::tint);
+            v137 = Some(String::from("add"));
+            v138 = Some(vec![]);
+            v139 = Some(f_2_ir_emit(aipl_read(&v132), aipl_read(&v133), aipl_read(&v135), aipl_read(&v136), aipl_read(&v137), aipl_read(&v138)));
+            v140 = Some(((*aipl_read(&v139)).clone()).value);
+            v141 = Some(T_2_ir_Incoming { block: (*aipl_read(&v52)).clone(), value: (*aipl_read(&v140)).clone() });
+            v142 = Some({ let mut tmp = (*aipl_read(&v117)).clone(); tmp.push((*aipl_read(&v141)).clone()); tmp });
+            v143 = Some(T_2_ir_Side { block: (*aipl_read(&v52)).clone(), vars: (*aipl_read(&v121)).clone() });
+            v144 = Some({ let mut tmp = (*aipl_read(&v116)).clone(); tmp.push((*aipl_read(&v143)).clone()); tmp });
+            v145 = Some(String::from("jump bb"));
+            v146 = Some(format!("{}", (*aipl_read(&v48)).clone()));
+            v147 = Some(format!("{}{}", (*aipl_read(&v145)).clone(), (*aipl_read(&v146)).clone()));
+            v148 = Some(f_2_ir_seal(aipl_read(&v139), aipl_read(&v147)));
+            let __pm0 = (*aipl_read(&v144)).clone(); let __pm1 = (*aipl_read(&v142)).clone(); let __pm2 = (*aipl_read(&v148)).clone(); v149 = Some(__pm0); v150 = Some(__pm1); v151 = Some(__pm2); pc = 12;
+        }
+        11 => {
+            let __pm0 = (*aipl_read(&v116)).clone(); let __pm1 = (*aipl_read(&v117)).clone(); let __pm2 = (*aipl_read(&v115)).clone(); v149 = Some(__pm0); v150 = Some(__pm1); v151 = Some(__pm2); pc = 12;
+        }
+        12 => {
+            v152 = Some(((*aipl_read(&v114)).clone()).continues.clone());
+            v153 = Some(((*aipl_read(&v152)).clone()).len() as i64);
+            v154 = Some(0i64);
+            let __pm0 = (*aipl_read(&v154)).clone(); let __pm1 = (*aipl_read(&v149)).clone(); let __pm2 = (*aipl_read(&v150)).clone(); let __pm3 = (*aipl_read(&v151)).clone(); v155 = Some(__pm0); v156 = Some(__pm1); v157 = Some(__pm2); v158 = Some(__pm3); pc = 13;
+        }
+        13 => {
+            v159 = Some(((*aipl_read(&v155)).clone()) < ((*aipl_read(&v153)).clone()));
+            if (*aipl_read(&v159)).clone() {  pc = 14; } else {  pc = 16; }
+        }
+        14 => {
+            v160 = Some(((*aipl_read(&v152)).clone())[((*aipl_read(&v155)).clone()) as usize].clone());
+            v161 = Some(((*aipl_read(&v160)).clone()).block);
+            v162 = Some({ let mut tmp = (*aipl_read(&v158)).clone(); tmp.cur = (*aipl_read(&v161)).clone(); tmp });
+            v163 = Some(String::from("const"));
+            v164 = Some(vec![]);
+            v165 = Some(T_3_ast_Ty::tint);
+            v166 = Some(String::from("1"));
+            v167 = Some(vec![]);
+            v168 = Some(f_2_ir_emit(aipl_read(&v162), aipl_read(&v163), aipl_read(&v164), aipl_read(&v165), aipl_read(&v166), aipl_read(&v167)));
+            v169 = Some(String::from("bin"));
+            v170 = Some(((*aipl_read(&v168)).clone()).value);
+            v171 = Some(vec![(*aipl_read(&v61)).clone(), (*aipl_read(&v170)).clone()]);
+            v172 = Some(T_3_ast_Ty::tint);
+            v173 = Some(String::from("add"));
+            v174 = Some(vec![]);
+            v175 = Some(f_2_ir_emit(aipl_read(&v168), aipl_read(&v169), aipl_read(&v171), aipl_read(&v172), aipl_read(&v173), aipl_read(&v174)));
+            v176 = Some(((*aipl_read(&v160)).clone()).block);
+            v177 = Some(((*aipl_read(&v175)).clone()).value);
+            v178 = Some(T_2_ir_Incoming { block: (*aipl_read(&v176)).clone(), value: (*aipl_read(&v177)).clone() });
+            v179 = Some({ let mut tmp = (*aipl_read(&v157)).clone(); tmp.push((*aipl_read(&v178)).clone()); tmp });
+            v180 = Some({ let mut tmp = (*aipl_read(&v156)).clone(); tmp.push((*aipl_read(&v160)).clone()); tmp });
+             pc = 15;
+        }
+        15 => {
+            v181 = Some(1i64);
+            v182 = Some(((*aipl_read(&v155)).clone()).wrapping_add((*aipl_read(&v181)).clone()));
+            let __pm0 = (*aipl_read(&v182)).clone(); let __pm1 = (*aipl_read(&v180)).clone(); let __pm2 = (*aipl_read(&v179)).clone(); let __pm3 = (*aipl_read(&v175)).clone(); v155 = Some(__pm0); v156 = Some(__pm1); v157 = Some(__pm2); v158 = Some(__pm3); pc = 13;
+        }
+        16 => {
+            v183 = Some(1i64);
+            v184 = Some(f_2_ir_add_backedges(aipl_read(&v158), (*aipl_read(&v48)).clone(), (*aipl_read(&v183)).clone(), aipl_read(&v45), aipl_read(&v156)));
+            v185 = Some(((*aipl_read(&v184)).clone()).blocks.clone());
+            v186 = Some(((*aipl_read(&v185)).clone()).len() as i64);
+            v187 = Some(0i64);
+            v188 = Some(((*aipl_read(&v48)).clone()) < ((*aipl_read(&v187)).clone()));
+            v189 = Some(((*aipl_read(&v48)).clone()) >= ((*aipl_read(&v186)).clone()));
+            v190 = Some(((*aipl_read(&v188)).clone()) || ((*aipl_read(&v189)).clone()));
+            if (*aipl_read(&v190)).clone() {  pc = 17; } else {  pc = 18; }
+        }
+        17 => {
+            aipl_trap("index out of bounds");
+        }
+        18 => {
+            v191 = Some(((*aipl_read(&v185)).clone())[((*aipl_read(&v48)).clone()) as usize].clone());
+            v192 = Some(((*aipl_read(&v191)).clone()).phis.clone());
+            v193 = Some(0i64);
+            v194 = Some(((*aipl_read(&v192)).clone()).len() as i64);
+            v195 = Some(0i64);
+            v196 = Some(((*aipl_read(&v193)).clone()) < ((*aipl_read(&v195)).clone()));
+            v197 = Some(((*aipl_read(&v193)).clone()) >= ((*aipl_read(&v194)).clone()));
+            v198 = Some(((*aipl_read(&v196)).clone()) || ((*aipl_read(&v197)).clone()));
+            if (*aipl_read(&v198)).clone() {  pc = 19; } else {  pc = 20; }
+        }
+        19 => {
+            aipl_trap("index out of bounds");
+        }
+        20 => {
+            v199 = Some(((*aipl_read(&v192)).clone())[((*aipl_read(&v193)).clone()) as usize].clone());
+            v200 = Some(((*aipl_read(&v199)).clone()).incoming.clone());
+            v201 = Some(((*aipl_read(&v157)).clone()).len() as i64);
+            v202 = Some(0i64);
+            let __pm0 = (*aipl_read(&v202)).clone(); let __pm1 = (*aipl_read(&v200)).clone(); v203 = Some(__pm0); v204 = Some(__pm1); pc = 21;
+        }
+        21 => {
+            v205 = Some(((*aipl_read(&v203)).clone()) < ((*aipl_read(&v201)).clone()));
+            if (*aipl_read(&v205)).clone() {  pc = 22; } else {  pc = 24; }
+        }
+        22 => {
+            v206 = Some(((*aipl_read(&v157)).clone())[((*aipl_read(&v203)).clone()) as usize].clone());
+            v207 = Some({ let mut tmp = (*aipl_read(&v204)).clone(); tmp.push((*aipl_read(&v206)).clone()); tmp });
+             pc = 23;
+        }
+        23 => {
+            v208 = Some(1i64);
+            v209 = Some(((*aipl_read(&v203)).clone()).wrapping_add((*aipl_read(&v208)).clone()));
+            let __pm0 = (*aipl_read(&v209)).clone(); let __pm1 = (*aipl_read(&v207)).clone(); v203 = Some(__pm0); v204 = Some(__pm1); pc = 21;
+        }
+        24 => {
+            v210 = Some({ let mut tmp = (*aipl_read(&v199)).clone(); tmp.incoming = (*aipl_read(&v204)).clone(); tmp });
+            v211 = Some(0i64);
+            v212 = Some(((*aipl_read(&v192)).clone()).len() as i64);
+            v213 = Some(0i64);
+            v214 = Some(((*aipl_read(&v211)).clone()) < ((*aipl_read(&v213)).clone()));
+            v215 = Some(((*aipl_read(&v211)).clone()) >= ((*aipl_read(&v212)).clone()));
+            v216 = Some(((*aipl_read(&v214)).clone()) || ((*aipl_read(&v215)).clone()));
+            if (*aipl_read(&v216)).clone() {  pc = 25; } else {  pc = 26; }
+        }
+        25 => {
+            aipl_trap("index out of bounds");
+        }
+        26 => {
+            v217 = Some({ let mut tmp = (*aipl_read(&v192)).clone(); tmp[((*aipl_read(&v211)).clone()) as usize] = (*aipl_read(&v210)).clone(); tmp });
+            v218 = Some({ let mut tmp = (*aipl_read(&v191)).clone(); tmp.phis = (*aipl_read(&v217)).clone(); tmp });
+            v219 = Some(((*aipl_read(&v185)).clone()).len() as i64);
+            v220 = Some(0i64);
+            v221 = Some(((*aipl_read(&v48)).clone()) < ((*aipl_read(&v220)).clone()));
+            v222 = Some(((*aipl_read(&v48)).clone()) >= ((*aipl_read(&v219)).clone()));
+            v223 = Some(((*aipl_read(&v221)).clone()) || ((*aipl_read(&v222)).clone()));
+            if (*aipl_read(&v223)).clone() {  pc = 27; } else {  pc = 28; }
+        }
+        27 => {
+            aipl_trap("index out of bounds");
+        }
+        28 => {
+            v224 = Some({ let mut tmp = (*aipl_read(&v185)).clone(); tmp[((*aipl_read(&v48)).clone()) as usize] = (*aipl_read(&v218)).clone(); tmp });
+            v225 = Some({ let mut tmp = (*aipl_read(&v184)).clone(); tmp.blocks = (*aipl_read(&v224)).clone(); tmp });
+            v226 = Some({ let mut tmp = (*aipl_read(&v225)).clone(); tmp.cur = (*aipl_read(&v54)).clone(); tmp });
+            v227 = Some({ let mut tmp = (*aipl_read(&v226)).clone(); tmp.vars = (*aipl_read(&v87)).clone(); tmp });
+            v228 = Some({ let mut tmp = (*aipl_read(&v227)).clone(); tmp.env = (*aipl_read(&v88)).clone(); tmp });
+            v229 = Some(((*aipl_read(&v114)).clone()).breaks.clone());
+            v230 = Some(((*aipl_read(&v229)).clone()).len() as i64);
+            v231 = Some(0i64);
+            v232 = Some(((*aipl_read(&v230)).clone()) > ((*aipl_read(&v231)).clone()));
+            if (*aipl_read(&v232)).clone() {  pc = 29; } else {  pc = 30; }
+        }
+        29 => {
+            v233 = Some(T_2_ir_Side { block: (*aipl_read(&v48)).clone(), vars: (*aipl_read(&v87)).clone() });
+            v234 = Some(vec![(*aipl_read(&v233)).clone()]);
+            v235 = Some(((*aipl_read(&v114)).clone()).breaks.clone());
+            v236 = Some(((*aipl_read(&v235)).clone()).len() as i64);
+            v237 = Some(0i64);
+            let __pm0 = (*aipl_read(&v237)).clone(); let __pm1 = (*aipl_read(&v234)).clone(); v238 = Some(__pm0); v239 = Some(__pm1); pc = 31;
+        }
+        30 => {
+            let __pm0 = (*aipl_read(&v228)).clone(); v246 = Some(__pm0); pc = 35;
+        }
+        31 => {
+            v240 = Some(((*aipl_read(&v238)).clone()) < ((*aipl_read(&v236)).clone()));
+            if (*aipl_read(&v240)).clone() {  pc = 32; } else {  pc = 34; }
+        }
+        32 => {
+            v241 = Some(((*aipl_read(&v235)).clone())[((*aipl_read(&v238)).clone()) as usize].clone());
+            v242 = Some({ let mut tmp = (*aipl_read(&v239)).clone(); tmp.push((*aipl_read(&v241)).clone()); tmp });
+             pc = 33;
+        }
+        33 => {
+            v243 = Some(1i64);
+            v244 = Some(((*aipl_read(&v238)).clone()).wrapping_add((*aipl_read(&v243)).clone()));
+            let __pm0 = (*aipl_read(&v244)).clone(); let __pm1 = (*aipl_read(&v242)).clone(); v238 = Some(__pm0); v239 = Some(__pm1); pc = 31;
+        }
+        34 => {
+            v245 = Some(f_2_ir_merge_vars(aipl_read(&v228), aipl_read(&v87), aipl_read(&v239)));
+            let __pm0 = (*aipl_read(&v245)).clone(); v246 = Some(__pm0); pc = 35;
+        }
+        35 => {
+            return (*aipl_read(&v246)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_lower_if(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_cond: &T_3_ast_Expr, a_yes: &Vec<T_3_ast_Stmt>, a_no: &Vec<T_3_ast_Stmt>) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<T_3_ast_Expr> = None;
+let mut v4: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v5: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v6: Option<T_3_ast_Ty> = None;
+let mut v7: Option<T_2_ir_State> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<T_2_ir_State> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<T_2_ir_State> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<String> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<String> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<String> = None;
+let mut v24: Option<T_2_ir_State> = None;
+let mut v25: Option<Vec<T_2_ir_Value>> = None;
+let mut v26: Option<T_7_codegen_GenEnv> = None;
+let mut v27: Option<T_2_ir_State> = None;
+let mut v28: Option<T_2_ir_State> = None;
+let mut v29: Option<Vec<T_2_ir_Side>> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<Vec<T_2_ir_Value>> = None;
+let mut v35: Option<T_2_ir_Side> = None;
+let mut v36: Option<Vec<T_2_ir_Side>> = None;
+let mut v37: Option<Vec<T_2_ir_Side>> = None;
+let mut v38: Option<T_2_ir_State> = None;
+let mut v39: Option<T_2_ir_State> = None;
+let mut v40: Option<T_2_ir_State> = None;
+let mut v41: Option<T_2_ir_State> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<Vec<T_2_ir_Value>> = None;
+let mut v47: Option<T_2_ir_Side> = None;
+let mut v48: Option<Vec<T_2_ir_Side>> = None;
+let mut v49: Option<Vec<T_2_ir_Side>> = None;
+let mut v50: Option<T_2_ir_State> = None;
+let mut v51: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_cond).clone());
+v4 = Some((*a_yes).clone());
+v5 = Some((*a_no).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v6 = Some(T_3_ast_Ty::tbool);
+            v7 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3), aipl_read(&v6)));
+            v8 = Some(((*aipl_read(&v7)).clone()).value);
+            v9 = Some(f_2_ir_block_new(aipl_read(&v7)));
+            v10 = Some(((*aipl_read(&v9)).clone()).value);
+            v11 = Some(f_2_ir_block_new(aipl_read(&v9)));
+            v12 = Some(((*aipl_read(&v11)).clone()).value);
+            v13 = Some(String::from("branch "));
+            v14 = Some(f_2_ir_vs((*aipl_read(&v8)).clone()));
+            v15 = Some(format!("{}{}", (*aipl_read(&v13)).clone(), (*aipl_read(&v14)).clone()));
+            v16 = Some(String::from(" bb"));
+            v17 = Some(format!("{}{}", (*aipl_read(&v15)).clone(), (*aipl_read(&v16)).clone()));
+            v18 = Some(format!("{}", (*aipl_read(&v10)).clone()));
+            v19 = Some(format!("{}{}", (*aipl_read(&v17)).clone(), (*aipl_read(&v18)).clone()));
+            v20 = Some(String::from(" bb"));
+            v21 = Some(format!("{}{}", (*aipl_read(&v19)).clone(), (*aipl_read(&v20)).clone()));
+            v22 = Some(format!("{}", (*aipl_read(&v12)).clone()));
+            v23 = Some(format!("{}{}", (*aipl_read(&v21)).clone(), (*aipl_read(&v22)).clone()));
+            v24 = Some(f_2_ir_seal(aipl_read(&v11), aipl_read(&v23)));
+            v25 = Some(((*aipl_read(&v24)).clone()).vars.clone());
+            v26 = Some(((*aipl_read(&v24)).clone()).env.clone());
+            v27 = Some({ let mut tmp = (*aipl_read(&v24)).clone(); tmp.cur = (*aipl_read(&v10)).clone(); tmp });
+            v28 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v27), aipl_read(&v4)));
+            v29 = Some(vec![]);
+            v30 = Some(((*aipl_read(&v28)).clone()).cur);
+            v31 = Some(0i64);
+            v32 = Some(((*aipl_read(&v30)).clone()) >= ((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v33 = Some(((*aipl_read(&v28)).clone()).cur);
+            v34 = Some(((*aipl_read(&v28)).clone()).vars.clone());
+            v35 = Some(T_2_ir_Side { block: (*aipl_read(&v33)).clone(), vars: (*aipl_read(&v34)).clone() });
+            v36 = Some({ let mut tmp = (*aipl_read(&v29)).clone(); tmp.push((*aipl_read(&v35)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v36)).clone(); v37 = Some(__pm0); pc = 3;
+        }
+        2 => {
+            let __pm0 = (*aipl_read(&v29)).clone(); v37 = Some(__pm0); pc = 3;
+        }
+        3 => {
+            v38 = Some({ let mut tmp = (*aipl_read(&v28)).clone(); tmp.vars = (*aipl_read(&v25)).clone(); tmp });
+            v39 = Some({ let mut tmp = (*aipl_read(&v38)).clone(); tmp.env = (*aipl_read(&v26)).clone(); tmp });
+            v40 = Some({ let mut tmp = (*aipl_read(&v39)).clone(); tmp.cur = (*aipl_read(&v12)).clone(); tmp });
+            v41 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v40), aipl_read(&v5)));
+            v42 = Some(((*aipl_read(&v41)).clone()).cur);
+            v43 = Some(0i64);
+            v44 = Some(((*aipl_read(&v42)).clone()) >= ((*aipl_read(&v43)).clone()));
+            if (*aipl_read(&v44)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        4 => {
+            v45 = Some(((*aipl_read(&v41)).clone()).cur);
+            v46 = Some(((*aipl_read(&v41)).clone()).vars.clone());
+            v47 = Some(T_2_ir_Side { block: (*aipl_read(&v45)).clone(), vars: (*aipl_read(&v46)).clone() });
+            v48 = Some({ let mut tmp = (*aipl_read(&v37)).clone(); tmp.push((*aipl_read(&v47)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v48)).clone(); v49 = Some(__pm0); pc = 6;
+        }
+        5 => {
+            let __pm0 = (*aipl_read(&v37)).clone(); v49 = Some(__pm0); pc = 6;
+        }
+        6 => {
+            v50 = Some({ let mut tmp = (*aipl_read(&v41)).clone(); tmp.env = (*aipl_read(&v26)).clone(); tmp });
+            v51 = Some(f_2_ir_join_sides(aipl_read(&v50), aipl_read(&v25), aipl_read(&v49)));
+            return (*aipl_read(&v51)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_lower_match(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_scrut: &T_3_ast_Expr, a_arms: &Vec<T_3_ast_Arm>) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<T_3_ast_Expr> = None;
+let mut v4: Option<Vec<T_3_ast_Arm>> = None;
+let mut v5: Option<T_3_ast_Ty> = None;
+let mut v6: Option<T_2_ir_State> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<Vec<T_3_ast_Ty>> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<T_3_ast_Ty> = None;
+let mut v15: Option<Vec<T_2_ir_Value>> = None;
+let mut v16: Option<T_7_codegen_GenEnv> = None;
+let mut v17: Option<Vec<i64>> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<String> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<String> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<i64> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<Vec<i64>> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<T_2_ir_State> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<T_3_ast_Arm> = None;
+let mut v37: Option<T_2_ir_State> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<Vec<i64>> = None;
+let mut v40: Option<String> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<bool> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<bool> = None;
+let mut v46: Option<String> = None;
+let mut v47: Option<String> = None;
+let mut v48: Option<String> = None;
+let mut v49: Option<String> = None;
+let mut v50: Option<String> = None;
+let mut v51: Option<String> = None;
+let mut v52: Option<String> = None;
+let mut v53: Option<i64> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<String> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<i64> = None;
+let mut v63: Option<i64> = None;
+let mut v64: Option<bool> = None;
+let mut v65: Option<String> = None;
+let mut v66: Option<String> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<String> = None;
+let mut v70: Option<String> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<T_2_ir_State> = None;
+let mut v73: Option<Vec<T_2_ir_Side>> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<i64> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<Vec<T_2_ir_Side>> = None;
+let mut v80: Option<T_2_ir_State> = None;
+let mut v81: Option<bool> = None;
+let mut v82: Option<T_3_ast_Arm> = None;
+let mut v83: Option<i64> = None;
+let mut v84: Option<i64> = None;
+let mut v85: Option<bool> = None;
+let mut v86: Option<bool> = None;
+let mut v87: Option<bool> = None;
+let mut v88: Option<i64> = None;
+let mut v89: Option<T_2_ir_State> = None;
+let mut v90: Option<T_2_ir_State> = None;
+let mut v91: Option<T_2_ir_State> = None;
+let mut v92: Option<String> = None;
+let mut v93: Option<String> = None;
+let mut v94: Option<bool> = None;
+let mut v95: Option<String> = None;
+let mut v96: Option<Vec<T_3_ast_Ty>> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<Vec<String>> = None;
+let mut v99: Option<i64> = None;
+let mut v100: Option<i64> = None;
+let mut v101: Option<i64> = None;
+let mut v102: Option<i64> = None;
+let mut v103: Option<T_2_ir_State> = None;
+let mut v104: Option<bool> = None;
+let mut v105: Option<String> = None;
+let mut v106: Option<String> = None;
+let mut v107: Option<bool> = None;
+let mut v108: Option<String> = None;
+let mut v109: Option<Vec<i64>> = None;
+let mut v110: Option<i64> = None;
+let mut v111: Option<i64> = None;
+let mut v112: Option<bool> = None;
+let mut v113: Option<bool> = None;
+let mut v114: Option<bool> = None;
+let mut v115: Option<T_3_ast_Ty> = None;
+let mut v116: Option<String> = None;
+let mut v117: Option<Vec<String>> = None;
+let mut v118: Option<T_2_ir_State> = None;
+let mut v119: Option<i64> = None;
+let mut v120: Option<i64> = None;
+let mut v121: Option<i64> = None;
+let mut v122: Option<bool> = None;
+let mut v123: Option<bool> = None;
+let mut v124: Option<bool> = None;
+let mut v125: Option<T_3_ast_Ty> = None;
+let mut v126: Option<T_2_ir_State> = None;
+let mut v127: Option<T_2_ir_State> = None;
+let mut v128: Option<i64> = None;
+let mut v129: Option<i64> = None;
+let mut v130: Option<i64> = None;
+let mut v131: Option<i64> = None;
+let mut v132: Option<T_2_ir_State> = None;
+let mut v133: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v134: Option<T_2_ir_State> = None;
+let mut v135: Option<i64> = None;
+let mut v136: Option<i64> = None;
+let mut v137: Option<bool> = None;
+let mut v138: Option<i64> = None;
+let mut v139: Option<Vec<T_2_ir_Value>> = None;
+let mut v140: Option<T_2_ir_Side> = None;
+let mut v141: Option<Vec<T_2_ir_Side>> = None;
+let mut v142: Option<Vec<T_2_ir_Side>> = None;
+let mut v143: Option<i64> = None;
+let mut v144: Option<i64> = None;
+let mut v145: Option<i64> = None;
+let mut v146: Option<i64> = None;
+let mut v147: Option<T_2_ir_State> = None;
+let mut v148: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_scrut).clone());
+v4 = Some((*a_arms).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v5 = Some(T_3_ast_Ty::tint);
+            v6 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v3), aipl_read(&v5)));
+            v7 = Some(((*aipl_read(&v6)).clone()).value);
+            v8 = Some(((*aipl_read(&v6)).clone()).value_types.clone());
+            v9 = Some(((*aipl_read(&v8)).clone()).len() as i64);
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v9)).clone()));
+            v13 = Some(((*aipl_read(&v11)).clone()) || ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v13)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            aipl_trap("index out of bounds");
+        }
+        2 => {
+            v14 = Some(((*aipl_read(&v8)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v15 = Some(((*aipl_read(&v6)).clone()).vars.clone());
+            v16 = Some(((*aipl_read(&v6)).clone()).env.clone());
+            v17 = Some(vec![]);
+            v18 = Some(String::from("match "));
+            v19 = Some(f_2_ir_vs((*aipl_read(&v7)).clone()));
+            v20 = Some(format!("{}{}", (*aipl_read(&v18)).clone(), (*aipl_read(&v19)).clone()));
+            v21 = Some(String::from(" { "));
+            v22 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v21)).clone()));
+            v23 = Some(0i64);
+            v24 = Some(0i64);
+            v25 = Some(1i64);
+            v26 = Some(((*aipl_read(&v24)).clone()).wrapping_sub((*aipl_read(&v25)).clone()));
+            v27 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v28 = Some(0i64);
+            let __pm0 = (*aipl_read(&v28)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); let __pm2 = (*aipl_read(&v26)).clone(); let __pm3 = (*aipl_read(&v23)).clone(); let __pm4 = (*aipl_read(&v6)).clone(); let __pm5 = (*aipl_read(&v22)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); v31 = Some(__pm2); v32 = Some(__pm3); v33 = Some(__pm4); v34 = Some(__pm5); pc = 3;
+        }
+        3 => {
+            v35 = Some(((*aipl_read(&v29)).clone()) < ((*aipl_read(&v27)).clone()));
+            if (*aipl_read(&v35)).clone() {  pc = 4; } else {  pc = 6; }
+        }
+        4 => {
+            v36 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v29)).clone()) as usize].clone());
+            v37 = Some(f_2_ir_block_new(aipl_read(&v33)));
+            v38 = Some(((*aipl_read(&v37)).clone()).value);
+            v39 = Some({ let mut tmp = (*aipl_read(&v30)).clone(); tmp.push((*aipl_read(&v38)).clone()); tmp });
+            v40 = Some(((*aipl_read(&v36)).clone()).ctor.clone());
+            v41 = Some(String::from("_"));
+            v42 = Some(((*aipl_read(&v40)).clone()) == ((*aipl_read(&v41)).clone()));
+            if (*aipl_read(&v42)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        5 => {
+            v61 = Some(1i64);
+            v62 = Some(((*aipl_read(&v29)).clone()).wrapping_add((*aipl_read(&v61)).clone()));
+            let __pm0 = (*aipl_read(&v62)).clone(); let __pm1 = (*aipl_read(&v39)).clone(); let __pm2 = (*aipl_read(&v58)).clone(); let __pm3 = (*aipl_read(&v59)).clone(); let __pm4 = (*aipl_read(&v37)).clone(); let __pm5 = (*aipl_read(&v60)).clone(); v29 = Some(__pm0); v30 = Some(__pm1); v31 = Some(__pm2); v32 = Some(__pm3); v33 = Some(__pm4); v34 = Some(__pm5); pc = 3;
+        }
+        6 => {
+            v63 = Some(0i64);
+            v64 = Some(((*aipl_read(&v31)).clone()) >= ((*aipl_read(&v63)).clone()));
+            if (*aipl_read(&v64)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        7 => {
+            v43 = Some(((*aipl_read(&v37)).clone()).value);
+            let __pm0 = (*aipl_read(&v43)).clone(); let __pm1 = (*aipl_read(&v32)).clone(); let __pm2 = (*aipl_read(&v34)).clone(); v58 = Some(__pm0); v59 = Some(__pm1); v60 = Some(__pm2); pc = 12;
+        }
+        8 => {
+            v44 = Some(0i64);
+            v45 = Some(((*aipl_read(&v32)).clone()) > ((*aipl_read(&v44)).clone()));
+            if (*aipl_read(&v45)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        9 => {
+            v46 = Some(String::from(", "));
+            v47 = Some(format!("{}{}", (*aipl_read(&v34)).clone(), (*aipl_read(&v46)).clone()));
+            let __pm0 = (*aipl_read(&v47)).clone(); v48 = Some(__pm0); pc = 11;
+        }
+        10 => {
+            let __pm0 = (*aipl_read(&v34)).clone(); v48 = Some(__pm0); pc = 11;
+        }
+        11 => {
+            v49 = Some(((*aipl_read(&v36)).clone()).ctor.clone());
+            v50 = Some(format!("{}{}", (*aipl_read(&v48)).clone(), (*aipl_read(&v49)).clone()));
+            v51 = Some(String::from(": bb"));
+            v52 = Some(format!("{}{}", (*aipl_read(&v50)).clone(), (*aipl_read(&v51)).clone()));
+            v53 = Some(((*aipl_read(&v37)).clone()).value);
+            v54 = Some(format!("{}", (*aipl_read(&v53)).clone()));
+            v55 = Some(format!("{}{}", (*aipl_read(&v52)).clone(), (*aipl_read(&v54)).clone()));
+            v56 = Some(1i64);
+            v57 = Some(((*aipl_read(&v32)).clone()).wrapping_add((*aipl_read(&v56)).clone()));
+            let __pm0 = (*aipl_read(&v31)).clone(); let __pm1 = (*aipl_read(&v57)).clone(); let __pm2 = (*aipl_read(&v55)).clone(); v58 = Some(__pm0); v59 = Some(__pm1); v60 = Some(__pm2); pc = 12;
+        }
+        12 => {
+             pc = 5;
+        }
+        13 => {
+            v65 = Some(String::from(", _: bb"));
+            v66 = Some(format!("{}{}", (*aipl_read(&v34)).clone(), (*aipl_read(&v65)).clone()));
+            v67 = Some(format!("{}", (*aipl_read(&v31)).clone()));
+            v68 = Some(format!("{}{}", (*aipl_read(&v66)).clone(), (*aipl_read(&v67)).clone()));
+            let __pm0 = (*aipl_read(&v68)).clone(); v69 = Some(__pm0); pc = 15;
+        }
+        14 => {
+            let __pm0 = (*aipl_read(&v34)).clone(); v69 = Some(__pm0); pc = 15;
+        }
+        15 => {
+            v70 = Some(String::from(" }"));
+            v71 = Some(format!("{}{}", (*aipl_read(&v69)).clone(), (*aipl_read(&v70)).clone()));
+            v72 = Some(f_2_ir_seal(aipl_read(&v33), aipl_read(&v71)));
+            v73 = Some(vec![]);
+            v74 = Some(0i64);
+            v75 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v76 = Some(0i64);
+            let __pm0 = (*aipl_read(&v76)).clone(); let __pm1 = (*aipl_read(&v74)).clone(); let __pm2 = (*aipl_read(&v73)).clone(); let __pm3 = (*aipl_read(&v72)).clone(); v77 = Some(__pm0); v78 = Some(__pm1); v79 = Some(__pm2); v80 = Some(__pm3); pc = 16;
+        }
+        16 => {
+            v81 = Some(((*aipl_read(&v77)).clone()) < ((*aipl_read(&v75)).clone()));
+            if (*aipl_read(&v81)).clone() {  pc = 17; } else {  pc = 19; }
+        }
+        17 => {
+            v82 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v77)).clone()) as usize].clone());
+            v83 = Some(((*aipl_read(&v30)).clone()).len() as i64);
+            v84 = Some(0i64);
+            v85 = Some(((*aipl_read(&v78)).clone()) < ((*aipl_read(&v84)).clone()));
+            v86 = Some(((*aipl_read(&v78)).clone()) >= ((*aipl_read(&v83)).clone()));
+            v87 = Some(((*aipl_read(&v85)).clone()) || ((*aipl_read(&v86)).clone()));
+            if (*aipl_read(&v87)).clone() {  pc = 20; } else {  pc = 21; }
+        }
+        18 => {
+            v145 = Some(1i64);
+            v146 = Some(((*aipl_read(&v77)).clone()).wrapping_add((*aipl_read(&v145)).clone()));
+            let __pm0 = (*aipl_read(&v146)).clone(); let __pm1 = (*aipl_read(&v144)).clone(); let __pm2 = (*aipl_read(&v142)).clone(); let __pm3 = (*aipl_read(&v134)).clone(); v77 = Some(__pm0); v78 = Some(__pm1); v79 = Some(__pm2); v80 = Some(__pm3); pc = 16;
+        }
+        19 => {
+            v147 = Some({ let mut tmp = (*aipl_read(&v80)).clone(); tmp.env = (*aipl_read(&v16)).clone(); tmp });
+            v148 = Some(f_2_ir_join_sides(aipl_read(&v147), aipl_read(&v15), aipl_read(&v79)));
+            return (*aipl_read(&v148)).clone();
+        }
+        20 => {
+            aipl_trap("index out of bounds");
+        }
+        21 => {
+            v88 = Some(((*aipl_read(&v30)).clone())[((*aipl_read(&v78)).clone()) as usize].clone());
+            v89 = Some({ let mut tmp = (*aipl_read(&v80)).clone(); tmp.cur = (*aipl_read(&v88)).clone(); tmp });
+            v90 = Some({ let mut tmp = (*aipl_read(&v89)).clone(); tmp.vars = (*aipl_read(&v15)).clone(); tmp });
+            v91 = Some({ let mut tmp = (*aipl_read(&v90)).clone(); tmp.env = (*aipl_read(&v16)).clone(); tmp });
+            v92 = Some(((*aipl_read(&v82)).clone()).ctor.clone());
+            v93 = Some(String::from("_"));
+            v94 = Some(((*aipl_read(&v92)).clone()) != ((*aipl_read(&v93)).clone()));
+            if (*aipl_read(&v94)).clone() {  pc = 22; } else {  pc = 23; }
+        }
+        22 => {
+            v95 = Some(((*aipl_read(&v82)).clone()).ctor.clone());
+            v96 = Some(f_7_codegen_arm_payload_tys(aipl_read(&v0), aipl_read(&v14), aipl_read(&v95)));
+            v97 = Some(0i64);
+            v98 = Some(((*aipl_read(&v82)).clone()).bindings.clone());
+            v99 = Some(((*aipl_read(&v98)).clone()).len() as i64);
+            v100 = Some(0i64);
+            let __pm0 = (*aipl_read(&v100)).clone(); let __pm1 = (*aipl_read(&v97)).clone(); let __pm2 = (*aipl_read(&v91)).clone(); v101 = Some(__pm0); v102 = Some(__pm1); v103 = Some(__pm2); pc = 24;
+        }
+        23 => {
+            let __pm0 = (*aipl_read(&v91)).clone(); v132 = Some(__pm0); pc = 35;
+        }
+        24 => {
+            v104 = Some(((*aipl_read(&v101)).clone()) < ((*aipl_read(&v99)).clone()));
+            if (*aipl_read(&v104)).clone() {  pc = 25; } else {  pc = 27; }
+        }
+        25 => {
+            v105 = Some(((*aipl_read(&v98)).clone())[((*aipl_read(&v101)).clone()) as usize].clone());
+            v106 = Some(String::from("_"));
+            v107 = Some(((*aipl_read(&v105)).clone()) != ((*aipl_read(&v106)).clone()));
+            if (*aipl_read(&v107)).clone() {  pc = 28; } else {  pc = 29; }
+        }
+        26 => {
+            v130 = Some(1i64);
+            v131 = Some(((*aipl_read(&v101)).clone()).wrapping_add((*aipl_read(&v130)).clone()));
+            let __pm0 = (*aipl_read(&v131)).clone(); let __pm1 = (*aipl_read(&v129)).clone(); let __pm2 = (*aipl_read(&v127)).clone(); v101 = Some(__pm0); v102 = Some(__pm1); v103 = Some(__pm2); pc = 24;
+        }
+        27 => {
+            let __pm0 = (*aipl_read(&v103)).clone(); v132 = Some(__pm0); pc = 35;
+        }
+        28 => {
+            v108 = Some(String::from("extract"));
+            v109 = Some(vec![(*aipl_read(&v7)).clone(), (*aipl_read(&v102)).clone()]);
+            v110 = Some(((*aipl_read(&v96)).clone()).len() as i64);
+            v111 = Some(0i64);
+            v112 = Some(((*aipl_read(&v102)).clone()) < ((*aipl_read(&v111)).clone()));
+            v113 = Some(((*aipl_read(&v102)).clone()) >= ((*aipl_read(&v110)).clone()));
+            v114 = Some(((*aipl_read(&v112)).clone()) || ((*aipl_read(&v113)).clone()));
+            if (*aipl_read(&v114)).clone() {  pc = 30; } else {  pc = 31; }
+        }
+        29 => {
+            let __pm0 = (*aipl_read(&v103)).clone(); v127 = Some(__pm0); pc = 34;
+        }
+        30 => {
+            aipl_trap("index out of bounds");
+        }
+        31 => {
+            v115 = Some(((*aipl_read(&v96)).clone())[((*aipl_read(&v102)).clone()) as usize].clone());
+            v116 = Some(((*aipl_read(&v82)).clone()).ctor.clone());
+            v117 = Some(vec![]);
+            v118 = Some(f_2_ir_emit(aipl_read(&v103), aipl_read(&v108), aipl_read(&v109), aipl_read(&v115), aipl_read(&v116), aipl_read(&v117)));
+            v119 = Some(((*aipl_read(&v118)).clone()).value);
+            v120 = Some(((*aipl_read(&v96)).clone()).len() as i64);
+            v121 = Some(0i64);
+            v122 = Some(((*aipl_read(&v102)).clone()) < ((*aipl_read(&v121)).clone()));
+            v123 = Some(((*aipl_read(&v102)).clone()) >= ((*aipl_read(&v120)).clone()));
+            v124 = Some(((*aipl_read(&v122)).clone()) || ((*aipl_read(&v123)).clone()));
+            if (*aipl_read(&v124)).clone() {  pc = 32; } else {  pc = 33; }
+        }
+        32 => {
+            aipl_trap("index out of bounds");
+        }
+        33 => {
+            v125 = Some(((*aipl_read(&v96)).clone())[((*aipl_read(&v102)).clone()) as usize].clone());
+            v126 = Some(f_2_ir_bind(aipl_read(&v118), aipl_read(&v105), (*aipl_read(&v119)).clone(), aipl_read(&v125)));
+            let __pm0 = (*aipl_read(&v126)).clone(); v127 = Some(__pm0); pc = 34;
+        }
+        34 => {
+            v128 = Some(1i64);
+            v129 = Some(((*aipl_read(&v102)).clone()).wrapping_add((*aipl_read(&v128)).clone()));
+             pc = 26;
+        }
+        35 => {
+            v133 = Some(((*aipl_read(&v82)).clone()).body.clone());
+            v134 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v132), aipl_read(&v133)));
+            v135 = Some(((*aipl_read(&v134)).clone()).cur);
+            v136 = Some(0i64);
+            v137 = Some(((*aipl_read(&v135)).clone()) >= ((*aipl_read(&v136)).clone()));
+            if (*aipl_read(&v137)).clone() {  pc = 36; } else {  pc = 37; }
+        }
+        36 => {
+            v138 = Some(((*aipl_read(&v134)).clone()).cur);
+            v139 = Some(((*aipl_read(&v134)).clone()).vars.clone());
+            v140 = Some(T_2_ir_Side { block: (*aipl_read(&v138)).clone(), vars: (*aipl_read(&v139)).clone() });
+            v141 = Some({ let mut tmp = (*aipl_read(&v79)).clone(); tmp.push((*aipl_read(&v140)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v141)).clone(); v142 = Some(__pm0); pc = 38;
+        }
+        37 => {
+            let __pm0 = (*aipl_read(&v79)).clone(); v142 = Some(__pm0); pc = 38;
+        }
+        38 => {
+            v143 = Some(1i64);
+            v144 = Some(((*aipl_read(&v78)).clone()).wrapping_add((*aipl_read(&v143)).clone()));
+             pc = 18;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_lower_while(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_cond: &T_3_ast_Expr, a_body: &Vec<T_3_ast_Stmt>) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<T_3_ast_Expr> = None;
+let mut v4: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v5: Option<Vec<T_2_ir_Value>> = None;
+let mut v6: Option<Vec<String>> = None;
+let mut v7: Option<Vec<String>> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<T_2_ir_State> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<T_2_ir_State> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<T_2_ir_State> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<T_2_ir_State> = None;
+let mut v19: Option<T_2_ir_State> = None;
+let mut v20: Option<T_2_ir_State> = None;
+let mut v21: Option<T_3_ast_Ty> = None;
+let mut v22: Option<T_2_ir_State> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<String> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<String> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<String> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<String> = None;
+let mut v33: Option<String> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<String> = None;
+let mut v36: Option<T_2_ir_State> = None;
+let mut v37: Option<Vec<T_2_ir_Value>> = None;
+let mut v38: Option<T_7_codegen_GenEnv> = None;
+let mut v39: Option<Vec<T_2_ir_Loop>> = None;
+let mut v40: Option<Vec<T_2_ir_Side>> = None;
+let mut v41: Option<Vec<T_2_ir_Side>> = None;
+let mut v42: Option<T_2_ir_Loop> = None;
+let mut v43: Option<Vec<T_2_ir_Loop>> = None;
+let mut v44: Option<T_2_ir_State> = None;
+let mut v45: Option<T_2_ir_State> = None;
+let mut v46: Option<T_2_ir_State> = None;
+let mut v47: Option<Vec<T_2_ir_Loop>> = None;
+let mut v48: Option<Vec<T_2_ir_Loop>> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<i64> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<i64> = None;
+let mut v54: Option<bool> = None;
+let mut v55: Option<bool> = None;
+let mut v56: Option<bool> = None;
+let mut v57: Option<T_2_ir_Loop> = None;
+let mut v58: Option<T_2_ir_State> = None;
+let mut v59: Option<Vec<T_2_ir_Side>> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<bool> = None;
+let mut v63: Option<i64> = None;
+let mut v64: Option<Vec<T_2_ir_Value>> = None;
+let mut v65: Option<T_2_ir_Side> = None;
+let mut v66: Option<Vec<T_2_ir_Side>> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<String> = None;
+let mut v70: Option<T_2_ir_State> = None;
+let mut v71: Option<Vec<T_2_ir_Side>> = None;
+let mut v72: Option<T_2_ir_State> = None;
+let mut v73: Option<Vec<T_2_ir_Side>> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<Vec<T_2_ir_Side>> = None;
+let mut v78: Option<bool> = None;
+let mut v79: Option<T_2_ir_Side> = None;
+let mut v80: Option<Vec<T_2_ir_Side>> = None;
+let mut v81: Option<i64> = None;
+let mut v82: Option<i64> = None;
+let mut v83: Option<i64> = None;
+let mut v84: Option<T_2_ir_State> = None;
+let mut v85: Option<T_2_ir_State> = None;
+let mut v86: Option<T_2_ir_State> = None;
+let mut v87: Option<T_2_ir_State> = None;
+let mut v88: Option<Vec<T_2_ir_Side>> = None;
+let mut v89: Option<i64> = None;
+let mut v90: Option<i64> = None;
+let mut v91: Option<bool> = None;
+let mut v92: Option<T_2_ir_Side> = None;
+let mut v93: Option<Vec<T_2_ir_Side>> = None;
+let mut v94: Option<Vec<T_2_ir_Side>> = None;
+let mut v95: Option<i64> = None;
+let mut v96: Option<i64> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<Vec<T_2_ir_Side>> = None;
+let mut v99: Option<bool> = None;
+let mut v100: Option<T_2_ir_Side> = None;
+let mut v101: Option<Vec<T_2_ir_Side>> = None;
+let mut v102: Option<i64> = None;
+let mut v103: Option<i64> = None;
+let mut v104: Option<T_2_ir_State> = None;
+let mut v105: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_cond).clone());
+v4 = Some((*a_body).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v5 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v6 = Some(vec![]);
+            v7 = Some(f_2_ir_assigned_names(aipl_read(&v4), aipl_read(&v5), aipl_read(&v6)));
+            v8 = Some(((*aipl_read(&v2)).clone()).cur);
+            v9 = Some(f_2_ir_block_new(aipl_read(&v2)));
+            v10 = Some(((*aipl_read(&v9)).clone()).value);
+            v11 = Some(f_2_ir_block_new(aipl_read(&v9)));
+            v12 = Some(((*aipl_read(&v11)).clone()).value);
+            v13 = Some(f_2_ir_block_new(aipl_read(&v11)));
+            v14 = Some(((*aipl_read(&v13)).clone()).value);
+            v15 = Some(String::from("jump bb"));
+            v16 = Some(format!("{}", (*aipl_read(&v10)).clone()));
+            v17 = Some(format!("{}{}", (*aipl_read(&v15)).clone(), (*aipl_read(&v16)).clone()));
+            v18 = Some(f_2_ir_seal(aipl_read(&v13), aipl_read(&v17)));
+            v19 = Some(f_2_ir_header_phis(aipl_read(&v18), aipl_read(&v7), (*aipl_read(&v10)).clone(), (*aipl_read(&v8)).clone()));
+            v20 = Some({ let mut tmp = (*aipl_read(&v19)).clone(); tmp.cur = (*aipl_read(&v10)).clone(); tmp });
+            v21 = Some(T_3_ast_Ty::tbool);
+            v22 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v20), aipl_read(&v3), aipl_read(&v21)));
+            v23 = Some(((*aipl_read(&v22)).clone()).cur);
+            v24 = Some(String::from("branch "));
+            v25 = Some(((*aipl_read(&v22)).clone()).value);
+            v26 = Some(f_2_ir_vs((*aipl_read(&v25)).clone()));
+            v27 = Some(format!("{}{}", (*aipl_read(&v24)).clone(), (*aipl_read(&v26)).clone()));
+            v28 = Some(String::from(" bb"));
+            v29 = Some(format!("{}{}", (*aipl_read(&v27)).clone(), (*aipl_read(&v28)).clone()));
+            v30 = Some(format!("{}", (*aipl_read(&v12)).clone()));
+            v31 = Some(format!("{}{}", (*aipl_read(&v29)).clone(), (*aipl_read(&v30)).clone()));
+            v32 = Some(String::from(" bb"));
+            v33 = Some(format!("{}{}", (*aipl_read(&v31)).clone(), (*aipl_read(&v32)).clone()));
+            v34 = Some(format!("{}", (*aipl_read(&v14)).clone()));
+            v35 = Some(format!("{}{}", (*aipl_read(&v33)).clone(), (*aipl_read(&v34)).clone()));
+            v36 = Some(f_2_ir_seal(aipl_read(&v22), aipl_read(&v35)));
+            v37 = Some(((*aipl_read(&v36)).clone()).vars.clone());
+            v38 = Some(((*aipl_read(&v36)).clone()).env.clone());
+            v39 = Some(((*aipl_read(&v36)).clone()).loops.clone());
+            v40 = Some(vec![]);
+            v41 = Some(vec![]);
+            v42 = Some(T_2_ir_Loop { header: (*aipl_read(&v10)).clone(), exit_block: (*aipl_read(&v14)).clone(), continues: (*aipl_read(&v40)).clone(), breaks: (*aipl_read(&v41)).clone() });
+            v43 = Some({ let mut tmp = (*aipl_read(&v39)).clone(); tmp.push((*aipl_read(&v42)).clone()); tmp });
+            v44 = Some({ let mut tmp = (*aipl_read(&v36)).clone(); tmp.loops = (*aipl_read(&v43)).clone(); tmp });
+            v45 = Some({ let mut tmp = (*aipl_read(&v44)).clone(); tmp.cur = (*aipl_read(&v12)).clone(); tmp });
+            v46 = Some(f_2_ir_stmts(aipl_read(&v0), aipl_read(&v1), aipl_read(&v45), aipl_read(&v4)));
+            v47 = Some(((*aipl_read(&v46)).clone()).loops.clone());
+            v48 = Some(((*aipl_read(&v46)).clone()).loops.clone());
+            v49 = Some(((*aipl_read(&v48)).clone()).len() as i64);
+            v50 = Some(1i64);
+            v51 = Some(((*aipl_read(&v49)).clone()).wrapping_sub((*aipl_read(&v50)).clone()));
+            v52 = Some(((*aipl_read(&v47)).clone()).len() as i64);
+            v53 = Some(0i64);
+            v54 = Some(((*aipl_read(&v51)).clone()) < ((*aipl_read(&v53)).clone()));
+            v55 = Some(((*aipl_read(&v51)).clone()) >= ((*aipl_read(&v52)).clone()));
+            v56 = Some(((*aipl_read(&v54)).clone()) || ((*aipl_read(&v55)).clone()));
+            if (*aipl_read(&v56)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            aipl_trap("index out of bounds");
+        }
+        2 => {
+            v57 = Some(((*aipl_read(&v47)).clone())[((*aipl_read(&v51)).clone()) as usize].clone());
+            v58 = Some(f_2_ir_pop_loop(aipl_read(&v46)));
+            v59 = Some(vec![]);
+            v60 = Some(((*aipl_read(&v58)).clone()).cur);
+            v61 = Some(0i64);
+            v62 = Some(((*aipl_read(&v60)).clone()) >= ((*aipl_read(&v61)).clone()));
+            if (*aipl_read(&v62)).clone() {  pc = 3; } else {  pc = 4; }
+        }
+        3 => {
+            v63 = Some(((*aipl_read(&v58)).clone()).cur);
+            v64 = Some(((*aipl_read(&v58)).clone()).vars.clone());
+            v65 = Some(T_2_ir_Side { block: (*aipl_read(&v63)).clone(), vars: (*aipl_read(&v64)).clone() });
+            v66 = Some({ let mut tmp = (*aipl_read(&v59)).clone(); tmp.push((*aipl_read(&v65)).clone()); tmp });
+            v67 = Some(String::from("jump bb"));
+            v68 = Some(format!("{}", (*aipl_read(&v10)).clone()));
+            v69 = Some(format!("{}{}", (*aipl_read(&v67)).clone(), (*aipl_read(&v68)).clone()));
+            v70 = Some(f_2_ir_seal(aipl_read(&v58), aipl_read(&v69)));
+            let __pm0 = (*aipl_read(&v66)).clone(); let __pm1 = (*aipl_read(&v70)).clone(); v71 = Some(__pm0); v72 = Some(__pm1); pc = 5;
+        }
+        4 => {
+            let __pm0 = (*aipl_read(&v59)).clone(); let __pm1 = (*aipl_read(&v58)).clone(); v71 = Some(__pm0); v72 = Some(__pm1); pc = 5;
+        }
+        5 => {
+            v73 = Some(((*aipl_read(&v57)).clone()).continues.clone());
+            v74 = Some(((*aipl_read(&v73)).clone()).len() as i64);
+            v75 = Some(0i64);
+            let __pm0 = (*aipl_read(&v75)).clone(); let __pm1 = (*aipl_read(&v71)).clone(); v76 = Some(__pm0); v77 = Some(__pm1); pc = 6;
+        }
+        6 => {
+            v78 = Some(((*aipl_read(&v76)).clone()) < ((*aipl_read(&v74)).clone()));
+            if (*aipl_read(&v78)).clone() {  pc = 7; } else {  pc = 9; }
+        }
+        7 => {
+            v79 = Some(((*aipl_read(&v73)).clone())[((*aipl_read(&v76)).clone()) as usize].clone());
+            v80 = Some({ let mut tmp = (*aipl_read(&v77)).clone(); tmp.push((*aipl_read(&v79)).clone()); tmp });
+             pc = 8;
+        }
+        8 => {
+            v81 = Some(1i64);
+            v82 = Some(((*aipl_read(&v76)).clone()).wrapping_add((*aipl_read(&v81)).clone()));
+            let __pm0 = (*aipl_read(&v82)).clone(); let __pm1 = (*aipl_read(&v80)).clone(); v76 = Some(__pm0); v77 = Some(__pm1); pc = 6;
+        }
+        9 => {
+            v83 = Some(0i64);
+            v84 = Some(f_2_ir_add_backedges(aipl_read(&v72), (*aipl_read(&v10)).clone(), (*aipl_read(&v83)).clone(), aipl_read(&v7), aipl_read(&v77)));
+            v85 = Some({ let mut tmp = (*aipl_read(&v84)).clone(); tmp.cur = (*aipl_read(&v14)).clone(); tmp });
+            v86 = Some({ let mut tmp = (*aipl_read(&v85)).clone(); tmp.vars = (*aipl_read(&v37)).clone(); tmp });
+            v87 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.env = (*aipl_read(&v38)).clone(); tmp });
+            v88 = Some(((*aipl_read(&v57)).clone()).breaks.clone());
+            v89 = Some(((*aipl_read(&v88)).clone()).len() as i64);
+            v90 = Some(0i64);
+            v91 = Some(((*aipl_read(&v89)).clone()) > ((*aipl_read(&v90)).clone()));
+            if (*aipl_read(&v91)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        10 => {
+            v92 = Some(T_2_ir_Side { block: (*aipl_read(&v23)).clone(), vars: (*aipl_read(&v37)).clone() });
+            v93 = Some(vec![(*aipl_read(&v92)).clone()]);
+            v94 = Some(((*aipl_read(&v57)).clone()).breaks.clone());
+            v95 = Some(((*aipl_read(&v94)).clone()).len() as i64);
+            v96 = Some(0i64);
+            let __pm0 = (*aipl_read(&v96)).clone(); let __pm1 = (*aipl_read(&v93)).clone(); v97 = Some(__pm0); v98 = Some(__pm1); pc = 12;
+        }
+        11 => {
+            let __pm0 = (*aipl_read(&v87)).clone(); v105 = Some(__pm0); pc = 16;
+        }
+        12 => {
+            v99 = Some(((*aipl_read(&v97)).clone()) < ((*aipl_read(&v95)).clone()));
+            if (*aipl_read(&v99)).clone() {  pc = 13; } else {  pc = 15; }
+        }
+        13 => {
+            v100 = Some(((*aipl_read(&v94)).clone())[((*aipl_read(&v97)).clone()) as usize].clone());
+            v101 = Some({ let mut tmp = (*aipl_read(&v98)).clone(); tmp.push((*aipl_read(&v100)).clone()); tmp });
+             pc = 14;
+        }
+        14 => {
+            v102 = Some(1i64);
+            v103 = Some(((*aipl_read(&v97)).clone()).wrapping_add((*aipl_read(&v102)).clone()));
+            let __pm0 = (*aipl_read(&v103)).clone(); let __pm1 = (*aipl_read(&v101)).clone(); v97 = Some(__pm0); v98 = Some(__pm1); pc = 12;
+        }
+        15 => {
+            v104 = Some(f_2_ir_merge_vars(aipl_read(&v87), aipl_read(&v37), aipl_read(&v98)));
+            let __pm0 = (*aipl_read(&v104)).clone(); v105 = Some(__pm0); pc = 16;
+        }
+        16 => {
+            return (*aipl_read(&v105)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_merge_vars(a_state: &T_2_ir_State, a_before: &Vec<T_2_ir_Value>, a_sides: &Vec<T_2_ir_Side>) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<Vec<T_2_ir_Value>> = None;
+let mut v2: Option<Vec<T_2_ir_Side>> = None;
+let mut v3: Option<Vec<T_2_ir_Value>> = None;
+let mut v4: Option<Vec<T_2_ir_Value>> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<Vec<T_2_ir_Value>> = None;
+let mut v9: Option<T_2_ir_State> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<T_2_ir_Value> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<T_2_ir_Side> = None;
+let mut v19: Option<Vec<T_2_ir_Value>> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<T_2_ir_Value> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<i64> = None;
+let mut v27: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v28: Option<bool> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<T_2_ir_Side> = None;
+let mut v31: Option<Vec<T_2_ir_Value>> = None;
+let mut v32: Option<String> = None;
+let mut v33: Option<T_2_ir_Value> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<i64> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<T_2_ir_Incoming> = None;
+let mut v42: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<bool> = None;
+let mut v47: Option<T_3_ast_Ty> = None;
+let mut v48: Option<T_2_ir_State> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<T_3_ast_Ty> = None;
+let mut v52: Option<T_2_ir_State> = None;
+let mut v53: Option<T_2_ir_State> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<T_3_ast_Ty> = None;
+let mut v57: Option<T_2_ir_Value> = None;
+let mut v58: Option<Vec<T_2_ir_Value>> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_before).clone());
+v2 = Some((*a_sides).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(vec![]);
+            v4 = Some(f_2_ir_sort_vars(aipl_read(&v1)));
+            v5 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v6 = Some(0i64);
+            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); let __pm2 = (*aipl_read(&v0)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); pc = 1;
+        }
+        1 => {
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v5)).clone()));
+            if (*aipl_read(&v10)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v11 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v12 = Some(0i64);
+            v13 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v14 = Some(0i64);
+            v15 = Some(((*aipl_read(&v12)).clone()) < ((*aipl_read(&v14)).clone()));
+            v16 = Some(((*aipl_read(&v12)).clone()) >= ((*aipl_read(&v13)).clone()));
+            v17 = Some(((*aipl_read(&v15)).clone()) || ((*aipl_read(&v16)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v59 = Some(1i64);
+            v60 = Some(((*aipl_read(&v7)).clone()).wrapping_add((*aipl_read(&v59)).clone()));
+            let __pm0 = (*aipl_read(&v60)).clone(); let __pm1 = (*aipl_read(&v58)).clone(); let __pm2 = (*aipl_read(&v53)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); pc = 1;
+        }
+        4 => {
+            v61 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.vars = (*aipl_read(&v8)).clone(); tmp });
+            return (*aipl_read(&v61)).clone();
+        }
+        5 => {
+            aipl_trap("index out of bounds");
+        }
+        6 => {
+            v18 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v12)).clone()) as usize].clone());
+            v19 = Some(((*aipl_read(&v18)).clone()).vars.clone());
+            v20 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v21 = Some(f_2_ir_lookup(aipl_read(&v19), aipl_read(&v20)));
+            v22 = Some(true);
+            v23 = Some(vec![]);
+            v24 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v25 = Some(0i64);
+            let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v23)).clone(); let __pm2 = (*aipl_read(&v22)).clone(); v26 = Some(__pm0); v27 = Some(__pm1); v28 = Some(__pm2); pc = 7;
+        }
+        7 => {
+            v29 = Some(((*aipl_read(&v26)).clone()) < ((*aipl_read(&v24)).clone()));
+            if (*aipl_read(&v29)).clone() {  pc = 8; } else {  pc = 10; }
+        }
+        8 => {
+            v30 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v26)).clone()) as usize].clone());
+            v31 = Some(((*aipl_read(&v30)).clone()).vars.clone());
+            v32 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v33 = Some(f_2_ir_lookup(aipl_read(&v31), aipl_read(&v32)));
+            v34 = Some(((*aipl_read(&v33)).clone()).id);
+            v35 = Some(((*aipl_read(&v21)).clone()).id);
+            v36 = Some(((*aipl_read(&v34)).clone()) != ((*aipl_read(&v35)).clone()));
+            if (*aipl_read(&v36)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        9 => {
+            v43 = Some(1i64);
+            v44 = Some(((*aipl_read(&v26)).clone()).wrapping_add((*aipl_read(&v43)).clone()));
+            let __pm0 = (*aipl_read(&v44)).clone(); let __pm1 = (*aipl_read(&v42)).clone(); let __pm2 = (*aipl_read(&v38)).clone(); v26 = Some(__pm0); v27 = Some(__pm1); v28 = Some(__pm2); pc = 7;
+        }
+        10 => {
+            v45 = Some(((*aipl_read(&v21)).clone()).id);
+            v46 = Some(!((*aipl_read(&v28)).clone()));
+            if (*aipl_read(&v46)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        11 => {
+            v37 = Some(false);
+            let __pm0 = (*aipl_read(&v37)).clone(); v38 = Some(__pm0); pc = 13;
+        }
+        12 => {
+            let __pm0 = (*aipl_read(&v28)).clone(); v38 = Some(__pm0); pc = 13;
+        }
+        13 => {
+            v39 = Some(((*aipl_read(&v30)).clone()).block);
+            v40 = Some(((*aipl_read(&v33)).clone()).id);
+            v41 = Some(T_2_ir_Incoming { block: (*aipl_read(&v39)).clone(), value: (*aipl_read(&v40)).clone() });
+            v42 = Some({ let mut tmp = (*aipl_read(&v27)).clone(); tmp.push((*aipl_read(&v41)).clone()); tmp });
+             pc = 9;
+        }
+        14 => {
+            v47 = Some(((*aipl_read(&v11)).clone()).ty.clone());
+            v48 = Some(f_2_ir_fresh(aipl_read(&v9), aipl_read(&v47)));
+            v49 = Some(((*aipl_read(&v48)).clone()).value);
+            v50 = Some(((*aipl_read(&v48)).clone()).cur);
+            v51 = Some(((*aipl_read(&v11)).clone()).ty.clone());
+            v52 = Some(f_2_ir_add_phi(aipl_read(&v48), (*aipl_read(&v50)).clone(), (*aipl_read(&v49)).clone(), aipl_read(&v51), aipl_read(&v27)));
+            let __pm0 = (*aipl_read(&v52)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); pc = 16;
+        }
+        15 => {
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v45)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); pc = 16;
+        }
+        16 => {
+            v55 = Some(((*aipl_read(&v11)).clone()).name.clone());
+            v56 = Some(((*aipl_read(&v11)).clone()).ty.clone());
+            v57 = Some(T_2_ir_Value { name: (*aipl_read(&v55)).clone(), id: (*aipl_read(&v54)).clone(), ty: (*aipl_read(&v56)).clone() });
+            v58 = Some({ let mut tmp = (*aipl_read(&v8)).clone(); tmp.push((*aipl_read(&v57)).clone()); tmp });
+             pc = 3;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_new_state(a_module: &String, a_names: &Vec<String>, a_tys: &Vec<T_3_ast_Ty>, a_ret: &T_3_ast_Ty) -> T_2_ir_State {
+let mut v0: Option<String> = None;
+let mut v1: Option<Vec<String>> = None;
+let mut v2: Option<Vec<T_3_ast_Ty>> = None;
+let mut v3: Option<T_3_ast_Ty> = None;
+let mut v4: Option<Vec<T_2_ir_Phi>> = None;
+let mut v5: Option<Vec<T_2_ir_Instr>> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<T_2_ir_Block> = None;
+let mut v8: Option<Vec<T_2_ir_Block>> = None;
+let mut v9: Option<Vec<T_2_ir_Value>> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<Vec<T_2_ir_Value>> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<T_3_ast_Ty> = None;
+let mut v27: Option<T_2_ir_Value> = None;
+let mut v28: Option<Vec<T_2_ir_Value>> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<Vec<T_2_ir_Loop>> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<T_7_codegen_GenEnv> = None;
+let mut v35: Option<String> = None;
+let mut v36: Option<T_2_ir_State> = None;
+v0 = Some((*a_module).clone());
+v1 = Some((*a_names).clone());
+v2 = Some((*a_tys).clone());
+v3 = Some((*a_ret).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v4 = Some(vec![]);
+            v5 = Some(vec![]);
+            v6 = Some(String::from("trap \"unterminated block\""));
+            v7 = Some(T_2_ir_Block { phis: (*aipl_read(&v4)).clone(), instrs: (*aipl_read(&v5)).clone(), term: (*aipl_read(&v6)).clone() });
+            v8 = Some(vec![(*aipl_read(&v7)).clone()]);
+            v9 = Some(vec![]);
+            v10 = Some(0i64);
+            let __pm0 = (*aipl_read(&v10)).clone(); let __pm1 = (*aipl_read(&v9)).clone(); v11 = Some(__pm0); v12 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v13 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v14 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        2 => {
+            v15 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v16 = Some(0i64);
+            v17 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v16)).clone()));
+            v18 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v15)).clone()));
+            v19 = Some(((*aipl_read(&v17)).clone()) || ((*aipl_read(&v18)).clone()));
+            if (*aipl_read(&v19)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        3 => {
+            v31 = Some(vec![]);
+            v32 = Some(0i64);
+            v33 = Some(0i64);
+            v34 = Some(f_7_codegen_env_new(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2)));
+            v35 = Some(String::from(""));
+            v36 = Some(T_2_ir_State { loops: (*aipl_read(&v31)).clone(), blocks: (*aipl_read(&v8)).clone(), vars: (*aipl_read(&v12)).clone(), value_types: (*aipl_read(&v2)).clone(), cur: (*aipl_read(&v32)).clone(), value: (*aipl_read(&v33)).clone(), env: (*aipl_read(&v34)).clone(), ret: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v35)).clone() });
+            return (*aipl_read(&v36)).clone();
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v20 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
+            v21 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v22 = Some(0i64);
+            v23 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v22)).clone()));
+            v24 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v21)).clone()));
+            v25 = Some(((*aipl_read(&v23)).clone()) || ((*aipl_read(&v24)).clone()));
+            if (*aipl_read(&v25)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            aipl_trap("index out of bounds");
+        }
+        7 => {
+            v26 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
+            v27 = Some(T_2_ir_Value { name: (*aipl_read(&v20)).clone(), id: (*aipl_read(&v11)).clone(), ty: (*aipl_read(&v26)).clone() });
+            v28 = Some({ let mut tmp = (*aipl_read(&v12)).clone(); tmp.push((*aipl_read(&v27)).clone()); tmp });
+            v29 = Some(1i64);
+            v30 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v29)).clone()));
+            let __pm0 = (*aipl_read(&v30)).clone(); let __pm1 = (*aipl_read(&v28)).clone(); v11 = Some(__pm0); v12 = Some(__pm1); pc = 1;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_pop_loop(a_state: &T_2_ir_State) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<Vec<T_2_ir_Loop>> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<Vec<T_2_ir_Loop>> = None;
+let mut v5: Option<Vec<T_2_ir_Loop>> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<Vec<T_2_ir_Loop>> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<T_2_ir_Loop> = None;
+let mut v17: Option<Vec<T_2_ir_Loop>> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(vec![]);
+            v2 = Some(0i64);
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v5 = Some(((*aipl_read(&v0)).clone()).loops.clone());
+            v6 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v7 = Some(1i64);
+            v8 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v7)).clone()));
+            v9 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        2 => {
+            v10 = Some(((*aipl_read(&v0)).clone()).loops.clone());
+            v11 = Some(((*aipl_read(&v10)).clone()).len() as i64);
+            v12 = Some(0i64);
+            v13 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
+            if (*aipl_read(&v15)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        3 => {
+            v20 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.loops = (*aipl_read(&v4)).clone(); tmp });
+            return (*aipl_read(&v20)).clone();
+        }
+        4 => {
+            aipl_trap("index out of bounds");
+        }
+        5 => {
+            v16 = Some(((*aipl_read(&v10)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
+            v17 = Some({ let mut tmp = (*aipl_read(&v4)).clone(); tmp.push((*aipl_read(&v16)).clone()); tmp });
+            v18 = Some(1i64);
+            v19 = Some(((*aipl_read(&v3)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
+            let __pm0 = (*aipl_read(&v19)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_seal(a_state: &T_2_ir_State, a_term: &String) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<Vec<T_2_ir_Block>> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<bool> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<T_2_ir_Block> = None;
+let mut v10: Option<T_2_ir_Block> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<Vec<T_2_ir_Block>> = None;
+let mut v18: Option<T_2_ir_State> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some((*a_term).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(((*aipl_read(&v0)).clone()).blocks.clone());
+            v3 = Some(((*aipl_read(&v0)).clone()).cur);
+            v4 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v5 = Some(0i64);
+            v6 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v5)).clone()));
+            v7 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v4)).clone()));
+            v8 = Some(((*aipl_read(&v6)).clone()) || ((*aipl_read(&v7)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            aipl_trap("index out of bounds");
+        }
+        2 => {
+            v9 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
+            v10 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.term = (*aipl_read(&v1)).clone(); tmp });
+            v11 = Some(((*aipl_read(&v0)).clone()).cur);
+            v12 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v13 = Some(0i64);
+            v14 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v13)).clone()));
+            v15 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v12)).clone()));
+            v16 = Some(((*aipl_read(&v14)).clone()) || ((*aipl_read(&v15)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 3; } else {  pc = 4; }
+        }
+        3 => {
+            aipl_trap("index out of bounds");
+        }
+        4 => {
+            v17 = Some({ let mut tmp = (*aipl_read(&v2)).clone(); tmp[((*aipl_read(&v11)).clone()) as usize] = (*aipl_read(&v10)).clone(); tmp });
+            v18 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.blocks = (*aipl_read(&v17)).clone(); tmp });
+            v19 = Some(0i64);
+            v20 = Some(1i64);
+            v21 = Some(((*aipl_read(&v19)).clone()).wrapping_sub((*aipl_read(&v20)).clone()));
+            v22 = Some({ let mut tmp = (*aipl_read(&v18)).clone(); tmp.cur = (*aipl_read(&v21)).clone(); tmp });
+            return (*aipl_read(&v22)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_serialize(a_project: &T_2_ir_Project) -> String {
+let mut v0: Option<T_2_ir_Project> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<Vec<T_2_ir_Func>> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<T_2_ir_Func> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<String> = None;
+let mut v11: Option<String> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<Vec<String>> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<String> = None;
+let mut v24: Option<String> = None;
+let mut v25: Option<String> = None;
+let mut v26: Option<Vec<String>> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<String> = None;
+let mut v33: Option<String> = None;
+let mut v34: Option<String> = None;
+let mut v35: Option<String> = None;
+let mut v36: Option<Vec<T_3_ast_Ty>> = None;
+let mut v37: Option<i64> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<bool> = None;
+let mut v40: Option<bool> = None;
+let mut v41: Option<bool> = None;
+let mut v42: Option<T_3_ast_Ty> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<String> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<String> = None;
+let mut v48: Option<String> = None;
+let mut v49: Option<T_3_ast_Ty> = None;
+let mut v50: Option<String> = None;
+let mut v51: Option<String> = None;
+let mut v52: Option<String> = None;
+let mut v53: Option<String> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<String> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<Vec<T_2_ir_Block>> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<i64> = None;
+let mut v63: Option<i64> = None;
+let mut v64: Option<String> = None;
+let mut v65: Option<bool> = None;
+let mut v66: Option<T_2_ir_Block> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<String> = None;
+let mut v70: Option<String> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<String> = None;
+let mut v73: Option<Vec<T_2_ir_Phi>> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<String> = None;
+let mut v78: Option<bool> = None;
+let mut v79: Option<T_2_ir_Phi> = None;
+let mut v80: Option<String> = None;
+let mut v81: Option<String> = None;
+let mut v82: Option<i64> = None;
+let mut v83: Option<String> = None;
+let mut v84: Option<String> = None;
+let mut v85: Option<String> = None;
+let mut v86: Option<String> = None;
+let mut v87: Option<T_3_ast_Ty> = None;
+let mut v88: Option<String> = None;
+let mut v89: Option<String> = None;
+let mut v90: Option<String> = None;
+let mut v91: Option<String> = None;
+let mut v92: Option<i64> = None;
+let mut v93: Option<Vec<T_2_ir_Incoming>> = None;
+let mut v94: Option<i64> = None;
+let mut v95: Option<i64> = None;
+let mut v96: Option<i64> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<String> = None;
+let mut v99: Option<bool> = None;
+let mut v100: Option<T_2_ir_Incoming> = None;
+let mut v101: Option<i64> = None;
+let mut v102: Option<bool> = None;
+let mut v103: Option<String> = None;
+let mut v104: Option<String> = None;
+let mut v105: Option<String> = None;
+let mut v106: Option<String> = None;
+let mut v107: Option<String> = None;
+let mut v108: Option<i64> = None;
+let mut v109: Option<String> = None;
+let mut v110: Option<String> = None;
+let mut v111: Option<String> = None;
+let mut v112: Option<String> = None;
+let mut v113: Option<i64> = None;
+let mut v114: Option<String> = None;
+let mut v115: Option<String> = None;
+let mut v116: Option<i64> = None;
+let mut v117: Option<i64> = None;
+let mut v118: Option<i64> = None;
+let mut v119: Option<i64> = None;
+let mut v120: Option<String> = None;
+let mut v121: Option<String> = None;
+let mut v122: Option<i64> = None;
+let mut v123: Option<i64> = None;
+let mut v124: Option<Vec<T_2_ir_Instr>> = None;
+let mut v125: Option<i64> = None;
+let mut v126: Option<i64> = None;
+let mut v127: Option<i64> = None;
+let mut v128: Option<String> = None;
+let mut v129: Option<bool> = None;
+let mut v130: Option<T_2_ir_Instr> = None;
+let mut v131: Option<String> = None;
+let mut v132: Option<String> = None;
+let mut v133: Option<String> = None;
+let mut v134: Option<String> = None;
+let mut v135: Option<String> = None;
+let mut v136: Option<String> = None;
+let mut v137: Option<i64> = None;
+let mut v138: Option<i64> = None;
+let mut v139: Option<String> = None;
+let mut v140: Option<String> = None;
+let mut v141: Option<String> = None;
+let mut v142: Option<String> = None;
+let mut v143: Option<String> = None;
+let mut v144: Option<String> = None;
+let mut v145: Option<i64> = None;
+let mut v146: Option<i64> = None;
+let mut v147: Option<i64> = None;
+let mut v148: Option<i64> = None;
+let mut v149: Option<i64> = None;
+let mut v150: Option<i64> = None;
+let mut v151: Option<Vec<String>> = None;
+let mut v152: Option<i64> = None;
+let mut v153: Option<i64> = None;
+let mut v154: Option<i64> = None;
+let mut v155: Option<String> = None;
+let mut v156: Option<bool> = None;
+let mut v157: Option<String> = None;
+let mut v158: Option<String> = None;
+let mut v159: Option<String> = None;
+let mut v160: Option<String> = None;
+let mut v161: Option<String> = None;
+let mut v162: Option<String> = None;
+let mut v163: Option<i64> = None;
+let mut v164: Option<i64> = None;
+v0 = Some((*a_project).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(String::from("aipl-ir 1\n"));
+            v2 = Some(((*aipl_read(&v0)).clone()).funcs.clone());
+            v3 = Some(((*aipl_read(&v2)).clone()).len() as i64);
+            v4 = Some(0i64);
+            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v7 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v7)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v8 = Some(((*aipl_read(&v2)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v9 = Some(String::from("fn "));
+            v10 = Some(format!("{}{}", (*aipl_read(&v6)).clone(), (*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v8)).clone()).name.clone());
+            v12 = Some(format!("{}{}", (*aipl_read(&v10)).clone(), (*aipl_read(&v11)).clone()));
+            v13 = Some(String::from("("));
+            v14 = Some(format!("{}{}", (*aipl_read(&v12)).clone(), (*aipl_read(&v13)).clone()));
+            v15 = Some(0i64);
+            let __pm0 = (*aipl_read(&v15)).clone(); let __pm1 = (*aipl_read(&v14)).clone(); v16 = Some(__pm0); v17 = Some(__pm1); pc = 5;
+        }
+        3 => {
+            v149 = Some(1i64);
+            v150 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v149)).clone()));
+            let __pm0 = (*aipl_read(&v150)).clone(); let __pm1 = (*aipl_read(&v64)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); pc = 1;
+        }
+        4 => {
+            v151 = Some(((*aipl_read(&v0)).clone()).contracts.clone());
+            v152 = Some(((*aipl_read(&v151)).clone()).len() as i64);
+            v153 = Some(0i64);
+            let __pm0 = (*aipl_read(&v153)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v154 = Some(__pm0); v155 = Some(__pm1); pc = 34;
+        }
+        5 => {
+            v18 = Some(((*aipl_read(&v8)).clone()).params.clone());
+            v19 = Some(((*aipl_read(&v18)).clone()).len() as i64);
+            v20 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v19)).clone()));
+            if (*aipl_read(&v20)).clone() {  pc = 6; } else {  pc = 7; }
+        }
+        6 => {
+            v21 = Some(0i64);
+            v22 = Some(((*aipl_read(&v16)).clone()) > ((*aipl_read(&v21)).clone()));
+            if (*aipl_read(&v22)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        7 => {
+            v47 = Some(String::from(") -> "));
+            v48 = Some(format!("{}{}", (*aipl_read(&v17)).clone(), (*aipl_read(&v47)).clone()));
+            v49 = Some(((*aipl_read(&v8)).clone()).ret.clone());
+            v50 = Some(f_2_ir_ty_text(aipl_read(&v49)));
+            v51 = Some(format!("{}{}", (*aipl_read(&v48)).clone(), (*aipl_read(&v50)).clone()));
+            v52 = Some(String::from(" effect "));
+            v53 = Some(format!("{}{}", (*aipl_read(&v51)).clone(), (*aipl_read(&v52)).clone()));
+            v54 = Some(((*aipl_read(&v8)).clone()).effect.clone());
+            v55 = Some(format!("{}{}", (*aipl_read(&v53)).clone(), (*aipl_read(&v54)).clone()));
+            v56 = Some(String::from("\n"));
+            v57 = Some(format!("{}{}", (*aipl_read(&v55)).clone(), (*aipl_read(&v56)).clone()));
+            v58 = Some(0i64);
+            v59 = Some(((*aipl_read(&v8)).clone()).blocks.clone());
+            v60 = Some(((*aipl_read(&v59)).clone()).len() as i64);
+            v61 = Some(0i64);
+            let __pm0 = (*aipl_read(&v61)).clone(); let __pm1 = (*aipl_read(&v58)).clone(); let __pm2 = (*aipl_read(&v57)).clone(); v62 = Some(__pm0); v63 = Some(__pm1); v64 = Some(__pm2); pc = 15;
+        }
+        8 => {
+            v23 = Some(String::from(", "));
+            v24 = Some(format!("{}{}", (*aipl_read(&v17)).clone(), (*aipl_read(&v23)).clone()));
+            let __pm0 = (*aipl_read(&v24)).clone(); v25 = Some(__pm0); pc = 10;
+        }
+        9 => {
+            let __pm0 = (*aipl_read(&v17)).clone(); v25 = Some(__pm0); pc = 10;
+        }
+        10 => {
+            v26 = Some(((*aipl_read(&v8)).clone()).params.clone());
+            v27 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v28 = Some(0i64);
+            v29 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v28)).clone()));
+            v30 = Some(((*aipl_read(&v16)).clone()) >= ((*aipl_read(&v27)).clone()));
+            v31 = Some(((*aipl_read(&v29)).clone()) || ((*aipl_read(&v30)).clone()));
+            if (*aipl_read(&v31)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        11 => {
+            aipl_trap("index out of bounds");
+        }
+        12 => {
+            v32 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v16)).clone()) as usize].clone());
+            v33 = Some(format!("{}{}", (*aipl_read(&v25)).clone(), (*aipl_read(&v32)).clone()));
+            v34 = Some(String::from(": "));
+            v35 = Some(format!("{}{}", (*aipl_read(&v33)).clone(), (*aipl_read(&v34)).clone()));
+            v36 = Some(((*aipl_read(&v8)).clone()).param_tys.clone());
+            v37 = Some(((*aipl_read(&v36)).clone()).len() as i64);
+            v38 = Some(0i64);
+            v39 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v38)).clone()));
+            v40 = Some(((*aipl_read(&v16)).clone()) >= ((*aipl_read(&v37)).clone()));
+            v41 = Some(((*aipl_read(&v39)).clone()) || ((*aipl_read(&v40)).clone()));
+            if (*aipl_read(&v41)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        13 => {
+            aipl_trap("index out of bounds");
+        }
+        14 => {
+            v42 = Some(((*aipl_read(&v36)).clone())[((*aipl_read(&v16)).clone()) as usize].clone());
+            v43 = Some(f_2_ir_ty_text(aipl_read(&v42)));
+            v44 = Some(format!("{}{}", (*aipl_read(&v35)).clone(), (*aipl_read(&v43)).clone()));
+            v45 = Some(1i64);
+            v46 = Some(((*aipl_read(&v16)).clone()).wrapping_add((*aipl_read(&v45)).clone()));
+            let __pm0 = (*aipl_read(&v46)).clone(); let __pm1 = (*aipl_read(&v44)).clone(); v16 = Some(__pm0); v17 = Some(__pm1); pc = 5;
+        }
+        15 => {
+            v65 = Some(((*aipl_read(&v62)).clone()) < ((*aipl_read(&v60)).clone()));
+            if (*aipl_read(&v65)).clone() {  pc = 16; } else {  pc = 18; }
+        }
+        16 => {
+            v66 = Some(((*aipl_read(&v59)).clone())[((*aipl_read(&v62)).clone()) as usize].clone());
+            v67 = Some(String::from("bb"));
+            v68 = Some(format!("{}{}", (*aipl_read(&v64)).clone(), (*aipl_read(&v67)).clone()));
+            v69 = Some(format!("{}", (*aipl_read(&v63)).clone()));
+            v70 = Some(format!("{}{}", (*aipl_read(&v68)).clone(), (*aipl_read(&v69)).clone()));
+            v71 = Some(String::from(":\n"));
+            v72 = Some(format!("{}{}", (*aipl_read(&v70)).clone(), (*aipl_read(&v71)).clone()));
+            v73 = Some(((*aipl_read(&v66)).clone()).phis.clone());
+            v74 = Some(((*aipl_read(&v73)).clone()).len() as i64);
+            v75 = Some(0i64);
+            let __pm0 = (*aipl_read(&v75)).clone(); let __pm1 = (*aipl_read(&v72)).clone(); v76 = Some(__pm0); v77 = Some(__pm1); pc = 19;
+        }
+        17 => {
+            v147 = Some(1i64);
+            v148 = Some(((*aipl_read(&v62)).clone()).wrapping_add((*aipl_read(&v147)).clone()));
+            let __pm0 = (*aipl_read(&v148)).clone(); let __pm1 = (*aipl_read(&v146)).clone(); let __pm2 = (*aipl_read(&v144)).clone(); v62 = Some(__pm0); v63 = Some(__pm1); v64 = Some(__pm2); pc = 15;
+        }
+        18 => {
+             pc = 3;
+        }
+        19 => {
+            v78 = Some(((*aipl_read(&v76)).clone()) < ((*aipl_read(&v74)).clone()));
+            if (*aipl_read(&v78)).clone() {  pc = 20; } else {  pc = 22; }
+        }
+        20 => {
+            v79 = Some(((*aipl_read(&v73)).clone())[((*aipl_read(&v76)).clone()) as usize].clone());
+            v80 = Some(String::from("  "));
+            v81 = Some(format!("{}{}", (*aipl_read(&v77)).clone(), (*aipl_read(&v80)).clone()));
+            v82 = Some(((*aipl_read(&v79)).clone()).dst);
+            v83 = Some(f_2_ir_vs((*aipl_read(&v82)).clone()));
+            v84 = Some(format!("{}{}", (*aipl_read(&v81)).clone(), (*aipl_read(&v83)).clone()));
+            v85 = Some(String::from(" = phi "));
+            v86 = Some(format!("{}{}", (*aipl_read(&v84)).clone(), (*aipl_read(&v85)).clone()));
+            v87 = Some(((*aipl_read(&v79)).clone()).ty.clone());
+            v88 = Some(f_2_ir_ty_text(aipl_read(&v87)));
+            v89 = Some(format!("{}{}", (*aipl_read(&v86)).clone(), (*aipl_read(&v88)).clone()));
+            v90 = Some(String::from(" [ "));
+            v91 = Some(format!("{}{}", (*aipl_read(&v89)).clone(), (*aipl_read(&v90)).clone()));
+            v92 = Some(0i64);
+            v93 = Some(((*aipl_read(&v79)).clone()).incoming.clone());
+            v94 = Some(((*aipl_read(&v93)).clone()).len() as i64);
+            v95 = Some(0i64);
+            let __pm0 = (*aipl_read(&v95)).clone(); let __pm1 = (*aipl_read(&v92)).clone(); let __pm2 = (*aipl_read(&v91)).clone(); v96 = Some(__pm0); v97 = Some(__pm1); v98 = Some(__pm2); pc = 23;
+        }
+        21 => {
+            v122 = Some(1i64);
+            v123 = Some(((*aipl_read(&v76)).clone()).wrapping_add((*aipl_read(&v122)).clone()));
+            let __pm0 = (*aipl_read(&v123)).clone(); let __pm1 = (*aipl_read(&v121)).clone(); v76 = Some(__pm0); v77 = Some(__pm1); pc = 19;
+        }
+        22 => {
+            v124 = Some(((*aipl_read(&v66)).clone()).instrs.clone());
+            v125 = Some(((*aipl_read(&v124)).clone()).len() as i64);
+            v126 = Some(0i64);
+            let __pm0 = (*aipl_read(&v126)).clone(); let __pm1 = (*aipl_read(&v77)).clone(); v127 = Some(__pm0); v128 = Some(__pm1); pc = 30;
+        }
+        23 => {
+            v99 = Some(((*aipl_read(&v96)).clone()) < ((*aipl_read(&v94)).clone()));
+            if (*aipl_read(&v99)).clone() {  pc = 24; } else {  pc = 26; }
+        }
+        24 => {
+            v100 = Some(((*aipl_read(&v93)).clone())[((*aipl_read(&v96)).clone()) as usize].clone());
+            v101 = Some(0i64);
+            v102 = Some(((*aipl_read(&v97)).clone()) > ((*aipl_read(&v101)).clone()));
+            if (*aipl_read(&v102)).clone() {  pc = 27; } else {  pc = 28; }
+        }
+        25 => {
+            v118 = Some(1i64);
+            v119 = Some(((*aipl_read(&v96)).clone()).wrapping_add((*aipl_read(&v118)).clone()));
+            let __pm0 = (*aipl_read(&v119)).clone(); let __pm1 = (*aipl_read(&v117)).clone(); let __pm2 = (*aipl_read(&v115)).clone(); v96 = Some(__pm0); v97 = Some(__pm1); v98 = Some(__pm2); pc = 23;
+        }
+        26 => {
+            v120 = Some(String::from(" ]\n"));
+            v121 = Some(format!("{}{}", (*aipl_read(&v98)).clone(), (*aipl_read(&v120)).clone()));
+             pc = 21;
+        }
+        27 => {
+            v103 = Some(String::from(", "));
+            v104 = Some(format!("{}{}", (*aipl_read(&v98)).clone(), (*aipl_read(&v103)).clone()));
+            let __pm0 = (*aipl_read(&v104)).clone(); v105 = Some(__pm0); pc = 29;
+        }
+        28 => {
+            let __pm0 = (*aipl_read(&v98)).clone(); v105 = Some(__pm0); pc = 29;
+        }
+        29 => {
+            v106 = Some(String::from("bb"));
+            v107 = Some(format!("{}{}", (*aipl_read(&v105)).clone(), (*aipl_read(&v106)).clone()));
+            v108 = Some(((*aipl_read(&v100)).clone()).block);
+            v109 = Some(format!("{}", (*aipl_read(&v108)).clone()));
+            v110 = Some(format!("{}{}", (*aipl_read(&v107)).clone(), (*aipl_read(&v109)).clone()));
+            v111 = Some(String::from(": "));
+            v112 = Some(format!("{}{}", (*aipl_read(&v110)).clone(), (*aipl_read(&v111)).clone()));
+            v113 = Some(((*aipl_read(&v100)).clone()).value);
+            v114 = Some(f_2_ir_vs((*aipl_read(&v113)).clone()));
+            v115 = Some(format!("{}{}", (*aipl_read(&v112)).clone(), (*aipl_read(&v114)).clone()));
+            v116 = Some(1i64);
+            v117 = Some(((*aipl_read(&v97)).clone()).wrapping_add((*aipl_read(&v116)).clone()));
+             pc = 25;
+        }
+        30 => {
+            v129 = Some(((*aipl_read(&v127)).clone()) < ((*aipl_read(&v125)).clone()));
+            if (*aipl_read(&v129)).clone() {  pc = 31; } else {  pc = 33; }
+        }
+        31 => {
+            v130 = Some(((*aipl_read(&v124)).clone())[((*aipl_read(&v127)).clone()) as usize].clone());
+            v131 = Some(String::from("  "));
+            v132 = Some(format!("{}{}", (*aipl_read(&v128)).clone(), (*aipl_read(&v131)).clone()));
+            v133 = Some(f_2_ir_instr_text(aipl_read(&v130)));
+            v134 = Some(format!("{}{}", (*aipl_read(&v132)).clone(), (*aipl_read(&v133)).clone()));
+            v135 = Some(String::from("\n"));
+            v136 = Some(format!("{}{}", (*aipl_read(&v134)).clone(), (*aipl_read(&v135)).clone()));
+             pc = 32;
+        }
+        32 => {
+            v137 = Some(1i64);
+            v138 = Some(((*aipl_read(&v127)).clone()).wrapping_add((*aipl_read(&v137)).clone()));
+            let __pm0 = (*aipl_read(&v138)).clone(); let __pm1 = (*aipl_read(&v136)).clone(); v127 = Some(__pm0); v128 = Some(__pm1); pc = 30;
+        }
+        33 => {
+            v139 = Some(String::from("  "));
+            v140 = Some(format!("{}{}", (*aipl_read(&v128)).clone(), (*aipl_read(&v139)).clone()));
+            v141 = Some(((*aipl_read(&v66)).clone()).term.clone());
+            v142 = Some(format!("{}{}", (*aipl_read(&v140)).clone(), (*aipl_read(&v141)).clone()));
+            v143 = Some(String::from("\n"));
+            v144 = Some(format!("{}{}", (*aipl_read(&v142)).clone(), (*aipl_read(&v143)).clone()));
+            v145 = Some(1i64);
+            v146 = Some(((*aipl_read(&v63)).clone()).wrapping_add((*aipl_read(&v145)).clone()));
+             pc = 17;
+        }
+        34 => {
+            v156 = Some(((*aipl_read(&v154)).clone()) < ((*aipl_read(&v152)).clone()));
+            if (*aipl_read(&v156)).clone() {  pc = 35; } else {  pc = 37; }
+        }
+        35 => {
+            v157 = Some(((*aipl_read(&v151)).clone())[((*aipl_read(&v154)).clone()) as usize].clone());
+            v158 = Some(String::from("contract "));
+            v159 = Some(format!("{}{}", (*aipl_read(&v155)).clone(), (*aipl_read(&v158)).clone()));
+            v160 = Some(format!("{}{}", (*aipl_read(&v159)).clone(), (*aipl_read(&v157)).clone()));
+            v161 = Some(String::from("\n"));
+            v162 = Some(format!("{}{}", (*aipl_read(&v160)).clone(), (*aipl_read(&v161)).clone()));
+             pc = 36;
+        }
+        36 => {
+            v163 = Some(1i64);
+            v164 = Some(((*aipl_read(&v154)).clone()).wrapping_add((*aipl_read(&v163)).clone()));
+            let __pm0 = (*aipl_read(&v164)).clone(); let __pm1 = (*aipl_read(&v162)).clone(); v154 = Some(__pm0); v155 = Some(__pm1); pc = 34;
+        }
+        37 => {
+            return (*aipl_read(&v155)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_sort_vars(a_vars: &Vec<T_2_ir_Value>) -> Vec<T_2_ir_Value> {
+let mut v0: Option<Vec<T_2_ir_Value>> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<Vec<T_2_ir_Value>> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<bool> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<Vec<T_2_ir_Value>> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<T_2_ir_Value> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<bool> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<T_2_ir_Value> = None;
+let mut v25: Option<String> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<bool> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<T_2_ir_Value> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<i64> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<bool> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<bool> = None;
+let mut v46: Option<T_2_ir_Value> = None;
+let mut v47: Option<Vec<T_2_ir_Value>> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<i64> = None;
+let mut v52: Option<bool> = None;
+let mut v53: Option<bool> = None;
+let mut v54: Option<bool> = None;
+let mut v55: Option<Vec<T_2_ir_Value>> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<i64> = None;
+v0 = Some((*a_vars).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(1i64);
+            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); v2 = Some(__pm0); v3 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v4 = Some(((*aipl_read(&v3)).clone()).len() as i64);
+            v5 = Some(((*aipl_read(&v2)).clone()) < ((*aipl_read(&v4)).clone()));
+            if (*aipl_read(&v5)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        2 => {
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 4;
+        }
+        3 => {
+            return (*aipl_read(&v3)).clone();
+        }
+        4 => {
+            v8 = Some(0i64);
+            v9 = Some(((*aipl_read(&v6)).clone()) > ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 7; } else {  pc = 9; }
+        }
+        5 => {
+            v28 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v29 = Some(0i64);
+            v30 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v29)).clone()));
+            v31 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v28)).clone()));
+            v32 = Some(((*aipl_read(&v30)).clone()) || ((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        6 => {
+            v58 = Some(1i64);
+            v59 = Some(((*aipl_read(&v2)).clone()).wrapping_add((*aipl_read(&v58)).clone()));
+            let __pm0 = (*aipl_read(&v59)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); v2 = Some(__pm0); v3 = Some(__pm1); pc = 1;
+        }
+        7 => {
+            v10 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v11 = Some(0i64);
+            v12 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        8 => {
+            if (*aipl_read(&v27)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        9 => {
+            let __pm0 = (*aipl_read(&v9)).clone(); v27 = Some(__pm0); pc = 8;
+        }
+        10 => {
+            aipl_trap("index out of bounds");
+        }
+        11 => {
+            v15 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v16 = Some(((*aipl_read(&v15)).clone()).name.clone());
+            v17 = Some(1i64);
+            v18 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v17)).clone()));
+            v19 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v20 = Some(0i64);
+            v21 = Some(((*aipl_read(&v18)).clone()) < ((*aipl_read(&v20)).clone()));
+            v22 = Some(((*aipl_read(&v18)).clone()) >= ((*aipl_read(&v19)).clone()));
+            v23 = Some(((*aipl_read(&v21)).clone()) || ((*aipl_read(&v22)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 12; } else {  pc = 13; }
+        }
+        12 => {
+            aipl_trap("index out of bounds");
+        }
+        13 => {
+            v24 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v18)).clone()) as usize].clone());
+            v25 = Some(((*aipl_read(&v24)).clone()).name.clone());
+            v26 = Some(f_2_ir_str_less(aipl_read(&v16), aipl_read(&v25)));
+            let __pm0 = (*aipl_read(&v26)).clone(); v27 = Some(__pm0); pc = 8;
+        }
+        14 => {
+            aipl_trap("index out of bounds");
+        }
+        15 => {
+            v33 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v34 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v35 = Some(0i64);
+            v36 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v35)).clone()));
+            v37 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v34)).clone()));
+            v38 = Some(((*aipl_read(&v36)).clone()) || ((*aipl_read(&v37)).clone()));
+            if (*aipl_read(&v38)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v39 = Some(1i64);
+            v40 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v39)).clone()));
+            v41 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v42 = Some(0i64);
+            v43 = Some(((*aipl_read(&v40)).clone()) < ((*aipl_read(&v42)).clone()));
+            v44 = Some(((*aipl_read(&v40)).clone()) >= ((*aipl_read(&v41)).clone()));
+            v45 = Some(((*aipl_read(&v43)).clone()) || ((*aipl_read(&v44)).clone()));
+            if (*aipl_read(&v45)).clone() {  pc = 18; } else {  pc = 19; }
+        }
+        18 => {
+            aipl_trap("index out of bounds");
+        }
+        19 => {
+            v46 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v40)).clone()) as usize].clone());
+            v47 = Some({ let mut tmp = (*aipl_read(&v7)).clone(); tmp[((*aipl_read(&v6)).clone()) as usize] = (*aipl_read(&v46)).clone(); tmp });
+            v48 = Some(1i64);
+            v49 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v48)).clone()));
+            v50 = Some(((*aipl_read(&v47)).clone()).len() as i64);
+            v51 = Some(0i64);
+            v52 = Some(((*aipl_read(&v49)).clone()) < ((*aipl_read(&v51)).clone()));
+            v53 = Some(((*aipl_read(&v49)).clone()) >= ((*aipl_read(&v50)).clone()));
+            v54 = Some(((*aipl_read(&v52)).clone()) || ((*aipl_read(&v53)).clone()));
+            if (*aipl_read(&v54)).clone() {  pc = 20; } else {  pc = 21; }
+        }
+        20 => {
+            aipl_trap("index out of bounds");
+        }
+        21 => {
+            v55 = Some({ let mut tmp = (*aipl_read(&v47)).clone(); tmp[((*aipl_read(&v49)).clone()) as usize] = (*aipl_read(&v33)).clone(); tmp });
+            v56 = Some(1i64);
+            v57 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v56)).clone()));
+            let __pm0 = (*aipl_read(&v57)).clone(); let __pm1 = (*aipl_read(&v55)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 4;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_split_last(a_s: &String) -> Vec<String> {
+let mut v0: Option<String> = None;
+let mut v1: Option<Vec<String>> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<bool> = None;
+let mut v5: Option<String> = None;
+let mut v6: Option<Vec<String>> = None;
+v0 = Some((*a_s).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(f_7_codegen_split_last(aipl_read(&v0)));
+            v2 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v3 = Some(0i64);
+            v4 = Some(((*aipl_read(&v2)).clone()) == ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v4)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v5 = Some(String::from(""));
+            v6 = Some(vec![(*aipl_read(&v5)).clone(), (*aipl_read(&v0)).clone()]);
+            return (*aipl_read(&v6)).clone();
+        }
+        2 => {
+             pc = 3;
+        }
+        3 => {
+            return (*aipl_read(&v1)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_stmt(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_s: &T_3_ast_Stmt) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<T_3_ast_Stmt> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<T_3_ast_Ty> = None;
+let mut v6: Option<Vec<T_3_ast_Expr>> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<T_3_ast_Expr> = None;
+let mut v14: Option<T_2_ir_State> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<T_2_ir_State> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<Vec<T_3_ast_Expr>> = None;
+let mut v19: Option<Vec<T_2_ir_Value>> = None;
+let mut v20: Option<T_2_ir_Value> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<T_3_ast_Expr> = None;
+let mut v28: Option<T_3_ast_Ty> = None;
+let mut v29: Option<T_2_ir_State> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<T_3_ast_Ty> = None;
+let mut v32: Option<T_2_ir_State> = None;
+let mut v33: Option<Vec<T_3_ast_Expr>> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<i64> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<bool> = None;
+let mut v40: Option<T_3_ast_Expr> = None;
+let mut v41: Option<T_3_ast_Ty> = None;
+let mut v42: Option<T_2_ir_State> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<Vec<i64>> = None;
+let mut v46: Option<T_3_ast_Ty> = None;
+let mut v47: Option<String> = None;
+let mut v48: Option<Vec<String>> = None;
+let mut v49: Option<T_2_ir_State> = None;
+let mut v50: Option<Vec<T_3_ast_Expr>> = None;
+let mut v51: Option<i64> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<i64> = None;
+let mut v54: Option<bool> = None;
+let mut v55: Option<bool> = None;
+let mut v56: Option<bool> = None;
+let mut v57: Option<T_3_ast_Expr> = None;
+let mut v58: Option<T_3_ast_Ty> = None;
+let mut v59: Option<T_2_ir_State> = None;
+let mut v60: Option<String> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<String> = None;
+let mut v63: Option<String> = None;
+let mut v64: Option<T_2_ir_State> = None;
+let mut v65: Option<String> = None;
+let mut v66: Option<Vec<T_3_ast_Expr>> = None;
+let mut v67: Option<Vec<T_2_ir_Value>> = None;
+let mut v68: Option<T_2_ir_Value> = None;
+let mut v69: Option<i64> = None;
+let mut v70: Option<i64> = None;
+let mut v71: Option<i64> = None;
+let mut v72: Option<bool> = None;
+let mut v73: Option<bool> = None;
+let mut v74: Option<bool> = None;
+let mut v75: Option<T_3_ast_Expr> = None;
+let mut v76: Option<T_3_ast_Ty> = None;
+let mut v77: Option<T_2_ir_State> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<T_2_ir_State> = None;
+let mut v81: Option<T_3_ast_Ty> = None;
+let mut v82: Option<T_3_ast_Ty> = None;
+let mut v83: Option<Vec<T_3_ast_Ty>> = None;
+let mut v84: Option<i64> = None;
+let mut v85: Option<i64> = None;
+let mut v86: Option<i64> = None;
+let mut v87: Option<bool> = None;
+let mut v88: Option<bool> = None;
+let mut v89: Option<bool> = None;
+let mut v90: Option<T_3_ast_Ty> = None;
+let mut v91: Option<String> = None;
+let mut v92: Option<T_2_ir_State> = None;
+let mut v93: Option<T_3_ast_Ty> = None;
+let mut v94: Option<T_2_ir_State> = None;
+let mut v95: Option<i64> = None;
+let mut v96: Option<i64> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<bool> = None;
+let mut v99: Option<bool> = None;
+let mut v100: Option<bool> = None;
+let mut v101: Option<T_3_ast_Expr> = None;
+let mut v102: Option<T_2_ir_State> = None;
+let mut v103: Option<String> = None;
+let mut v104: Option<i64> = None;
+let mut v105: Option<i64> = None;
+let mut v106: Option<Vec<i64>> = None;
+let mut v107: Option<T_3_ast_Ty> = None;
+let mut v108: Option<String> = None;
+let mut v109: Option<Vec<String>> = None;
+let mut v110: Option<T_2_ir_State> = None;
+let mut v111: Option<i64> = None;
+let mut v112: Option<T_3_ast_Ty> = None;
+let mut v113: Option<T_2_ir_State> = None;
+let mut v114: Option<String> = None;
+let mut v115: Option<String> = None;
+let mut v116: Option<Vec<T_3_ast_Expr>> = None;
+let mut v117: Option<Vec<T_2_ir_Value>> = None;
+let mut v118: Option<T_2_ir_Value> = None;
+let mut v119: Option<T_3_ast_Ty> = None;
+let mut v120: Option<T_3_ast_Ty> = None;
+let mut v121: Option<String> = None;
+let mut v122: Option<Vec<T_3_ast_FieldD>> = None;
+let mut v123: Option<i64> = None;
+let mut v124: Option<i64> = None;
+let mut v125: Option<i64> = None;
+let mut v126: Option<T_3_ast_Ty> = None;
+let mut v127: Option<bool> = None;
+let mut v128: Option<T_3_ast_FieldD> = None;
+let mut v129: Option<String> = None;
+let mut v130: Option<bool> = None;
+let mut v131: Option<T_3_ast_Ty> = None;
+let mut v132: Option<T_3_ast_Ty> = None;
+let mut v133: Option<i64> = None;
+let mut v134: Option<i64> = None;
+let mut v135: Option<String> = None;
+let mut v136: Option<T_2_ir_State> = None;
+let mut v137: Option<T_3_ast_Ty> = None;
+let mut v138: Option<T_2_ir_State> = None;
+let mut v139: Option<i64> = None;
+let mut v140: Option<i64> = None;
+let mut v141: Option<i64> = None;
+let mut v142: Option<bool> = None;
+let mut v143: Option<bool> = None;
+let mut v144: Option<bool> = None;
+let mut v145: Option<T_3_ast_Expr> = None;
+let mut v146: Option<T_2_ir_State> = None;
+let mut v147: Option<String> = None;
+let mut v148: Option<i64> = None;
+let mut v149: Option<i64> = None;
+let mut v150: Option<Vec<i64>> = None;
+let mut v151: Option<T_3_ast_Ty> = None;
+let mut v152: Option<Vec<String>> = None;
+let mut v153: Option<T_2_ir_State> = None;
+let mut v154: Option<i64> = None;
+let mut v155: Option<T_3_ast_Ty> = None;
+let mut v156: Option<T_2_ir_State> = None;
+let mut v157: Option<String> = None;
+let mut v158: Option<Vec<T_3_ast_Expr>> = None;
+let mut v159: Option<Vec<T_2_ir_Value>> = None;
+let mut v160: Option<T_2_ir_Value> = None;
+let mut v161: Option<T_3_ast_Ty> = None;
+let mut v162: Option<T_3_ast_Ty> = None;
+let mut v163: Option<Vec<T_3_ast_Ty>> = None;
+let mut v164: Option<i64> = None;
+let mut v165: Option<i64> = None;
+let mut v166: Option<i64> = None;
+let mut v167: Option<bool> = None;
+let mut v168: Option<bool> = None;
+let mut v169: Option<bool> = None;
+let mut v170: Option<T_3_ast_Ty> = None;
+let mut v171: Option<String> = None;
+let mut v172: Option<T_2_ir_State> = None;
+let mut v173: Option<T_3_ast_Ty> = None;
+let mut v174: Option<T_2_ir_State> = None;
+let mut v175: Option<i64> = None;
+let mut v176: Option<i64> = None;
+let mut v177: Option<i64> = None;
+let mut v178: Option<bool> = None;
+let mut v179: Option<bool> = None;
+let mut v180: Option<bool> = None;
+let mut v181: Option<T_3_ast_Expr> = None;
+let mut v182: Option<T_2_ir_State> = None;
+let mut v183: Option<String> = None;
+let mut v184: Option<i64> = None;
+let mut v185: Option<i64> = None;
+let mut v186: Option<Vec<i64>> = None;
+let mut v187: Option<T_3_ast_Ty> = None;
+let mut v188: Option<String> = None;
+let mut v189: Option<Vec<String>> = None;
+let mut v190: Option<T_2_ir_State> = None;
+let mut v191: Option<i64> = None;
+let mut v192: Option<T_3_ast_Ty> = None;
+let mut v193: Option<T_2_ir_State> = None;
+let mut v194: Option<Vec<T_3_ast_Expr>> = None;
+let mut v195: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v196: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v197: Option<i64> = None;
+let mut v198: Option<i64> = None;
+let mut v199: Option<i64> = None;
+let mut v200: Option<bool> = None;
+let mut v201: Option<bool> = None;
+let mut v202: Option<bool> = None;
+let mut v203: Option<T_3_ast_Expr> = None;
+let mut v204: Option<T_2_ir_State> = None;
+let mut v205: Option<Vec<T_3_ast_Expr>> = None;
+let mut v206: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v207: Option<i64> = None;
+let mut v208: Option<i64> = None;
+let mut v209: Option<i64> = None;
+let mut v210: Option<bool> = None;
+let mut v211: Option<bool> = None;
+let mut v212: Option<bool> = None;
+let mut v213: Option<T_3_ast_Expr> = None;
+let mut v214: Option<T_2_ir_State> = None;
+let mut v215: Option<String> = None;
+let mut v216: Option<Vec<T_3_ast_Expr>> = None;
+let mut v217: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v218: Option<i64> = None;
+let mut v219: Option<i64> = None;
+let mut v220: Option<i64> = None;
+let mut v221: Option<bool> = None;
+let mut v222: Option<bool> = None;
+let mut v223: Option<bool> = None;
+let mut v224: Option<T_3_ast_Expr> = None;
+let mut v225: Option<T_2_ir_State> = None;
+let mut v226: Option<Vec<T_3_ast_Expr>> = None;
+let mut v227: Option<Vec<T_3_ast_Arm>> = None;
+let mut v228: Option<i64> = None;
+let mut v229: Option<i64> = None;
+let mut v230: Option<i64> = None;
+let mut v231: Option<bool> = None;
+let mut v232: Option<bool> = None;
+let mut v233: Option<bool> = None;
+let mut v234: Option<T_3_ast_Expr> = None;
+let mut v235: Option<T_2_ir_State> = None;
+let mut v236: Option<Vec<T_2_ir_Loop>> = None;
+let mut v237: Option<i64> = None;
+let mut v238: Option<i64> = None;
+let mut v239: Option<i64> = None;
+let mut v240: Option<i64> = None;
+let mut v241: Option<i64> = None;
+let mut v242: Option<bool> = None;
+let mut v243: Option<bool> = None;
+let mut v244: Option<bool> = None;
+let mut v245: Option<T_2_ir_Loop> = None;
+let mut v246: Option<Vec<T_2_ir_Side>> = None;
+let mut v247: Option<i64> = None;
+let mut v248: Option<Vec<T_2_ir_Value>> = None;
+let mut v249: Option<T_2_ir_Side> = None;
+let mut v250: Option<Vec<T_2_ir_Side>> = None;
+let mut v251: Option<T_2_ir_Loop> = None;
+let mut v252: Option<i64> = None;
+let mut v253: Option<i64> = None;
+let mut v254: Option<i64> = None;
+let mut v255: Option<i64> = None;
+let mut v256: Option<i64> = None;
+let mut v257: Option<bool> = None;
+let mut v258: Option<bool> = None;
+let mut v259: Option<bool> = None;
+let mut v260: Option<Vec<T_2_ir_Loop>> = None;
+let mut v261: Option<T_2_ir_State> = None;
+let mut v262: Option<String> = None;
+let mut v263: Option<i64> = None;
+let mut v264: Option<String> = None;
+let mut v265: Option<String> = None;
+let mut v266: Option<T_2_ir_State> = None;
+let mut v267: Option<Vec<T_2_ir_Loop>> = None;
+let mut v268: Option<i64> = None;
+let mut v269: Option<i64> = None;
+let mut v270: Option<i64> = None;
+let mut v271: Option<i64> = None;
+let mut v272: Option<i64> = None;
+let mut v273: Option<bool> = None;
+let mut v274: Option<bool> = None;
+let mut v275: Option<bool> = None;
+let mut v276: Option<T_2_ir_Loop> = None;
+let mut v277: Option<Vec<T_2_ir_Side>> = None;
+let mut v278: Option<i64> = None;
+let mut v279: Option<Vec<T_2_ir_Value>> = None;
+let mut v280: Option<T_2_ir_Side> = None;
+let mut v281: Option<Vec<T_2_ir_Side>> = None;
+let mut v282: Option<T_2_ir_Loop> = None;
+let mut v283: Option<i64> = None;
+let mut v284: Option<i64> = None;
+let mut v285: Option<i64> = None;
+let mut v286: Option<i64> = None;
+let mut v287: Option<i64> = None;
+let mut v288: Option<bool> = None;
+let mut v289: Option<bool> = None;
+let mut v290: Option<bool> = None;
+let mut v291: Option<Vec<T_2_ir_Loop>> = None;
+let mut v292: Option<T_2_ir_State> = None;
+let mut v293: Option<String> = None;
+let mut v294: Option<i64> = None;
+let mut v295: Option<String> = None;
+let mut v296: Option<String> = None;
+let mut v297: Option<T_2_ir_State> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_s).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v3)).clone() {T_3_ast_Stmt::slet(..) => {  pc = 1; } T_3_ast_Stmt::ssetvar(..) => {  pc = 2; } T_3_ast_Stmt::sprint(..) => {  pc = 3; } T_3_ast_Stmt::sreturn(..) => {  pc = 4; } T_3_ast_Stmt::ssetindex(..) => {  pc = 5; } T_3_ast_Stmt::ssetfield(..) => {  pc = 6; } T_3_ast_Stmt::spush(..) => {  pc = 7; } T_3_ast_Stmt::sif(..) => {  pc = 8; } T_3_ast_Stmt::swhile(..) => {  pc = 9; } T_3_ast_Stmt::sfor(..) => {  pc = 10; } T_3_ast_Stmt::smatch(..) => {  pc = 11; } T_3_ast_Stmt::sbreak => {  pc = 12; } T_3_ast_Stmt::scontinue => {  pc = 13; } }
+        }
+        1 => {
+            v4 = Some(match aipl_read(&v3) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v5 = Some(match aipl_read(&v3) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v6 = Some(match aipl_read(&v3) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v7 = Some(0i64);
+            v8 = Some(((*aipl_read(&v6)).clone()).len() as i64);
+            v9 = Some(0i64);
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v8)).clone()));
+            v12 = Some(((*aipl_read(&v10)).clone()) || ((*aipl_read(&v11)).clone()));
+            if (*aipl_read(&v12)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        2 => {
+            v17 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v18 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v19 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v20 = Some(f_2_ir_lookup(aipl_read(&v19), aipl_read(&v17)));
+            v21 = Some(0i64);
+            v22 = Some(((*aipl_read(&v18)).clone()).len() as i64);
+            v23 = Some(0i64);
+            v24 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v21)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        3 => {
+            v33 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sprint(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v34 = Some(0i64);
+            v35 = Some(((*aipl_read(&v33)).clone()).len() as i64);
+            v36 = Some(0i64);
+            v37 = Some(((*aipl_read(&v34)).clone()) < ((*aipl_read(&v36)).clone()));
+            v38 = Some(((*aipl_read(&v34)).clone()) >= ((*aipl_read(&v35)).clone()));
+            v39 = Some(((*aipl_read(&v37)).clone()) || ((*aipl_read(&v38)).clone()));
+            if (*aipl_read(&v39)).clone() {  pc = 18; } else {  pc = 19; }
+        }
+        4 => {
+            v50 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sreturn(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v51 = Some(0i64);
+            v52 = Some(((*aipl_read(&v50)).clone()).len() as i64);
+            v53 = Some(0i64);
+            v54 = Some(((*aipl_read(&v51)).clone()) < ((*aipl_read(&v53)).clone()));
+            v55 = Some(((*aipl_read(&v51)).clone()) >= ((*aipl_read(&v52)).clone()));
+            v56 = Some(((*aipl_read(&v54)).clone()) || ((*aipl_read(&v55)).clone()));
+            if (*aipl_read(&v56)).clone() {  pc = 20; } else {  pc = 21; }
+        }
+        5 => {
+            v65 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetindex(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v66 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetindex(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v67 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v68 = Some(f_2_ir_lookup(aipl_read(&v67), aipl_read(&v65)));
+            v69 = Some(0i64);
+            v70 = Some(((*aipl_read(&v66)).clone()).len() as i64);
+            v71 = Some(0i64);
+            v72 = Some(((*aipl_read(&v69)).clone()) < ((*aipl_read(&v71)).clone()));
+            v73 = Some(((*aipl_read(&v69)).clone()) >= ((*aipl_read(&v70)).clone()));
+            v74 = Some(((*aipl_read(&v72)).clone()) || ((*aipl_read(&v73)).clone()));
+            if (*aipl_read(&v74)).clone() {  pc = 22; } else {  pc = 23; }
+        }
+        6 => {
+            v114 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v115 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v116 = Some(match aipl_read(&v3) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v117 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v118 = Some(f_2_ir_lookup(aipl_read(&v117), aipl_read(&v114)));
+            v119 = Some(T_3_ast_Ty::tint);
+            v120 = Some(((*aipl_read(&v118)).clone()).ty.clone());
+            match (*aipl_read(&v120)).clone() {T_3_ast_Ty::tnamed(..) => {  pc = 31; } _ => {  pc = 32; } }
+        }
+        7 => {
+            v157 = Some(match aipl_read(&v3) { T_3_ast_Stmt::spush(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v158 = Some(match aipl_read(&v3) { T_3_ast_Stmt::spush(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v159 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v160 = Some(f_2_ir_lookup(aipl_read(&v159), aipl_read(&v157)));
+            v161 = Some(T_3_ast_Ty::tint);
+            v162 = Some(((*aipl_read(&v160)).clone()).ty.clone());
+            match (*aipl_read(&v162)).clone() {T_3_ast_Ty::tarray(..) => {  pc = 43; } _ => {  pc = 44; } }
+        }
+        8 => {
+            v194 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v195 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v196 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v197 = Some(0i64);
+            v198 = Some(((*aipl_read(&v194)).clone()).len() as i64);
+            v199 = Some(0i64);
+            v200 = Some(((*aipl_read(&v197)).clone()) < ((*aipl_read(&v199)).clone()));
+            v201 = Some(((*aipl_read(&v197)).clone()) >= ((*aipl_read(&v198)).clone()));
+            v202 = Some(((*aipl_read(&v200)).clone()) || ((*aipl_read(&v201)).clone()));
+            if (*aipl_read(&v202)).clone() {  pc = 50; } else {  pc = 51; }
+        }
+        9 => {
+            v205 = Some(match aipl_read(&v3) { T_3_ast_Stmt::swhile(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v206 = Some(match aipl_read(&v3) { T_3_ast_Stmt::swhile(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v207 = Some(0i64);
+            v208 = Some(((*aipl_read(&v205)).clone()).len() as i64);
+            v209 = Some(0i64);
+            v210 = Some(((*aipl_read(&v207)).clone()) < ((*aipl_read(&v209)).clone()));
+            v211 = Some(((*aipl_read(&v207)).clone()) >= ((*aipl_read(&v208)).clone()));
+            v212 = Some(((*aipl_read(&v210)).clone()) || ((*aipl_read(&v211)).clone()));
+            if (*aipl_read(&v212)).clone() {  pc = 52; } else {  pc = 53; }
+        }
+        10 => {
+            v215 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sfor(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v216 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sfor(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v217 = Some(match aipl_read(&v3) { T_3_ast_Stmt::sfor(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v218 = Some(0i64);
+            v219 = Some(((*aipl_read(&v216)).clone()).len() as i64);
+            v220 = Some(0i64);
+            v221 = Some(((*aipl_read(&v218)).clone()) < ((*aipl_read(&v220)).clone()));
+            v222 = Some(((*aipl_read(&v218)).clone()) >= ((*aipl_read(&v219)).clone()));
+            v223 = Some(((*aipl_read(&v221)).clone()) || ((*aipl_read(&v222)).clone()));
+            if (*aipl_read(&v223)).clone() {  pc = 54; } else {  pc = 55; }
+        }
+        11 => {
+            v226 = Some(match aipl_read(&v3) { T_3_ast_Stmt::smatch(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v227 = Some(match aipl_read(&v3) { T_3_ast_Stmt::smatch(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v228 = Some(0i64);
+            v229 = Some(((*aipl_read(&v226)).clone()).len() as i64);
+            v230 = Some(0i64);
+            v231 = Some(((*aipl_read(&v228)).clone()) < ((*aipl_read(&v230)).clone()));
+            v232 = Some(((*aipl_read(&v228)).clone()) >= ((*aipl_read(&v229)).clone()));
+            v233 = Some(((*aipl_read(&v231)).clone()) || ((*aipl_read(&v232)).clone()));
+            if (*aipl_read(&v233)).clone() {  pc = 56; } else {  pc = 57; }
+        }
+        12 => {
+            v236 = Some(((*aipl_read(&v2)).clone()).loops.clone());
+            v237 = Some(((*aipl_read(&v236)).clone()).len() as i64);
+            v238 = Some(1i64);
+            v239 = Some(((*aipl_read(&v237)).clone()).wrapping_sub((*aipl_read(&v238)).clone()));
+            v240 = Some(((*aipl_read(&v236)).clone()).len() as i64);
+            v241 = Some(0i64);
+            v242 = Some(((*aipl_read(&v239)).clone()) < ((*aipl_read(&v241)).clone()));
+            v243 = Some(((*aipl_read(&v239)).clone()) >= ((*aipl_read(&v240)).clone()));
+            v244 = Some(((*aipl_read(&v242)).clone()) || ((*aipl_read(&v243)).clone()));
+            if (*aipl_read(&v244)).clone() {  pc = 58; } else {  pc = 59; }
+        }
+        13 => {
+            v267 = Some(((*aipl_read(&v2)).clone()).loops.clone());
+            v268 = Some(((*aipl_read(&v267)).clone()).len() as i64);
+            v269 = Some(1i64);
+            v270 = Some(((*aipl_read(&v268)).clone()).wrapping_sub((*aipl_read(&v269)).clone()));
+            v271 = Some(((*aipl_read(&v267)).clone()).len() as i64);
+            v272 = Some(0i64);
+            v273 = Some(((*aipl_read(&v270)).clone()) < ((*aipl_read(&v272)).clone()));
+            v274 = Some(((*aipl_read(&v270)).clone()) >= ((*aipl_read(&v271)).clone()));
+            v275 = Some(((*aipl_read(&v273)).clone()) || ((*aipl_read(&v274)).clone()));
+            if (*aipl_read(&v275)).clone() {  pc = 62; } else {  pc = 63; }
+        }
+        14 => {
+            aipl_trap("index out of bounds");
+        }
+        15 => {
+            v13 = Some(((*aipl_read(&v6)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v14 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v13), aipl_read(&v5)));
+            v15 = Some(((*aipl_read(&v14)).clone()).value);
+            v16 = Some(f_2_ir_bind(aipl_read(&v14), aipl_read(&v4), (*aipl_read(&v15)).clone(), aipl_read(&v5)));
+            return (*aipl_read(&v16)).clone();
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v27 = Some(((*aipl_read(&v18)).clone())[((*aipl_read(&v21)).clone()) as usize].clone());
+            v28 = Some(((*aipl_read(&v20)).clone()).ty.clone());
+            v29 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v27), aipl_read(&v28)));
+            v30 = Some(((*aipl_read(&v29)).clone()).value);
+            v31 = Some(((*aipl_read(&v20)).clone()).ty.clone());
+            v32 = Some(f_2_ir_bind(aipl_read(&v29), aipl_read(&v17), (*aipl_read(&v30)).clone(), aipl_read(&v31)));
+            return (*aipl_read(&v32)).clone();
+        }
+        18 => {
+            aipl_trap("index out of bounds");
+        }
+        19 => {
+            v40 = Some(((*aipl_read(&v33)).clone())[((*aipl_read(&v34)).clone()) as usize].clone());
+            v41 = Some(T_3_ast_Ty::tint);
+            v42 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v40), aipl_read(&v41)));
+            v43 = Some(String::from("print"));
+            v44 = Some(((*aipl_read(&v42)).clone()).value);
+            v45 = Some(vec![(*aipl_read(&v44)).clone()]);
+            v46 = Some(T_3_ast_Ty::tint);
+            v47 = Some(String::from(""));
+            v48 = Some(vec![]);
+            v49 = Some(f_2_ir_emit(aipl_read(&v42), aipl_read(&v43), aipl_read(&v45), aipl_read(&v46), aipl_read(&v47), aipl_read(&v48)));
+            return (*aipl_read(&v49)).clone();
+        }
+        20 => {
+            aipl_trap("index out of bounds");
+        }
+        21 => {
+            v57 = Some(((*aipl_read(&v50)).clone())[((*aipl_read(&v51)).clone()) as usize].clone());
+            v58 = Some(((*aipl_read(&v2)).clone()).ret.clone());
+            v59 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v57), aipl_read(&v58)));
+            v60 = Some(String::from("return "));
+            v61 = Some(((*aipl_read(&v59)).clone()).value);
+            v62 = Some(f_2_ir_vs((*aipl_read(&v61)).clone()));
+            v63 = Some(format!("{}{}", (*aipl_read(&v60)).clone(), (*aipl_read(&v62)).clone()));
+            v64 = Some(f_2_ir_seal(aipl_read(&v59), aipl_read(&v63)));
+            return (*aipl_read(&v64)).clone();
+        }
+        22 => {
+            aipl_trap("index out of bounds");
+        }
+        23 => {
+            v75 = Some(((*aipl_read(&v66)).clone())[((*aipl_read(&v69)).clone()) as usize].clone());
+            v76 = Some(T_3_ast_Ty::tint);
+            v77 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v75), aipl_read(&v76)));
+            v78 = Some(((*aipl_read(&v77)).clone()).value);
+            v79 = Some(((*aipl_read(&v68)).clone()).id);
+            v80 = Some(f_2_ir_bounds(aipl_read(&v77), (*aipl_read(&v79)).clone(), (*aipl_read(&v78)).clone()));
+            v81 = Some(T_3_ast_Ty::tint);
+            v82 = Some(((*aipl_read(&v68)).clone()).ty.clone());
+            match (*aipl_read(&v82)).clone() {T_3_ast_Ty::tarray(..) => {  pc = 24; } _ => {  pc = 25; } }
+        }
+        24 => {
+            v83 = Some(match aipl_read(&v82) { T_3_ast_Ty::tarray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v84 = Some(0i64);
+            v85 = Some(((*aipl_read(&v83)).clone()).len() as i64);
+            v86 = Some(0i64);
+            v87 = Some(((*aipl_read(&v84)).clone()) < ((*aipl_read(&v86)).clone()));
+            v88 = Some(((*aipl_read(&v84)).clone()) >= ((*aipl_read(&v85)).clone()));
+            v89 = Some(((*aipl_read(&v87)).clone()) || ((*aipl_read(&v88)).clone()));
+            if (*aipl_read(&v89)).clone() {  pc = 26; } else {  pc = 27; }
+        }
+        25 => {
+            v91 = Some(String::from("IR index update requires array"));
+            v92 = Some({ let mut tmp = (*aipl_read(&v80)).clone(); tmp.err = (*aipl_read(&v91)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v81)).clone(); let __pm1 = (*aipl_read(&v92)).clone(); v93 = Some(__pm0); v94 = Some(__pm1); pc = 28;
+        }
+        26 => {
+            aipl_trap("index out of bounds");
+        }
+        27 => {
+            v90 = Some(((*aipl_read(&v83)).clone())[((*aipl_read(&v84)).clone()) as usize].clone());
+            let __pm0 = (*aipl_read(&v90)).clone(); let __pm1 = (*aipl_read(&v80)).clone(); v93 = Some(__pm0); v94 = Some(__pm1); pc = 28;
+        }
+        28 => {
+            v95 = Some(1i64);
+            v96 = Some(((*aipl_read(&v66)).clone()).len() as i64);
+            v97 = Some(0i64);
+            v98 = Some(((*aipl_read(&v95)).clone()) < ((*aipl_read(&v97)).clone()));
+            v99 = Some(((*aipl_read(&v95)).clone()) >= ((*aipl_read(&v96)).clone()));
+            v100 = Some(((*aipl_read(&v98)).clone()) || ((*aipl_read(&v99)).clone()));
+            if (*aipl_read(&v100)).clone() {  pc = 29; } else {  pc = 30; }
+        }
+        29 => {
+            aipl_trap("index out of bounds");
+        }
+        30 => {
+            v101 = Some(((*aipl_read(&v66)).clone())[((*aipl_read(&v95)).clone()) as usize].clone());
+            v102 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v94), aipl_read(&v101), aipl_read(&v93)));
+            v103 = Some(String::from("indexset"));
+            v104 = Some(((*aipl_read(&v68)).clone()).id);
+            v105 = Some(((*aipl_read(&v102)).clone()).value);
+            v106 = Some(vec![(*aipl_read(&v104)).clone(), (*aipl_read(&v78)).clone(), (*aipl_read(&v105)).clone()]);
+            v107 = Some(((*aipl_read(&v68)).clone()).ty.clone());
+            v108 = Some(String::from(""));
+            v109 = Some(vec![]);
+            v110 = Some(f_2_ir_emit(aipl_read(&v102), aipl_read(&v103), aipl_read(&v106), aipl_read(&v107), aipl_read(&v108), aipl_read(&v109)));
+            v111 = Some(((*aipl_read(&v110)).clone()).value);
+            v112 = Some(((*aipl_read(&v68)).clone()).ty.clone());
+            v113 = Some(f_2_ir_bind(aipl_read(&v110), aipl_read(&v65), (*aipl_read(&v111)).clone(), aipl_read(&v112)));
+            return (*aipl_read(&v113)).clone();
+        }
+        31 => {
+            v121 = Some(match aipl_read(&v120) { T_3_ast_Ty::tnamed(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v122 = Some(f_7_codegen_struct_fields_of(aipl_read(&v0), aipl_read(&v121)));
+            v123 = Some(((*aipl_read(&v122)).clone()).len() as i64);
+            v124 = Some(0i64);
+            let __pm0 = (*aipl_read(&v124)).clone(); let __pm1 = (*aipl_read(&v119)).clone(); v125 = Some(__pm0); v126 = Some(__pm1); pc = 33;
+        }
+        32 => {
+            v135 = Some(String::from("IR field update requires struct"));
+            v136 = Some({ let mut tmp = (*aipl_read(&v2)).clone(); tmp.err = (*aipl_read(&v135)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v119)).clone(); let __pm1 = (*aipl_read(&v136)).clone(); v137 = Some(__pm0); v138 = Some(__pm1); pc = 40;
+        }
+        33 => {
+            v127 = Some(((*aipl_read(&v125)).clone()) < ((*aipl_read(&v123)).clone()));
+            if (*aipl_read(&v127)).clone() {  pc = 34; } else {  pc = 36; }
+        }
+        34 => {
+            v128 = Some(((*aipl_read(&v122)).clone())[((*aipl_read(&v125)).clone()) as usize].clone());
+            v129 = Some(((*aipl_read(&v128)).clone()).name.clone());
+            v130 = Some(((*aipl_read(&v129)).clone()) == ((*aipl_read(&v115)).clone()));
+            if (*aipl_read(&v130)).clone() {  pc = 37; } else {  pc = 38; }
+        }
+        35 => {
+            v133 = Some(1i64);
+            v134 = Some(((*aipl_read(&v125)).clone()).wrapping_add((*aipl_read(&v133)).clone()));
+            let __pm0 = (*aipl_read(&v134)).clone(); let __pm1 = (*aipl_read(&v132)).clone(); v125 = Some(__pm0); v126 = Some(__pm1); pc = 33;
+        }
+        36 => {
+            let __pm0 = (*aipl_read(&v126)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v137 = Some(__pm0); v138 = Some(__pm1); pc = 40;
+        }
+        37 => {
+            v131 = Some(((*aipl_read(&v128)).clone()).ty.clone());
+            let __pm0 = (*aipl_read(&v131)).clone(); v132 = Some(__pm0); pc = 39;
+        }
+        38 => {
+            let __pm0 = (*aipl_read(&v126)).clone(); v132 = Some(__pm0); pc = 39;
+        }
+        39 => {
+             pc = 35;
+        }
+        40 => {
+            v139 = Some(0i64);
+            v140 = Some(((*aipl_read(&v116)).clone()).len() as i64);
+            v141 = Some(0i64);
+            v142 = Some(((*aipl_read(&v139)).clone()) < ((*aipl_read(&v141)).clone()));
+            v143 = Some(((*aipl_read(&v139)).clone()) >= ((*aipl_read(&v140)).clone()));
+            v144 = Some(((*aipl_read(&v142)).clone()) || ((*aipl_read(&v143)).clone()));
+            if (*aipl_read(&v144)).clone() {  pc = 41; } else {  pc = 42; }
+        }
+        41 => {
+            aipl_trap("index out of bounds");
+        }
+        42 => {
+            v145 = Some(((*aipl_read(&v116)).clone())[((*aipl_read(&v139)).clone()) as usize].clone());
+            v146 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v138), aipl_read(&v145), aipl_read(&v137)));
+            v147 = Some(String::from("fieldset"));
+            v148 = Some(((*aipl_read(&v118)).clone()).id);
+            v149 = Some(((*aipl_read(&v146)).clone()).value);
+            v150 = Some(vec![(*aipl_read(&v148)).clone(), (*aipl_read(&v149)).clone()]);
+            v151 = Some(((*aipl_read(&v118)).clone()).ty.clone());
+            v152 = Some(vec![]);
+            v153 = Some(f_2_ir_emit(aipl_read(&v146), aipl_read(&v147), aipl_read(&v150), aipl_read(&v151), aipl_read(&v115), aipl_read(&v152)));
+            v154 = Some(((*aipl_read(&v153)).clone()).value);
+            v155 = Some(((*aipl_read(&v118)).clone()).ty.clone());
+            v156 = Some(f_2_ir_bind(aipl_read(&v153), aipl_read(&v114), (*aipl_read(&v154)).clone(), aipl_read(&v155)));
+            return (*aipl_read(&v156)).clone();
+        }
+        43 => {
+            v163 = Some(match aipl_read(&v162) { T_3_ast_Ty::tarray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v164 = Some(0i64);
+            v165 = Some(((*aipl_read(&v163)).clone()).len() as i64);
+            v166 = Some(0i64);
+            v167 = Some(((*aipl_read(&v164)).clone()) < ((*aipl_read(&v166)).clone()));
+            v168 = Some(((*aipl_read(&v164)).clone()) >= ((*aipl_read(&v165)).clone()));
+            v169 = Some(((*aipl_read(&v167)).clone()) || ((*aipl_read(&v168)).clone()));
+            if (*aipl_read(&v169)).clone() {  pc = 45; } else {  pc = 46; }
+        }
+        44 => {
+            v171 = Some(String::from("IR push requires array"));
+            v172 = Some({ let mut tmp = (*aipl_read(&v2)).clone(); tmp.err = (*aipl_read(&v171)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v161)).clone(); let __pm1 = (*aipl_read(&v172)).clone(); v173 = Some(__pm0); v174 = Some(__pm1); pc = 47;
+        }
+        45 => {
+            aipl_trap("index out of bounds");
+        }
+        46 => {
+            v170 = Some(((*aipl_read(&v163)).clone())[((*aipl_read(&v164)).clone()) as usize].clone());
+            let __pm0 = (*aipl_read(&v170)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v173 = Some(__pm0); v174 = Some(__pm1); pc = 47;
+        }
+        47 => {
+            v175 = Some(0i64);
+            v176 = Some(((*aipl_read(&v158)).clone()).len() as i64);
+            v177 = Some(0i64);
+            v178 = Some(((*aipl_read(&v175)).clone()) < ((*aipl_read(&v177)).clone()));
+            v179 = Some(((*aipl_read(&v175)).clone()) >= ((*aipl_read(&v176)).clone()));
+            v180 = Some(((*aipl_read(&v178)).clone()) || ((*aipl_read(&v179)).clone()));
+            if (*aipl_read(&v180)).clone() {  pc = 48; } else {  pc = 49; }
+        }
+        48 => {
+            aipl_trap("index out of bounds");
+        }
+        49 => {
+            v181 = Some(((*aipl_read(&v158)).clone())[((*aipl_read(&v175)).clone()) as usize].clone());
+            v182 = Some(f_2_ir_expr(aipl_read(&v0), aipl_read(&v1), aipl_read(&v174), aipl_read(&v181), aipl_read(&v173)));
+            v183 = Some(String::from("pushval"));
+            v184 = Some(((*aipl_read(&v160)).clone()).id);
+            v185 = Some(((*aipl_read(&v182)).clone()).value);
+            v186 = Some(vec![(*aipl_read(&v184)).clone(), (*aipl_read(&v185)).clone()]);
+            v187 = Some(((*aipl_read(&v160)).clone()).ty.clone());
+            v188 = Some(String::from(""));
+            v189 = Some(vec![]);
+            v190 = Some(f_2_ir_emit(aipl_read(&v182), aipl_read(&v183), aipl_read(&v186), aipl_read(&v187), aipl_read(&v188), aipl_read(&v189)));
+            v191 = Some(((*aipl_read(&v190)).clone()).value);
+            v192 = Some(((*aipl_read(&v160)).clone()).ty.clone());
+            v193 = Some(f_2_ir_bind(aipl_read(&v190), aipl_read(&v157), (*aipl_read(&v191)).clone(), aipl_read(&v192)));
+            return (*aipl_read(&v193)).clone();
+        }
+        50 => {
+            aipl_trap("index out of bounds");
+        }
+        51 => {
+            v203 = Some(((*aipl_read(&v194)).clone())[((*aipl_read(&v197)).clone()) as usize].clone());
+            v204 = Some(f_2_ir_lower_if(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v203), aipl_read(&v195), aipl_read(&v196)));
+            return (*aipl_read(&v204)).clone();
+        }
+        52 => {
+            aipl_trap("index out of bounds");
+        }
+        53 => {
+            v213 = Some(((*aipl_read(&v205)).clone())[((*aipl_read(&v207)).clone()) as usize].clone());
+            v214 = Some(f_2_ir_lower_while(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v213), aipl_read(&v206)));
+            return (*aipl_read(&v214)).clone();
+        }
+        54 => {
+            aipl_trap("index out of bounds");
+        }
+        55 => {
+            v224 = Some(((*aipl_read(&v216)).clone())[((*aipl_read(&v218)).clone()) as usize].clone());
+            v225 = Some(f_2_ir_lower_for(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v215), aipl_read(&v224), aipl_read(&v217)));
+            return (*aipl_read(&v225)).clone();
+        }
+        56 => {
+            aipl_trap("index out of bounds");
+        }
+        57 => {
+            v234 = Some(((*aipl_read(&v226)).clone())[((*aipl_read(&v228)).clone()) as usize].clone());
+            v235 = Some(f_2_ir_lower_match(aipl_read(&v0), aipl_read(&v1), aipl_read(&v2), aipl_read(&v234), aipl_read(&v227)));
+            return (*aipl_read(&v235)).clone();
+        }
+        58 => {
+            aipl_trap("index out of bounds");
+        }
+        59 => {
+            v245 = Some(((*aipl_read(&v236)).clone())[((*aipl_read(&v239)).clone()) as usize].clone());
+            v246 = Some(((*aipl_read(&v245)).clone()).breaks.clone());
+            v247 = Some(((*aipl_read(&v2)).clone()).cur);
+            v248 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v249 = Some(T_2_ir_Side { block: (*aipl_read(&v247)).clone(), vars: (*aipl_read(&v248)).clone() });
+            v250 = Some({ let mut tmp = (*aipl_read(&v246)).clone(); tmp.push((*aipl_read(&v249)).clone()); tmp });
+            v251 = Some({ let mut tmp = (*aipl_read(&v245)).clone(); tmp.breaks = (*aipl_read(&v250)).clone(); tmp });
+            v252 = Some(((*aipl_read(&v236)).clone()).len() as i64);
+            v253 = Some(1i64);
+            v254 = Some(((*aipl_read(&v252)).clone()).wrapping_sub((*aipl_read(&v253)).clone()));
+            v255 = Some(((*aipl_read(&v236)).clone()).len() as i64);
+            v256 = Some(0i64);
+            v257 = Some(((*aipl_read(&v254)).clone()) < ((*aipl_read(&v256)).clone()));
+            v258 = Some(((*aipl_read(&v254)).clone()) >= ((*aipl_read(&v255)).clone()));
+            v259 = Some(((*aipl_read(&v257)).clone()) || ((*aipl_read(&v258)).clone()));
+            if (*aipl_read(&v259)).clone() {  pc = 60; } else {  pc = 61; }
+        }
+        60 => {
+            aipl_trap("index out of bounds");
+        }
+        61 => {
+            v260 = Some({ let mut tmp = (*aipl_read(&v236)).clone(); tmp[((*aipl_read(&v254)).clone()) as usize] = (*aipl_read(&v251)).clone(); tmp });
+            v261 = Some({ let mut tmp = (*aipl_read(&v2)).clone(); tmp.loops = (*aipl_read(&v260)).clone(); tmp });
+            v262 = Some(String::from("jump bb"));
+            v263 = Some(((*aipl_read(&v251)).clone()).exit_block);
+            v264 = Some(format!("{}", (*aipl_read(&v263)).clone()));
+            v265 = Some(format!("{}{}", (*aipl_read(&v262)).clone(), (*aipl_read(&v264)).clone()));
+            v266 = Some(f_2_ir_seal(aipl_read(&v261), aipl_read(&v265)));
+            return (*aipl_read(&v266)).clone();
+        }
+        62 => {
+            aipl_trap("index out of bounds");
+        }
+        63 => {
+            v276 = Some(((*aipl_read(&v267)).clone())[((*aipl_read(&v270)).clone()) as usize].clone());
+            v277 = Some(((*aipl_read(&v276)).clone()).continues.clone());
+            v278 = Some(((*aipl_read(&v2)).clone()).cur);
+            v279 = Some(((*aipl_read(&v2)).clone()).vars.clone());
+            v280 = Some(T_2_ir_Side { block: (*aipl_read(&v278)).clone(), vars: (*aipl_read(&v279)).clone() });
+            v281 = Some({ let mut tmp = (*aipl_read(&v277)).clone(); tmp.push((*aipl_read(&v280)).clone()); tmp });
+            v282 = Some({ let mut tmp = (*aipl_read(&v276)).clone(); tmp.continues = (*aipl_read(&v281)).clone(); tmp });
+            v283 = Some(((*aipl_read(&v267)).clone()).len() as i64);
+            v284 = Some(1i64);
+            v285 = Some(((*aipl_read(&v283)).clone()).wrapping_sub((*aipl_read(&v284)).clone()));
+            v286 = Some(((*aipl_read(&v267)).clone()).len() as i64);
+            v287 = Some(0i64);
+            v288 = Some(((*aipl_read(&v285)).clone()) < ((*aipl_read(&v287)).clone()));
+            v289 = Some(((*aipl_read(&v285)).clone()) >= ((*aipl_read(&v286)).clone()));
+            v290 = Some(((*aipl_read(&v288)).clone()) || ((*aipl_read(&v289)).clone()));
+            if (*aipl_read(&v290)).clone() {  pc = 64; } else {  pc = 65; }
+        }
+        64 => {
+            aipl_trap("index out of bounds");
+        }
+        65 => {
+            v291 = Some({ let mut tmp = (*aipl_read(&v267)).clone(); tmp[((*aipl_read(&v285)).clone()) as usize] = (*aipl_read(&v282)).clone(); tmp });
+            v292 = Some({ let mut tmp = (*aipl_read(&v2)).clone(); tmp.loops = (*aipl_read(&v291)).clone(); tmp });
+            v293 = Some(String::from("jump bb"));
+            v294 = Some(((*aipl_read(&v282)).clone()).header);
+            v295 = Some(format!("{}", (*aipl_read(&v294)).clone()));
+            v296 = Some(format!("{}{}", (*aipl_read(&v293)).clone(), (*aipl_read(&v295)).clone()));
+            v297 = Some(f_2_ir_seal(aipl_read(&v292), aipl_read(&v296)));
+            return (*aipl_read(&v297)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_stmts(a_p: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>, a_state: &T_2_ir_State, a_body: &Vec<T_3_ast_Stmt>) -> T_2_ir_State {
+let mut v0: Option<T_3_ast_Project> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<T_2_ir_State> = None;
+let mut v3: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<T_2_ir_State> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<T_3_ast_Stmt> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<T_2_ir_State> = None;
+let mut v15: Option<T_2_ir_State> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+v0 = Some((*a_p).clone());
+v1 = Some((*a_sigs).clone());
+v2 = Some((*a_state).clone());
+v3 = Some((*a_body).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v4 = Some(((*aipl_read(&v3)).clone()).len() as i64);
+            v5 = Some(0i64);
+            let __pm0 = (*aipl_read(&v5)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 1;
+        }
+        1 => {
+            v8 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v4)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v9 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v10 = Some(((*aipl_read(&v7)).clone()).cur);
+            v11 = Some(0i64);
+            v12 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v11)).clone()));
+            if (*aipl_read(&v12)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v16 = Some(1i64);
+            v17 = Some(((*aipl_read(&v6)).clone()).wrapping_add((*aipl_read(&v16)).clone()));
+            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v15)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 1;
+        }
+        4 => {
+            return (*aipl_read(&v7)).clone();
+        }
+        5 => {
+            v13 = Some(String::from("unreachable statement in ir lowering"));
+            v14 = Some({ let mut tmp = (*aipl_read(&v7)).clone(); tmp.err = (*aipl_read(&v13)).clone(); tmp });
+            return (*aipl_read(&v14)).clone();
+        }
+        6 => {
+             pc = 7;
+        }
+        7 => {
+            v15 = Some(f_2_ir_stmt(aipl_read(&v0), aipl_read(&v1), aipl_read(&v7), aipl_read(&v9)));
+             pc = 3;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_str_less(a_a: &String, a_b: &String) -> bool {
+let mut v0: Option<String> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<bool> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<bool> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<u8> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<u8> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<u8> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<u8> = None;
+let mut v34: Option<bool> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<i64> = None;
+let mut v37: Option<i64> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<bool> = None;
+v0 = Some((*a_a).clone());
+v1 = Some((*a_b).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(0i64);
+            let __pm0 = (*aipl_read(&v2)).clone(); v3 = Some(__pm0); pc = 1;
+        }
+        1 => {
+            v4 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v5 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v4)).clone()));
+            if (*aipl_read(&v5)).clone() {  pc = 4; } else {  pc = 6; }
+        }
+        2 => {
+            v9 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v9)).clone()));
+            v13 = Some(((*aipl_read(&v11)).clone()) || ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v13)).clone() {  pc = 7; } else {  pc = 8; }
+        }
+        3 => {
+            v37 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v38 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v39 = Some(((*aipl_read(&v37)).clone()) < ((*aipl_read(&v38)).clone()));
+            return (*aipl_read(&v39)).clone();
+        }
+        4 => {
+            v6 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v7 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v6)).clone()));
+            let __pm0 = (*aipl_read(&v7)).clone(); v8 = Some(__pm0); pc = 5;
+        }
+        5 => {
+            if (*aipl_read(&v8)).clone() {  pc = 2; } else {  pc = 3; }
+        }
+        6 => {
+            let __pm0 = (*aipl_read(&v5)).clone(); v8 = Some(__pm0); pc = 5;
+        }
+        7 => {
+            aipl_trap("index out of bounds");
+        }
+        8 => {
+            v14 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v3)).clone()) as usize]);
+            v15 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v16 = Some(0i64);
+            v17 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v16)).clone()));
+            v18 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v15)).clone()));
+            v19 = Some(((*aipl_read(&v17)).clone()) || ((*aipl_read(&v18)).clone()));
+            if (*aipl_read(&v19)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        9 => {
+            aipl_trap("index out of bounds");
+        }
+        10 => {
+            v20 = Some(((*aipl_read(&v1)).clone()).as_bytes()[((*aipl_read(&v3)).clone()) as usize]);
+            v21 = Some(((*aipl_read(&v14)).clone()) != ((*aipl_read(&v20)).clone()));
+            if (*aipl_read(&v21)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        11 => {
+            v22 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v23 = Some(0i64);
+            v24 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        12 => {
+             pc = 17;
+        }
+        13 => {
+            aipl_trap("index out of bounds");
+        }
+        14 => {
+            v27 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v3)).clone()) as usize]);
+            v28 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v29 = Some(0i64);
+            v30 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v29)).clone()));
+            v31 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v28)).clone()));
+            v32 = Some(((*aipl_read(&v30)).clone()) || ((*aipl_read(&v31)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 15; } else {  pc = 16; }
+        }
+        15 => {
+            aipl_trap("index out of bounds");
+        }
+        16 => {
+            v33 = Some(((*aipl_read(&v1)).clone()).as_bytes()[((*aipl_read(&v3)).clone()) as usize]);
+            v34 = Some(((*aipl_read(&v27)).clone()) < ((*aipl_read(&v33)).clone()));
+            return (*aipl_read(&v34)).clone();
+        }
+        17 => {
+            v35 = Some(1i64);
+            v36 = Some(((*aipl_read(&v3)).clone()).wrapping_add((*aipl_read(&v35)).clone()));
+            let __pm0 = (*aipl_read(&v36)).clone(); v3 = Some(__pm0); pc = 1;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_trap_check(a_state: &T_2_ir_State, a_cond: i64, a_message: &String) -> T_2_ir_State {
+let mut v0: Option<T_2_ir_State> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<String> = None;
+let mut v3: Option<T_2_ir_State> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<T_2_ir_State> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<String> = None;
+let mut v9: Option<String> = None;
+let mut v10: Option<String> = None;
+let mut v11: Option<String> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<T_2_ir_State> = None;
+let mut v19: Option<T_2_ir_State> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<String> = None;
+let mut v22: Option<String> = None;
+let mut v23: Option<T_2_ir_State> = None;
+let mut v24: Option<T_2_ir_State> = None;
+v0 = Some((*a_state).clone());
+v1 = Some(a_cond);
+v2 = Some((*a_message).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(f_2_ir_block_new(aipl_read(&v0)));
+            v4 = Some(((*aipl_read(&v3)).clone()).value);
+            v5 = Some(f_2_ir_block_new(aipl_read(&v3)));
+            v6 = Some(((*aipl_read(&v5)).clone()).value);
+            v7 = Some(String::from("branch "));
+            v8 = Some(f_2_ir_vs((*aipl_read(&v1)).clone()));
+            v9 = Some(format!("{}{}", (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone()));
+            v10 = Some(String::from(" bb"));
+            v11 = Some(format!("{}{}", (*aipl_read(&v9)).clone(), (*aipl_read(&v10)).clone()));
+            v12 = Some(format!("{}", (*aipl_read(&v4)).clone()));
+            v13 = Some(format!("{}{}", (*aipl_read(&v11)).clone(), (*aipl_read(&v12)).clone()));
+            v14 = Some(String::from(" bb"));
+            v15 = Some(format!("{}{}", (*aipl_read(&v13)).clone(), (*aipl_read(&v14)).clone()));
+            v16 = Some(format!("{}", (*aipl_read(&v6)).clone()));
+            v17 = Some(format!("{}{}", (*aipl_read(&v15)).clone(), (*aipl_read(&v16)).clone()));
+            v18 = Some(f_2_ir_seal(aipl_read(&v5), aipl_read(&v17)));
+            v19 = Some({ let mut tmp = (*aipl_read(&v18)).clone(); tmp.cur = (*aipl_read(&v4)).clone(); tmp });
+            v20 = Some(String::from("trap "));
+            v21 = Some(f_7_codegen_rust_str(aipl_read(&v2)));
+            v22 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v21)).clone()));
+            v23 = Some(f_2_ir_seal(aipl_read(&v19), aipl_read(&v22)));
+            v24 = Some({ let mut tmp = (*aipl_read(&v23)).clone(); tmp.cur = (*aipl_read(&v6)).clone(); tmp });
+            return (*aipl_read(&v24)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_ty_text(a_t: &T_3_ast_Ty) -> String {
+let mut v0: Option<T_3_ast_Ty> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<String> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<String> = None;
+let mut v5: Option<String> = None;
+let mut v6: Option<Vec<T_3_ast_Ty>> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<T_3_ast_Ty> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<String> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<Vec<T_3_ast_Ty>> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<T_3_ast_Ty> = None;
+let mut v28: Option<String> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<Vec<T_3_ast_Ty>> = None;
+let mut v33: Option<String> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<i64> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<bool> = None;
+let mut v40: Option<T_3_ast_Ty> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<String> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<String> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<i64> = None;
+let mut v48: Option<bool> = None;
+let mut v49: Option<bool> = None;
+let mut v50: Option<bool> = None;
+let mut v51: Option<T_3_ast_Ty> = None;
+let mut v52: Option<String> = None;
+let mut v53: Option<String> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<String> = None;
+let mut v58: Option<String> = None;
+let mut v59: Option<String> = None;
+v0 = Some((*a_t).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v0)).clone() {T_3_ast_Ty::tint => {  pc = 1; } T_3_ast_Ty::tbool => {  pc = 2; } T_3_ast_Ty::tstr => {  pc = 3; } T_3_ast_Ty::tbyte => {  pc = 4; } T_3_ast_Ty::tnamed(..) => {  pc = 5; } T_3_ast_Ty::tarray(..) => {  pc = 6; } T_3_ast_Ty::toption(..) => {  pc = 7; } T_3_ast_Ty::tresult(..) => {  pc = 8; } T_3_ast_Ty::tvar(..) => {  pc = 9; } }
+        }
+        1 => {
+            v1 = Some(String::from("int"));
+            return (*aipl_read(&v1)).clone();
+        }
+        2 => {
+            v2 = Some(String::from("bool"));
+            return (*aipl_read(&v2)).clone();
+        }
+        3 => {
+            v3 = Some(String::from("string"));
+            return (*aipl_read(&v3)).clone();
+        }
+        4 => {
+            v4 = Some(String::from("byte"));
+            return (*aipl_read(&v4)).clone();
+        }
+        5 => {
+            v5 = Some(match aipl_read(&v0) { T_3_ast_Ty::tnamed(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            return (*aipl_read(&v5)).clone();
+        }
+        6 => {
+            v6 = Some(match aipl_read(&v0) { T_3_ast_Ty::tarray(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v7 = Some(String::from("array<"));
+            v8 = Some(0i64);
+            v9 = Some(((*aipl_read(&v6)).clone()).len() as i64);
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v9)).clone()));
+            v13 = Some(((*aipl_read(&v11)).clone()) || ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v13)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        7 => {
+            v19 = Some(match aipl_read(&v0) { T_3_ast_Ty::toption(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v20 = Some(String::from("option<"));
+            v21 = Some(0i64);
+            v22 = Some(((*aipl_read(&v19)).clone()).len() as i64);
+            v23 = Some(0i64);
+            v24 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v21)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 12; } else {  pc = 13; }
+        }
+        8 => {
+            v32 = Some(match aipl_read(&v0) { T_3_ast_Ty::tresult(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v33 = Some(String::from("result<"));
+            v34 = Some(0i64);
+            v35 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v36 = Some(0i64);
+            v37 = Some(((*aipl_read(&v34)).clone()) < ((*aipl_read(&v36)).clone()));
+            v38 = Some(((*aipl_read(&v34)).clone()) >= ((*aipl_read(&v35)).clone()));
+            v39 = Some(((*aipl_read(&v37)).clone()) || ((*aipl_read(&v38)).clone()));
+            if (*aipl_read(&v39)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        9 => {
+            v56 = Some(match aipl_read(&v0) { T_3_ast_Ty::tvar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v57 = Some(String::from("?"));
+            v58 = Some(format!("{}", (*aipl_read(&v56)).clone()));
+            v59 = Some(format!("{}{}", (*aipl_read(&v57)).clone(), (*aipl_read(&v58)).clone()));
+            return (*aipl_read(&v59)).clone();
+        }
+        10 => {
+            aipl_trap("index out of bounds");
+        }
+        11 => {
+            v14 = Some(((*aipl_read(&v6)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
+            v15 = Some(f_2_ir_ty_text(aipl_read(&v14)));
+            v16 = Some(format!("{}{}", (*aipl_read(&v7)).clone(), (*aipl_read(&v15)).clone()));
+            v17 = Some(String::from(">"));
+            v18 = Some(format!("{}{}", (*aipl_read(&v16)).clone(), (*aipl_read(&v17)).clone()));
+            return (*aipl_read(&v18)).clone();
+        }
+        12 => {
+            aipl_trap("index out of bounds");
+        }
+        13 => {
+            v27 = Some(((*aipl_read(&v19)).clone())[((*aipl_read(&v21)).clone()) as usize].clone());
+            v28 = Some(f_2_ir_ty_text(aipl_read(&v27)));
+            v29 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v28)).clone()));
+            v30 = Some(String::from(">"));
+            v31 = Some(format!("{}{}", (*aipl_read(&v29)).clone(), (*aipl_read(&v30)).clone()));
+            return (*aipl_read(&v31)).clone();
+        }
+        14 => {
+            aipl_trap("index out of bounds");
+        }
+        15 => {
+            v40 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v34)).clone()) as usize].clone());
+            v41 = Some(f_2_ir_ty_text(aipl_read(&v40)));
+            v42 = Some(format!("{}{}", (*aipl_read(&v33)).clone(), (*aipl_read(&v41)).clone()));
+            v43 = Some(String::from(", "));
+            v44 = Some(format!("{}{}", (*aipl_read(&v42)).clone(), (*aipl_read(&v43)).clone()));
+            v45 = Some(1i64);
+            v46 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v47 = Some(0i64);
+            v48 = Some(((*aipl_read(&v45)).clone()) < ((*aipl_read(&v47)).clone()));
+            v49 = Some(((*aipl_read(&v45)).clone()) >= ((*aipl_read(&v46)).clone()));
+            v50 = Some(((*aipl_read(&v48)).clone()) || ((*aipl_read(&v49)).clone()));
+            if (*aipl_read(&v50)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v51 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v45)).clone()) as usize].clone());
+            v52 = Some(f_2_ir_ty_text(aipl_read(&v51)));
+            v53 = Some(format!("{}{}", (*aipl_read(&v44)).clone(), (*aipl_read(&v52)).clone()));
+            v54 = Some(String::from(">"));
+            v55 = Some(format!("{}{}", (*aipl_read(&v53)).clone(), (*aipl_read(&v54)).clone()));
+            return (*aipl_read(&v55)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_values_text(a_ids: &Vec<i64>) -> String {
+let mut v0: Option<Vec<i64>> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<String> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<String> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+v0 = Some((*a_ids).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(String::from(""));
+            v2 = Some(0i64);
+            v3 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v4 = Some(0i64);
+            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); let __pm2 = (*aipl_read(&v1)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); v7 = Some(__pm2); pc = 1;
+        }
+        1 => {
+            v8 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v9 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v6)).clone()) > ((*aipl_read(&v10)).clone()));
+            if (*aipl_read(&v11)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v19 = Some(1i64);
+            v20 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v19)).clone()));
+            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); let __pm2 = (*aipl_read(&v16)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); v7 = Some(__pm2); pc = 1;
+        }
+        4 => {
+            return (*aipl_read(&v7)).clone();
+        }
+        5 => {
+            v12 = Some(String::from(", "));
+            v13 = Some(format!("{}{}", (*aipl_read(&v7)).clone(), (*aipl_read(&v12)).clone()));
+            let __pm0 = (*aipl_read(&v13)).clone(); v14 = Some(__pm0); pc = 7;
+        }
+        6 => {
+            let __pm0 = (*aipl_read(&v7)).clone(); v14 = Some(__pm0); pc = 7;
+        }
+        7 => {
+            v15 = Some(f_2_ir_vs((*aipl_read(&v9)).clone()));
+            v16 = Some(format!("{}{}", (*aipl_read(&v14)).clone(), (*aipl_read(&v15)).clone()));
+            v17 = Some(1i64);
+            v18 = Some(((*aipl_read(&v6)).clone()).wrapping_add((*aipl_read(&v17)).clone()));
+             pc = 3;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_2_ir_vs(a_n: i64) -> String {
+let mut v0: Option<i64> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<String> = None;
+let mut v3: Option<String> = None;
+v0 = Some(a_n);
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(String::from("%"));
+            v2 = Some(format!("{}", (*aipl_read(&v0)).clone()));
+            v3 = Some(format!("{}{}", (*aipl_read(&v1)).clone(), (*aipl_read(&v2)).clone()));
+            return (*aipl_read(&v3)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
 fn f_5_lexer_digits_to_int(a_text: &String) -> i64 {
 let mut v0: Option<String> = None;
 let mut v1: Option<i64> = None;
@@ -9507,37 +18474,37 @@ loop {
             v1 = Some(0i64);
             v2 = Some(0i64);
             v3 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         1 => {
-            v6 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v3)).clone()));
+            v6 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v6)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v7 = Some(10i64);
-            v8 = Some(((*aipl_read(&v5)).clone()).wrapping_mul((*aipl_read(&v7)).clone()));
+            v8 = Some(((*aipl_read(&v4)).clone()).wrapping_mul((*aipl_read(&v7)).clone()));
             v9 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v10 = Some(0i64);
-            v11 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v10)).clone()));
-            v12 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v9)).clone()));
             v13 = Some(((*aipl_read(&v11)).clone()) || ((*aipl_read(&v12)).clone()));
             if (*aipl_read(&v13)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            return (*aipl_read(&v5)).clone();
+            return (*aipl_read(&v4)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v14 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v4)).clone()) as usize]);
+            v14 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v5)).clone()) as usize]);
             v15 = Some(((*aipl_read(&v14)).clone()) as i64);
             v16 = Some(48i64);
             v17 = Some(((*aipl_read(&v15)).clone()).wrapping_sub((*aipl_read(&v16)).clone()));
             v18 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v17)).clone()));
             v19 = Some(1i64);
-            v20 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v19)).clone()));
-            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            v20 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v19)).clone()));
+            let __pm0 = (*aipl_read(&v18)).clone(); let __pm1 = (*aipl_read(&v20)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -10024,11 +18991,11 @@ let mut v3: Option<i64> = None;
 let mut v4: Option<i64> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<String> = None;
-let mut v7: Option<i64> = None;
-let mut v8: Option<String> = None;
-let mut v9: Option<Vec<T_3_ast_Line>> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
 let mut v10: Option<i64> = None;
-let mut v11: Option<i64> = None;
+let mut v11: Option<Vec<T_3_ast_Line>> = None;
 let mut v12: Option<bool> = None;
 let mut v13: Option<String> = None;
 let mut v14: Option<bool> = None;
@@ -10100,10 +19067,10 @@ let mut v79: Option<String> = None;
 let mut v80: Option<String> = None;
 let mut v81: Option<Vec<T_3_ast_Token>> = None;
 let mut v82: Option<bool> = None;
-let mut v83: Option<bool> = None;
-let mut v84: Option<String> = None;
-let mut v85: Option<Vec<T_3_ast_Token>> = None;
-let mut v86: Option<i64> = None;
+let mut v83: Option<String> = None;
+let mut v84: Option<i64> = None;
+let mut v85: Option<bool> = None;
+let mut v86: Option<Vec<T_3_ast_Token>> = None;
 let mut v87: Option<bool> = None;
 let mut v88: Option<String> = None;
 let mut v89: Option<bool> = None;
@@ -10162,8 +19129,8 @@ let mut v141: Option<i64> = None;
 let mut v142: Option<String> = None;
 let mut v143: Option<bool> = None;
 let mut v144: Option<bool> = None;
-let mut v145: Option<i64> = None;
-let mut v146: Option<String> = None;
+let mut v145: Option<String> = None;
+let mut v146: Option<i64> = None;
 let mut v147: Option<String> = None;
 let mut v148: Option<bool> = None;
 let mut v149: Option<bool> = None;
@@ -10256,8 +19223,8 @@ let mut v235: Option<bool> = None;
 let mut v236: Option<String> = None;
 let mut v237: Option<i64> = None;
 let mut v238: Option<i64> = None;
-let mut v239: Option<String> = None;
-let mut v240: Option<i64> = None;
+let mut v239: Option<i64> = None;
+let mut v240: Option<String> = None;
 let mut v241: Option<bool> = None;
 let mut v242: Option<i64> = None;
 let mut v243: Option<i64> = None;
@@ -10286,8 +19253,8 @@ let mut v265: Option<bool> = None;
 let mut v266: Option<String> = None;
 let mut v267: Option<i64> = None;
 let mut v268: Option<i64> = None;
-let mut v269: Option<String> = None;
-let mut v270: Option<i64> = None;
+let mut v269: Option<i64> = None;
+let mut v270: Option<String> = None;
 let mut v271: Option<bool> = None;
 let mut v272: Option<i64> = None;
 let mut v273: Option<i64> = None;
@@ -10397,8 +19364,8 @@ let mut v376: Option<String> = None;
 let mut v377: Option<String> = None;
 let mut v378: Option<String> = None;
 let mut v379: Option<String> = None;
-let mut v380: Option<i64> = None;
-let mut v381: Option<String> = None;
+let mut v380: Option<String> = None;
+let mut v381: Option<i64> = None;
 let mut v382: Option<String> = None;
 let mut v383: Option<bool> = None;
 let mut v384: Option<i64> = None;
@@ -10408,8 +19375,8 @@ let mut v387: Option<T_3_ast_Line> = None;
 let mut v388: Option<Vec<T_3_ast_Line>> = None;
 let mut v389: Option<Vec<T_3_ast_Line>> = None;
 let mut v390: Option<Vec<T_3_ast_Line>> = None;
-let mut v391: Option<i64> = None;
-let mut v392: Option<String> = None;
+let mut v391: Option<String> = None;
+let mut v392: Option<i64> = None;
 let mut v393: Option<T_5_lexer_LexOut> = None;
 v0 = Some((*a_src).clone());
 let mut pc: usize = 0;
@@ -10422,31 +19389,31 @@ loop {
             v4 = Some(1i64);
             v5 = Some(0i64);
             v6 = Some(String::from(""));
-            let __pm0 = (*aipl_read(&v5)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); let __pm2 = (*aipl_read(&v1)).clone(); let __pm3 = (*aipl_read(&v2)).clone(); let __pm4 = (*aipl_read(&v4)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
+            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); let __pm2 = (*aipl_read(&v4)).clone(); let __pm3 = (*aipl_read(&v5)).clone(); let __pm4 = (*aipl_read(&v1)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
         }
         1 => {
-            v12 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v3)).clone()));
+            v12 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v12)).clone() {  pc = 4; } else {  pc = 6; }
         }
         2 => {
             v16 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v17 = Some(0i64);
-            v18 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v17)).clone()));
-            v19 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v16)).clone()));
+            v18 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v17)).clone()));
+            v19 = Some(((*aipl_read(&v8)).clone()) >= ((*aipl_read(&v16)).clone()));
             v20 = Some(((*aipl_read(&v18)).clone()) || ((*aipl_read(&v19)).clone()));
             if (*aipl_read(&v20)).clone() {  pc = 7; } else {  pc = 8; }
         }
         3 => {
-            v393 = Some(T_5_lexer_LexOut { lines: (*aipl_read(&v9)).clone(), err: (*aipl_read(&v392)).clone() });
+            v393 = Some(T_5_lexer_LexOut { lines: (*aipl_read(&v11)).clone(), err: (*aipl_read(&v391)).clone() });
             return (*aipl_read(&v393)).clone();
         }
         4 => {
             v13 = Some(String::from(""));
-            v14 = Some(((*aipl_read(&v8)).clone()) == ((*aipl_read(&v13)).clone()));
+            v14 = Some(((*aipl_read(&v7)).clone()) == ((*aipl_read(&v13)).clone()));
             let __pm0 = (*aipl_read(&v14)).clone(); v15 = Some(__pm0); pc = 5;
         }
         5 => {
-            if (*aipl_read(&v15)).clone() {  pc = 2; } else { let __pm0 = (*aipl_read(&v10)).clone(); let __pm1 = (*aipl_read(&v8)).clone(); v391 = Some(__pm0); v392 = Some(__pm1); pc = 3; }
+            if (*aipl_read(&v15)).clone() {  pc = 2; } else { let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v8)).clone(); v391 = Some(__pm0); v392 = Some(__pm1); pc = 3; }
         }
         6 => {
             let __pm0 = (*aipl_read(&v12)).clone(); v15 = Some(__pm0); pc = 5;
@@ -10455,7 +19422,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         8 => {
-            v21 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v10)).clone()) as usize]);
+            v21 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v8)).clone()) as usize]);
             v22 = Some(((*aipl_read(&v21)).clone()) as i64);
             v23 = Some(10i64);
             v24 = Some(((*aipl_read(&v22)).clone()) == ((*aipl_read(&v23)).clone()));
@@ -10463,17 +19430,17 @@ loop {
         }
         9 => {
             v25 = Some(1i64);
-            v26 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v25)).clone()));
+            v26 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v25)).clone()));
             v27 = Some(1i64);
-            v28 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v27)).clone()));
-            let __pm0 = (*aipl_read(&v26)).clone(); let __pm1 = (*aipl_read(&v8)).clone(); let __pm2 = (*aipl_read(&v9)).clone(); let __pm3 = (*aipl_read(&v26)).clone(); let __pm4 = (*aipl_read(&v28)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
+            v28 = Some(((*aipl_read(&v9)).clone()).wrapping_add((*aipl_read(&v27)).clone()));
+            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v26)).clone(); let __pm2 = (*aipl_read(&v28)).clone(); let __pm3 = (*aipl_read(&v26)).clone(); let __pm4 = (*aipl_read(&v11)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
         }
         10 => {
              pc = 11;
         }
         11 => {
             v29 = Some(0i64);
-            let __pm0 = (*aipl_read(&v10)).clone(); let __pm1 = (*aipl_read(&v29)).clone(); v30 = Some(__pm0); v31 = Some(__pm1); pc = 12;
+            let __pm0 = (*aipl_read(&v8)).clone(); let __pm1 = (*aipl_read(&v29)).clone(); v30 = Some(__pm0); v31 = Some(__pm1); pc = 12;
         }
         12 => {
             v32 = Some(((*aipl_read(&v30)).clone()) < ((*aipl_read(&v3)).clone()));
@@ -10540,9 +19507,9 @@ loop {
         }
         25 => {
             v58 = Some(String::from("tab indentation is not allowed at "));
-            v59 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v59 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v60 = Some(format!("{}{}", (*aipl_read(&v58)).clone(), (*aipl_read(&v59)).clone()));
-            let __pm0 = (*aipl_read(&v30)).clone(); let __pm1 = (*aipl_read(&v60)).clone(); v391 = Some(__pm0); v392 = Some(__pm1); pc = 3;
+            let __pm0 = (*aipl_read(&v60)).clone(); let __pm1 = (*aipl_read(&v30)).clone(); v391 = Some(__pm0); v392 = Some(__pm1); pc = 3;
         }
         26 => {
              pc = 27;
@@ -10576,7 +19543,7 @@ loop {
             let __pm0 = (*aipl_read(&v70)).clone(); v71 = Some(__pm0); pc = 29;
         }
         33 => {
-            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v8)).clone(); let __pm2 = (*aipl_read(&v9)).clone(); let __pm3 = (*aipl_read(&v30)).clone(); let __pm4 = (*aipl_read(&v11)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
+            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v30)).clone(); let __pm2 = (*aipl_read(&v9)).clone(); let __pm3 = (*aipl_read(&v10)).clone(); let __pm4 = (*aipl_read(&v11)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
         }
         34 => {
              pc = 35;
@@ -10598,9 +19565,9 @@ loop {
         }
         38 => {
             v78 = Some(String::from("indentation must be a multiple of 4 spaces at "));
-            v79 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v79 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v80 = Some(format!("{}{}", (*aipl_read(&v78)).clone(), (*aipl_read(&v79)).clone()));
-            let __pm0 = (*aipl_read(&v30)).clone(); let __pm1 = (*aipl_read(&v80)).clone(); v391 = Some(__pm0); v392 = Some(__pm1); pc = 3;
+            let __pm0 = (*aipl_read(&v80)).clone(); let __pm1 = (*aipl_read(&v30)).clone(); v391 = Some(__pm0); v392 = Some(__pm1); pc = 3;
         }
         39 => {
              pc = 40;
@@ -10608,28 +19575,28 @@ loop {
         40 => {
             v81 = Some(vec![]);
             v82 = Some(false);
-            let __pm0 = (*aipl_read(&v82)).clone(); let __pm1 = (*aipl_read(&v8)).clone(); let __pm2 = (*aipl_read(&v81)).clone(); let __pm3 = (*aipl_read(&v30)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v30)).clone(); let __pm2 = (*aipl_read(&v82)).clone(); let __pm3 = (*aipl_read(&v81)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         41 => {
-            v87 = Some(!((*aipl_read(&v83)).clone()));
+            v87 = Some(!((*aipl_read(&v85)).clone()));
             if (*aipl_read(&v87)).clone() {  pc = 44; } else {  pc = 46; }
         }
         42 => {
-            v91 = Some(((*aipl_read(&v86)).clone()) >= ((*aipl_read(&v3)).clone()));
+            v91 = Some(((*aipl_read(&v84)).clone()) >= ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v91)).clone() {  pc = 49; } else {  pc = 47; }
         }
         43 => {
             v382 = Some(String::from(""));
-            v383 = Some(((*aipl_read(&v381)).clone()) == ((*aipl_read(&v382)).clone()));
+            v383 = Some(((*aipl_read(&v380)).clone()) == ((*aipl_read(&v382)).clone()));
             if (*aipl_read(&v383)).clone() {  pc = 195; } else {  pc = 196; }
         }
         44 => {
             v88 = Some(String::from(""));
-            v89 = Some(((*aipl_read(&v84)).clone()) == ((*aipl_read(&v88)).clone()));
+            v89 = Some(((*aipl_read(&v83)).clone()) == ((*aipl_read(&v88)).clone()));
             let __pm0 = (*aipl_read(&v89)).clone(); v90 = Some(__pm0); pc = 45;
         }
         45 => {
-            if (*aipl_read(&v90)).clone() {  pc = 42; } else { let __pm0 = (*aipl_read(&v86)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43; }
+            if (*aipl_read(&v90)).clone() {  pc = 42; } else { let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43; }
         }
         46 => {
             let __pm0 = (*aipl_read(&v87)).clone(); v90 = Some(__pm0); pc = 45;
@@ -10637,8 +19604,8 @@ loop {
         47 => {
             v92 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v93 = Some(0i64);
-            v94 = Some(((*aipl_read(&v86)).clone()) < ((*aipl_read(&v93)).clone()));
-            v95 = Some(((*aipl_read(&v86)).clone()) >= ((*aipl_read(&v92)).clone()));
+            v94 = Some(((*aipl_read(&v84)).clone()) < ((*aipl_read(&v93)).clone()));
+            v95 = Some(((*aipl_read(&v84)).clone()) >= ((*aipl_read(&v92)).clone()));
             v96 = Some(((*aipl_read(&v94)).clone()) || ((*aipl_read(&v95)).clone()));
             if (*aipl_read(&v96)).clone() {  pc = 50; } else {  pc = 51; }
         }
@@ -10652,7 +19619,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         51 => {
-            v97 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v86)).clone()) as usize]);
+            v97 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v84)).clone()) as usize]);
             v98 = Some(((*aipl_read(&v97)).clone()) as i64);
             v99 = Some(10i64);
             v100 = Some(((*aipl_read(&v98)).clone()) == ((*aipl_read(&v99)).clone()));
@@ -10660,7 +19627,7 @@ loop {
         }
         52 => {
             v102 = Some(true);
-            let __pm0 = (*aipl_read(&v102)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v102)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         53 => {
              pc = 54;
@@ -10668,8 +19635,8 @@ loop {
         54 => {
             v103 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v104 = Some(0i64);
-            v105 = Some(((*aipl_read(&v86)).clone()) < ((*aipl_read(&v104)).clone()));
-            v106 = Some(((*aipl_read(&v86)).clone()) >= ((*aipl_read(&v103)).clone()));
+            v105 = Some(((*aipl_read(&v84)).clone()) < ((*aipl_read(&v104)).clone()));
+            v106 = Some(((*aipl_read(&v84)).clone()) >= ((*aipl_read(&v103)).clone()));
             v107 = Some(((*aipl_read(&v105)).clone()) || ((*aipl_read(&v106)).clone()));
             if (*aipl_read(&v107)).clone() {  pc = 55; } else {  pc = 56; }
         }
@@ -10677,9 +19644,9 @@ loop {
             aipl_trap("index out of bounds");
         }
         56 => {
-            v108 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v86)).clone()) as usize]);
+            v108 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v84)).clone()) as usize]);
             v109 = Some(((*aipl_read(&v108)).clone()) as i64);
-            v110 = Some(((*aipl_read(&v86)).clone()).wrapping_sub((*aipl_read(&v7)).clone()));
+            v110 = Some(((*aipl_read(&v84)).clone()).wrapping_sub((*aipl_read(&v10)).clone()));
             v111 = Some(1i64);
             v112 = Some(((*aipl_read(&v110)).clone()).wrapping_add((*aipl_read(&v111)).clone()));
             v113 = Some(32i64);
@@ -10688,8 +19655,8 @@ loop {
         }
         57 => {
             v115 = Some(1i64);
-            v116 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v115)).clone()));
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v116)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            v116 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v115)).clone()));
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v116)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         58 => {
              pc = 59;
@@ -10701,9 +19668,9 @@ loop {
         }
         60 => {
             v119 = Some(String::from("tab is not allowed in source at "));
-            v120 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v120 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v121 = Some(format!("{}{}", (*aipl_read(&v119)).clone(), (*aipl_read(&v120)).clone()));
-            let __pm0 = (*aipl_read(&v86)).clone(); let __pm1 = (*aipl_read(&v121)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
+            let __pm0 = (*aipl_read(&v121)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
         }
         61 => {
              pc = 62;
@@ -10714,7 +19681,7 @@ loop {
             if (*aipl_read(&v123)).clone() {  pc = 63; } else {  pc = 64; }
         }
         63 => {
-            let __pm0 = (*aipl_read(&v86)).clone(); v124 = Some(__pm0); pc = 65;
+            let __pm0 = (*aipl_read(&v84)).clone(); v124 = Some(__pm0); pc = 65;
         }
         64 => {
              pc = 73;
@@ -10729,7 +19696,7 @@ loop {
             let __pm0 = (*aipl_read(&v137)).clone(); v124 = Some(__pm0); pc = 65;
         }
         67 => {
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v124)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v124)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         68 => {
             v126 = Some(((*aipl_read(&v0)).clone()).len() as i64);
@@ -10762,23 +19729,23 @@ loop {
         }
         74 => {
             v140 = Some(1i64);
-            v141 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v140)).clone()));
+            v141 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v140)).clone()));
             v142 = Some(String::from(""));
             v143 = Some(false);
-            let __pm0 = (*aipl_read(&v143)).clone(); let __pm1 = (*aipl_read(&v141)).clone(); let __pm2 = (*aipl_read(&v84)).clone(); let __pm3 = (*aipl_read(&v142)).clone(); v144 = Some(__pm0); v145 = Some(__pm1); v146 = Some(__pm2); v147 = Some(__pm3); pc = 76;
+            let __pm0 = (*aipl_read(&v143)).clone(); let __pm1 = (*aipl_read(&v83)).clone(); let __pm2 = (*aipl_read(&v141)).clone(); let __pm3 = (*aipl_read(&v142)).clone(); v144 = Some(__pm0); v145 = Some(__pm1); v146 = Some(__pm2); v147 = Some(__pm3); pc = 76;
         }
         75 => {
              pc = 119;
         }
         76 => {
-            v148 = Some(((*aipl_read(&v145)).clone()) < ((*aipl_read(&v3)).clone()));
+            v148 = Some(((*aipl_read(&v146)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v148)).clone() {  pc = 79; } else {  pc = 81; }
         }
         77 => {
             v154 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v155 = Some(0i64);
-            v156 = Some(((*aipl_read(&v145)).clone()) < ((*aipl_read(&v155)).clone()));
-            v157 = Some(((*aipl_read(&v145)).clone()) >= ((*aipl_read(&v154)).clone()));
+            v156 = Some(((*aipl_read(&v146)).clone()) < ((*aipl_read(&v155)).clone()));
+            v157 = Some(((*aipl_read(&v146)).clone()) >= ((*aipl_read(&v154)).clone()));
             v158 = Some(((*aipl_read(&v156)).clone()) || ((*aipl_read(&v157)).clone()));
             if (*aipl_read(&v158)).clone() {  pc = 85; } else {  pc = 86; }
         }
@@ -10799,11 +19766,11 @@ loop {
         }
         82 => {
             v151 = Some(String::from(""));
-            v152 = Some(((*aipl_read(&v146)).clone()) == ((*aipl_read(&v151)).clone()));
+            v152 = Some(((*aipl_read(&v145)).clone()) == ((*aipl_read(&v151)).clone()));
             let __pm0 = (*aipl_read(&v152)).clone(); v153 = Some(__pm0); pc = 83;
         }
         83 => {
-            if (*aipl_read(&v153)).clone() {  pc = 77; } else { let __pm0 = (*aipl_read(&v146)).clone(); v225 = Some(__pm0); pc = 78; }
+            if (*aipl_read(&v153)).clone() {  pc = 77; } else { let __pm0 = (*aipl_read(&v145)).clone(); v225 = Some(__pm0); pc = 78; }
         }
         84 => {
             let __pm0 = (*aipl_read(&v150)).clone(); v153 = Some(__pm0); pc = 83;
@@ -10812,7 +19779,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         86 => {
-            v159 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v145)).clone()) as usize]);
+            v159 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v146)).clone()) as usize]);
             v160 = Some(((*aipl_read(&v159)).clone()) as i64);
             v161 = Some(34i64);
             v162 = Some(((*aipl_read(&v160)).clone()) == ((*aipl_read(&v161)).clone()));
@@ -10821,7 +19788,7 @@ loop {
         87 => {
             v163 = Some(true);
             v164 = Some(1i64);
-            v165 = Some(((*aipl_read(&v145)).clone()).wrapping_add((*aipl_read(&v164)).clone()));
+            v165 = Some(((*aipl_read(&v146)).clone()).wrapping_add((*aipl_read(&v164)).clone()));
             let __pm0 = (*aipl_read(&v163)).clone(); let __pm1 = (*aipl_read(&v165)).clone(); let __pm2 = (*aipl_read(&v147)).clone(); v222 = Some(__pm0); v223 = Some(__pm1); v224 = Some(__pm2); pc = 112;
         }
         88 => {
@@ -10831,7 +19798,7 @@ loop {
         }
         89 => {
             v168 = Some(1i64);
-            v169 = Some(((*aipl_read(&v145)).clone()).wrapping_add((*aipl_read(&v168)).clone()));
+            v169 = Some(((*aipl_read(&v146)).clone()).wrapping_add((*aipl_read(&v168)).clone()));
             v170 = Some(((*aipl_read(&v169)).clone()) >= ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v170)).clone() {  pc = 91; } else {  pc = 92; }
         }
@@ -10842,7 +19809,7 @@ loop {
         }
         91 => {
             v171 = Some(String::from("unterminated string literal at "));
-            v172 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v172 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v173 = Some(format!("{}{}", (*aipl_read(&v171)).clone(), (*aipl_read(&v172)).clone()));
             let __pm0 = (*aipl_read(&v173)).clone(); v225 = Some(__pm0); pc = 78;
         }
@@ -10851,7 +19818,7 @@ loop {
         }
         93 => {
             v174 = Some(1i64);
-            v175 = Some(((*aipl_read(&v145)).clone()).wrapping_add((*aipl_read(&v174)).clone()));
+            v175 = Some(((*aipl_read(&v146)).clone()).wrapping_add((*aipl_read(&v174)).clone()));
             v176 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v177 = Some(0i64);
             v178 = Some(((*aipl_read(&v175)).clone()) < ((*aipl_read(&v177)).clone()));
@@ -10910,7 +19877,7 @@ loop {
         }
         103 => {
             v203 = Some(String::from("invalid escape sequence at "));
-            v204 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v204 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v205 = Some(format!("{}{}", (*aipl_read(&v203)).clone(), (*aipl_read(&v204)).clone()));
             let __pm0 = (*aipl_read(&v205)).clone(); v225 = Some(__pm0); pc = 78;
         }
@@ -10925,12 +19892,12 @@ loop {
         }
         107 => {
             v209 = Some(2i64);
-            v210 = Some(((*aipl_read(&v145)).clone()).wrapping_add((*aipl_read(&v209)).clone()));
+            v210 = Some(((*aipl_read(&v146)).clone()).wrapping_add((*aipl_read(&v209)).clone()));
             let __pm0 = (*aipl_read(&v210)).clone(); let __pm1 = (*aipl_read(&v208)).clone(); v220 = Some(__pm0); v221 = Some(__pm1); pc = 111;
         }
         108 => {
             v213 = Some(String::from("unterminated string literal at "));
-            v214 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v214 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v215 = Some(format!("{}{}", (*aipl_read(&v213)).clone(), (*aipl_read(&v214)).clone()));
             let __pm0 = (*aipl_read(&v215)).clone(); v225 = Some(__pm0); pc = 78;
         }
@@ -10941,17 +19908,17 @@ loop {
             v216 = Some(String::from(((*aipl_read(&v160)).clone() as u8) as char));
             v217 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v216)).clone()));
             v218 = Some(1i64);
-            v219 = Some(((*aipl_read(&v145)).clone()).wrapping_add((*aipl_read(&v218)).clone()));
+            v219 = Some(((*aipl_read(&v146)).clone()).wrapping_add((*aipl_read(&v218)).clone()));
             let __pm0 = (*aipl_read(&v219)).clone(); let __pm1 = (*aipl_read(&v217)).clone(); v220 = Some(__pm0); v221 = Some(__pm1); pc = 111;
         }
         111 => {
             let __pm0 = (*aipl_read(&v144)).clone(); let __pm1 = (*aipl_read(&v220)).clone(); let __pm2 = (*aipl_read(&v221)).clone(); v222 = Some(__pm0); v223 = Some(__pm1); v224 = Some(__pm2); pc = 112;
         }
         112 => {
-            let __pm0 = (*aipl_read(&v222)).clone(); let __pm1 = (*aipl_read(&v223)).clone(); let __pm2 = (*aipl_read(&v146)).clone(); let __pm3 = (*aipl_read(&v224)).clone(); v144 = Some(__pm0); v145 = Some(__pm1); v146 = Some(__pm2); v147 = Some(__pm3); pc = 76;
+            let __pm0 = (*aipl_read(&v222)).clone(); let __pm1 = (*aipl_read(&v145)).clone(); let __pm2 = (*aipl_read(&v223)).clone(); let __pm3 = (*aipl_read(&v224)).clone(); v144 = Some(__pm0); v145 = Some(__pm1); v146 = Some(__pm2); v147 = Some(__pm3); pc = 76;
         }
         113 => {
-            let __pm0 = (*aipl_read(&v145)).clone(); let __pm1 = (*aipl_read(&v225)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
+            let __pm0 = (*aipl_read(&v225)).clone(); let __pm1 = (*aipl_read(&v146)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
         }
         114 => {
              pc = 115;
@@ -10962,18 +19929,18 @@ loop {
         }
         116 => {
             v229 = Some(String::from("unterminated string literal at "));
-            v230 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v230 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v231 = Some(format!("{}{}", (*aipl_read(&v229)).clone(), (*aipl_read(&v230)).clone()));
-            let __pm0 = (*aipl_read(&v145)).clone(); let __pm1 = (*aipl_read(&v231)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
+            let __pm0 = (*aipl_read(&v231)).clone(); let __pm1 = (*aipl_read(&v146)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
         }
         117 => {
              pc = 118;
         }
         118 => {
             v232 = Some(3i64);
-            v233 = Some(T_3_ast_Token { kind: (*aipl_read(&v232)).clone(), text: (*aipl_read(&v147)).clone(), line: (*aipl_read(&v11)).clone(), col: (*aipl_read(&v112)).clone() });
-            v234 = Some({ let mut tmp = (*aipl_read(&v85)).clone(); tmp.push((*aipl_read(&v233)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v225)).clone(); let __pm2 = (*aipl_read(&v234)).clone(); let __pm3 = (*aipl_read(&v145)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            v233 = Some(T_3_ast_Token { kind: (*aipl_read(&v232)).clone(), text: (*aipl_read(&v147)).clone(), line: (*aipl_read(&v9)).clone(), col: (*aipl_read(&v112)).clone() });
+            v234 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v233)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v225)).clone(); let __pm1 = (*aipl_read(&v146)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v234)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         119 => {
             v235 = Some(f_5_lexer_is_alpha((*aipl_read(&v109)).clone()));
@@ -10982,35 +19949,35 @@ loop {
         120 => {
             v236 = Some(String::from(((*aipl_read(&v109)).clone() as u8) as char));
             v237 = Some(1i64);
-            v238 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v237)).clone()));
-            let __pm0 = (*aipl_read(&v236)).clone(); let __pm1 = (*aipl_read(&v238)).clone(); v239 = Some(__pm0); v240 = Some(__pm1); pc = 122;
+            v238 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v237)).clone()));
+            let __pm0 = (*aipl_read(&v238)).clone(); let __pm1 = (*aipl_read(&v236)).clone(); v239 = Some(__pm0); v240 = Some(__pm1); pc = 122;
         }
         121 => {
              pc = 132;
         }
         122 => {
-            v241 = Some(((*aipl_read(&v240)).clone()) < ((*aipl_read(&v3)).clone()));
+            v241 = Some(((*aipl_read(&v239)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v241)).clone() {  pc = 125; } else {  pc = 127; }
         }
         123 => {
             v251 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v252 = Some(0i64);
-            v253 = Some(((*aipl_read(&v240)).clone()) < ((*aipl_read(&v252)).clone()));
-            v254 = Some(((*aipl_read(&v240)).clone()) >= ((*aipl_read(&v251)).clone()));
+            v253 = Some(((*aipl_read(&v239)).clone()) < ((*aipl_read(&v252)).clone()));
+            v254 = Some(((*aipl_read(&v239)).clone()) >= ((*aipl_read(&v251)).clone()));
             v255 = Some(((*aipl_read(&v253)).clone()) || ((*aipl_read(&v254)).clone()));
             if (*aipl_read(&v255)).clone() {  pc = 130; } else {  pc = 131; }
         }
         124 => {
             v262 = Some(1i64);
-            v263 = Some(T_3_ast_Token { kind: (*aipl_read(&v262)).clone(), text: (*aipl_read(&v239)).clone(), line: (*aipl_read(&v11)).clone(), col: (*aipl_read(&v112)).clone() });
-            v264 = Some({ let mut tmp = (*aipl_read(&v85)).clone(); tmp.push((*aipl_read(&v263)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v264)).clone(); let __pm3 = (*aipl_read(&v240)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            v263 = Some(T_3_ast_Token { kind: (*aipl_read(&v262)).clone(), text: (*aipl_read(&v240)).clone(), line: (*aipl_read(&v9)).clone(), col: (*aipl_read(&v112)).clone() });
+            v264 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v263)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v239)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v264)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         125 => {
             v242 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v243 = Some(0i64);
-            v244 = Some(((*aipl_read(&v240)).clone()) < ((*aipl_read(&v243)).clone()));
-            v245 = Some(((*aipl_read(&v240)).clone()) >= ((*aipl_read(&v242)).clone()));
+            v244 = Some(((*aipl_read(&v239)).clone()) < ((*aipl_read(&v243)).clone()));
+            v245 = Some(((*aipl_read(&v239)).clone()) >= ((*aipl_read(&v242)).clone()));
             v246 = Some(((*aipl_read(&v244)).clone()) || ((*aipl_read(&v245)).clone()));
             if (*aipl_read(&v246)).clone() {  pc = 128; } else {  pc = 129; }
         }
@@ -11024,7 +19991,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         129 => {
-            v247 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v240)).clone()) as usize]);
+            v247 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v239)).clone()) as usize]);
             v248 = Some(((*aipl_read(&v247)).clone()) as i64);
             v249 = Some(f_5_lexer_is_alnum((*aipl_read(&v248)).clone()));
             let __pm0 = (*aipl_read(&v249)).clone(); v250 = Some(__pm0); pc = 126;
@@ -11033,13 +20000,13 @@ loop {
             aipl_trap("index out of bounds");
         }
         131 => {
-            v256 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v240)).clone()) as usize]);
+            v256 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v239)).clone()) as usize]);
             v257 = Some(((*aipl_read(&v256)).clone()) as i64);
             v258 = Some(String::from(((*aipl_read(&v257)).clone() as u8) as char));
-            v259 = Some(format!("{}{}", (*aipl_read(&v239)).clone(), (*aipl_read(&v258)).clone()));
+            v259 = Some(format!("{}{}", (*aipl_read(&v240)).clone(), (*aipl_read(&v258)).clone()));
             v260 = Some(1i64);
-            v261 = Some(((*aipl_read(&v240)).clone()).wrapping_add((*aipl_read(&v260)).clone()));
-            let __pm0 = (*aipl_read(&v259)).clone(); let __pm1 = (*aipl_read(&v261)).clone(); v239 = Some(__pm0); v240 = Some(__pm1); pc = 122;
+            v261 = Some(((*aipl_read(&v239)).clone()).wrapping_add((*aipl_read(&v260)).clone()));
+            let __pm0 = (*aipl_read(&v261)).clone(); let __pm1 = (*aipl_read(&v259)).clone(); v239 = Some(__pm0); v240 = Some(__pm1); pc = 122;
         }
         132 => {
             v265 = Some(f_5_lexer_is_digit((*aipl_read(&v109)).clone()));
@@ -11048,33 +20015,33 @@ loop {
         133 => {
             v266 = Some(String::from(((*aipl_read(&v109)).clone() as u8) as char));
             v267 = Some(1i64);
-            v268 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v267)).clone()));
-            let __pm0 = (*aipl_read(&v266)).clone(); let __pm1 = (*aipl_read(&v268)).clone(); v269 = Some(__pm0); v270 = Some(__pm1); pc = 135;
+            v268 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v267)).clone()));
+            let __pm0 = (*aipl_read(&v268)).clone(); let __pm1 = (*aipl_read(&v266)).clone(); v269 = Some(__pm0); v270 = Some(__pm1); pc = 135;
         }
         134 => {
              pc = 162;
         }
         135 => {
-            v271 = Some(((*aipl_read(&v270)).clone()) < ((*aipl_read(&v3)).clone()));
+            v271 = Some(((*aipl_read(&v269)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v271)).clone() {  pc = 138; } else {  pc = 140; }
         }
         136 => {
             v281 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v282 = Some(0i64);
-            v283 = Some(((*aipl_read(&v270)).clone()) < ((*aipl_read(&v282)).clone()));
-            v284 = Some(((*aipl_read(&v270)).clone()) >= ((*aipl_read(&v281)).clone()));
+            v283 = Some(((*aipl_read(&v269)).clone()) < ((*aipl_read(&v282)).clone()));
+            v284 = Some(((*aipl_read(&v269)).clone()) >= ((*aipl_read(&v281)).clone()));
             v285 = Some(((*aipl_read(&v283)).clone()) || ((*aipl_read(&v284)).clone()));
             if (*aipl_read(&v285)).clone() {  pc = 143; } else {  pc = 144; }
         }
         137 => {
-            v292 = Some(((*aipl_read(&v270)).clone()) < ((*aipl_read(&v3)).clone()));
+            v292 = Some(((*aipl_read(&v269)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v292)).clone() {  pc = 145; } else {  pc = 147; }
         }
         138 => {
             v272 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v273 = Some(0i64);
-            v274 = Some(((*aipl_read(&v270)).clone()) < ((*aipl_read(&v273)).clone()));
-            v275 = Some(((*aipl_read(&v270)).clone()) >= ((*aipl_read(&v272)).clone()));
+            v274 = Some(((*aipl_read(&v269)).clone()) < ((*aipl_read(&v273)).clone()));
+            v275 = Some(((*aipl_read(&v269)).clone()) >= ((*aipl_read(&v272)).clone()));
             v276 = Some(((*aipl_read(&v274)).clone()) || ((*aipl_read(&v275)).clone()));
             if (*aipl_read(&v276)).clone() {  pc = 141; } else {  pc = 142; }
         }
@@ -11088,7 +20055,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         142 => {
-            v277 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v270)).clone()) as usize]);
+            v277 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v269)).clone()) as usize]);
             v278 = Some(((*aipl_read(&v277)).clone()) as i64);
             v279 = Some(f_5_lexer_is_digit((*aipl_read(&v278)).clone()));
             let __pm0 = (*aipl_read(&v279)).clone(); v280 = Some(__pm0); pc = 139;
@@ -11097,19 +20064,19 @@ loop {
             aipl_trap("index out of bounds");
         }
         144 => {
-            v286 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v270)).clone()) as usize]);
+            v286 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v269)).clone()) as usize]);
             v287 = Some(((*aipl_read(&v286)).clone()) as i64);
             v288 = Some(String::from(((*aipl_read(&v287)).clone() as u8) as char));
-            v289 = Some(format!("{}{}", (*aipl_read(&v269)).clone(), (*aipl_read(&v288)).clone()));
+            v289 = Some(format!("{}{}", (*aipl_read(&v270)).clone(), (*aipl_read(&v288)).clone()));
             v290 = Some(1i64);
-            v291 = Some(((*aipl_read(&v270)).clone()).wrapping_add((*aipl_read(&v290)).clone()));
-            let __pm0 = (*aipl_read(&v289)).clone(); let __pm1 = (*aipl_read(&v291)).clone(); v269 = Some(__pm0); v270 = Some(__pm1); pc = 135;
+            v291 = Some(((*aipl_read(&v269)).clone()).wrapping_add((*aipl_read(&v290)).clone()));
+            let __pm0 = (*aipl_read(&v291)).clone(); let __pm1 = (*aipl_read(&v289)).clone(); v269 = Some(__pm0); v270 = Some(__pm1); pc = 135;
         }
         145 => {
             v293 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v294 = Some(0i64);
-            v295 = Some(((*aipl_read(&v270)).clone()) < ((*aipl_read(&v294)).clone()));
-            v296 = Some(((*aipl_read(&v270)).clone()) >= ((*aipl_read(&v293)).clone()));
+            v295 = Some(((*aipl_read(&v269)).clone()) < ((*aipl_read(&v294)).clone()));
+            v296 = Some(((*aipl_read(&v269)).clone()) >= ((*aipl_read(&v293)).clone()));
             v297 = Some(((*aipl_read(&v295)).clone()) || ((*aipl_read(&v296)).clone()));
             if (*aipl_read(&v297)).clone() {  pc = 148; } else {  pc = 149; }
         }
@@ -11123,44 +20090,44 @@ loop {
             aipl_trap("index out of bounds");
         }
         149 => {
-            v298 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v270)).clone()) as usize]);
+            v298 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v269)).clone()) as usize]);
             v299 = Some(((*aipl_read(&v298)).clone()) as i64);
             v300 = Some(f_5_lexer_is_alnum((*aipl_read(&v299)).clone()));
             let __pm0 = (*aipl_read(&v300)).clone(); v301 = Some(__pm0); pc = 146;
         }
         150 => {
             v302 = Some(String::from("invalid numeric literal at "));
-            v303 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v303 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v304 = Some(format!("{}{}", (*aipl_read(&v302)).clone(), (*aipl_read(&v303)).clone()));
-            let __pm0 = (*aipl_read(&v270)).clone(); let __pm1 = (*aipl_read(&v304)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
+            let __pm0 = (*aipl_read(&v304)).clone(); let __pm1 = (*aipl_read(&v269)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
         }
         151 => {
              pc = 152;
         }
         152 => {
-            v305 = Some(((*aipl_read(&v269)).clone()).len() as i64);
+            v305 = Some(((*aipl_read(&v270)).clone()).len() as i64);
             v306 = Some(19i64);
             v307 = Some(((*aipl_read(&v305)).clone()) > ((*aipl_read(&v306)).clone()));
             if (*aipl_read(&v307)).clone() {  pc = 153; } else {  pc = 154; }
         }
         153 => {
             v308 = Some(String::from("invalid numeric literal at "));
-            v309 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v309 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v310 = Some(format!("{}{}", (*aipl_read(&v308)).clone(), (*aipl_read(&v309)).clone()));
-            let __pm0 = (*aipl_read(&v270)).clone(); let __pm1 = (*aipl_read(&v310)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
+            let __pm0 = (*aipl_read(&v310)).clone(); let __pm1 = (*aipl_read(&v269)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
         }
         154 => {
              pc = 155;
         }
         155 => {
-            v311 = Some(((*aipl_read(&v269)).clone()).len() as i64);
+            v311 = Some(((*aipl_read(&v270)).clone()).len() as i64);
             v312 = Some(19i64);
             v313 = Some(((*aipl_read(&v311)).clone()) == ((*aipl_read(&v312)).clone()));
             if (*aipl_read(&v313)).clone() {  pc = 156; } else {  pc = 158; }
         }
         156 => {
             v314 = Some(String::from("9223372036854775807"));
-            v315 = Some(f_5_lexer_str_greater(aipl_read(&v269), aipl_read(&v314)));
+            v315 = Some(f_5_lexer_str_greater(aipl_read(&v270), aipl_read(&v314)));
             let __pm0 = (*aipl_read(&v315)).clone(); v316 = Some(__pm0); pc = 157;
         }
         157 => {
@@ -11171,18 +20138,18 @@ loop {
         }
         159 => {
             v317 = Some(String::from("invalid numeric literal at "));
-            v318 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v318 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v319 = Some(format!("{}{}", (*aipl_read(&v317)).clone(), (*aipl_read(&v318)).clone()));
-            let __pm0 = (*aipl_read(&v270)).clone(); let __pm1 = (*aipl_read(&v319)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
+            let __pm0 = (*aipl_read(&v319)).clone(); let __pm1 = (*aipl_read(&v269)).clone(); v380 = Some(__pm0); v381 = Some(__pm1); pc = 43;
         }
         160 => {
              pc = 161;
         }
         161 => {
             v320 = Some(2i64);
-            v321 = Some(T_3_ast_Token { kind: (*aipl_read(&v320)).clone(), text: (*aipl_read(&v269)).clone(), line: (*aipl_read(&v11)).clone(), col: (*aipl_read(&v112)).clone() });
-            v322 = Some({ let mut tmp = (*aipl_read(&v85)).clone(); tmp.push((*aipl_read(&v321)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v322)).clone(); let __pm3 = (*aipl_read(&v270)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            v321 = Some(T_3_ast_Token { kind: (*aipl_read(&v320)).clone(), text: (*aipl_read(&v270)).clone(), line: (*aipl_read(&v9)).clone(), col: (*aipl_read(&v112)).clone() });
+            v322 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v321)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v269)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v322)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         162 => {
             v323 = Some(f_5_lexer_is_symbol((*aipl_read(&v109)).clone()));
@@ -11190,7 +20157,7 @@ loop {
         }
         163 => {
             v324 = Some(1i64);
-            v325 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v324)).clone()));
+            v325 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v324)).clone()));
             v326 = Some(((*aipl_read(&v325)).clone()) < ((*aipl_read(&v3)).clone()));
             if (*aipl_read(&v326)).clone() {  pc = 165; } else {  pc = 166; }
         }
@@ -11199,7 +20166,7 @@ loop {
         }
         165 => {
             v327 = Some(1i64);
-            v328 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v327)).clone()));
+            v328 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v327)).clone()));
             v329 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v330 = Some(0i64);
             v331 = Some(((*aipl_read(&v328)).clone()) < ((*aipl_read(&v330)).clone()));
@@ -11302,11 +20269,11 @@ loop {
             v360 = Some(String::from(((*aipl_read(&v109)).clone() as u8) as char));
             v361 = Some(String::from(((*aipl_read(&v335)).clone() as u8) as char));
             v362 = Some(format!("{}{}", (*aipl_read(&v360)).clone(), (*aipl_read(&v361)).clone()));
-            v363 = Some(T_3_ast_Token { kind: (*aipl_read(&v359)).clone(), text: (*aipl_read(&v362)).clone(), line: (*aipl_read(&v11)).clone(), col: (*aipl_read(&v112)).clone() });
-            v364 = Some({ let mut tmp = (*aipl_read(&v85)).clone(); tmp.push((*aipl_read(&v363)).clone()); tmp });
+            v363 = Some(T_3_ast_Token { kind: (*aipl_read(&v359)).clone(), text: (*aipl_read(&v362)).clone(), line: (*aipl_read(&v9)).clone(), col: (*aipl_read(&v112)).clone() });
+            v364 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v363)).clone()); tmp });
             v365 = Some(2i64);
-            v366 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v365)).clone()));
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v364)).clone(); let __pm3 = (*aipl_read(&v366)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            v366 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v365)).clone()));
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v366)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v364)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         191 => {
              pc = 192;
@@ -11317,44 +20284,44 @@ loop {
         193 => {
             v367 = Some(4i64);
             v368 = Some(String::from(((*aipl_read(&v109)).clone() as u8) as char));
-            v369 = Some(T_3_ast_Token { kind: (*aipl_read(&v367)).clone(), text: (*aipl_read(&v368)).clone(), line: (*aipl_read(&v11)).clone(), col: (*aipl_read(&v112)).clone() });
-            v370 = Some({ let mut tmp = (*aipl_read(&v85)).clone(); tmp.push((*aipl_read(&v369)).clone()); tmp });
+            v369 = Some(T_3_ast_Token { kind: (*aipl_read(&v367)).clone(), text: (*aipl_read(&v368)).clone(), line: (*aipl_read(&v9)).clone(), col: (*aipl_read(&v112)).clone() });
+            v370 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v369)).clone()); tmp });
             v371 = Some(1i64);
-            v372 = Some(((*aipl_read(&v86)).clone()).wrapping_add((*aipl_read(&v371)).clone()));
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v370)).clone(); let __pm3 = (*aipl_read(&v372)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            v372 = Some(((*aipl_read(&v84)).clone()).wrapping_add((*aipl_read(&v371)).clone()));
+            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v372)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v370)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         194 => {
             v373 = Some(String::from("invalid character at "));
-            v374 = Some(format!("{}", (*aipl_read(&v11)).clone()));
+            v374 = Some(format!("{}", (*aipl_read(&v9)).clone()));
             v375 = Some(format!("{}{}", (*aipl_read(&v373)).clone(), (*aipl_read(&v374)).clone()));
             v376 = Some(String::from(":"));
             v377 = Some(format!("{}{}", (*aipl_read(&v375)).clone(), (*aipl_read(&v376)).clone()));
             v378 = Some(format!("{}", (*aipl_read(&v112)).clone()));
             v379 = Some(format!("{}{}", (*aipl_read(&v377)).clone(), (*aipl_read(&v378)).clone()));
-            let __pm0 = (*aipl_read(&v83)).clone(); let __pm1 = (*aipl_read(&v379)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
+            let __pm0 = (*aipl_read(&v379)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); v85 = Some(__pm2); v86 = Some(__pm3); pc = 41;
         }
         195 => {
-            v384 = Some(((*aipl_read(&v85)).clone()).len() as i64);
+            v384 = Some(((*aipl_read(&v86)).clone()).len() as i64);
             v385 = Some(0i64);
             v386 = Some(((*aipl_read(&v384)).clone()) > ((*aipl_read(&v385)).clone()));
             if (*aipl_read(&v386)).clone() {  pc = 197; } else {  pc = 198; }
         }
         196 => {
-            let __pm0 = (*aipl_read(&v9)).clone(); v390 = Some(__pm0); pc = 200;
+            let __pm0 = (*aipl_read(&v11)).clone(); v390 = Some(__pm0); pc = 200;
         }
         197 => {
-            v387 = Some(T_3_ast_Line { indent: (*aipl_read(&v31)).clone(), num: (*aipl_read(&v11)).clone(), toks: (*aipl_read(&v85)).clone() });
-            v388 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.push((*aipl_read(&v387)).clone()); tmp });
+            v387 = Some(T_3_ast_Line { indent: (*aipl_read(&v31)).clone(), num: (*aipl_read(&v9)).clone(), toks: (*aipl_read(&v86)).clone() });
+            v388 = Some({ let mut tmp = (*aipl_read(&v11)).clone(); tmp.push((*aipl_read(&v387)).clone()); tmp });
             let __pm0 = (*aipl_read(&v388)).clone(); v389 = Some(__pm0); pc = 199;
         }
         198 => {
-            let __pm0 = (*aipl_read(&v9)).clone(); v389 = Some(__pm0); pc = 199;
+            let __pm0 = (*aipl_read(&v11)).clone(); v389 = Some(__pm0); pc = 199;
         }
         199 => {
             let __pm0 = (*aipl_read(&v389)).clone(); v390 = Some(__pm0); pc = 200;
         }
         200 => {
-            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v381)).clone(); let __pm2 = (*aipl_read(&v390)).clone(); let __pm3 = (*aipl_read(&v380)).clone(); let __pm4 = (*aipl_read(&v11)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
+            let __pm0 = (*aipl_read(&v380)).clone(); let __pm1 = (*aipl_read(&v381)).clone(); let __pm2 = (*aipl_read(&v9)).clone(); let __pm3 = (*aipl_read(&v10)).clone(); let __pm4 = (*aipl_read(&v390)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); v11 = Some(__pm4); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -11643,9 +20610,9 @@ let mut v21: Option<bool> = None;
 let mut v22: Option<T_3_ast_Expr> = None;
 let mut v23: Option<String> = None;
 let mut v24: Option<T_6_parser_ExP> = None;
-let mut v25: Option<bool> = None;
-let mut v26: Option<i64> = None;
-let mut v27: Option<Vec<T_3_ast_Expr>> = None;
+let mut v25: Option<Vec<T_3_ast_Expr>> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<i64> = None;
 let mut v28: Option<bool> = None;
 let mut v29: Option<i64> = None;
 let mut v30: Option<T_6_parser_ExP> = None;
@@ -11739,24 +20706,24 @@ loop {
             v22 = Some(T_3_ast_Expr::earray((*aipl_read(&v2)).clone()));
             v23 = Some(String::from(""));
             v24 = Some(T_6_parser_ExP { value: (*aipl_read(&v22)).clone(), pos: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v23)).clone() });
-            let __pm0 = (*aipl_read(&v21)).clone(); let __pm1 = (*aipl_read(&v4)).clone(); let __pm2 = (*aipl_read(&v2)).clone(); v25 = Some(__pm0); v26 = Some(__pm1); v27 = Some(__pm2); pc = 9;
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v21)).clone(); let __pm2 = (*aipl_read(&v4)).clone(); v25 = Some(__pm0); v26 = Some(__pm1); v27 = Some(__pm2); pc = 9;
         }
         9 => {
-            v28 = Some(!((*aipl_read(&v25)).clone()));
+            v28 = Some(!((*aipl_read(&v26)).clone()));
             if (*aipl_read(&v28)).clone() {  pc = 10; } else {  pc = 11; }
         }
         10 => {
             v29 = Some(0i64);
-            v30 = Some(f_6_parser_parse_expr(aipl_read(&v0), (*aipl_read(&v26)).clone(), (*aipl_read(&v29)).clone()));
+            v30 = Some(f_6_parser_parse_expr(aipl_read(&v0), (*aipl_read(&v27)).clone(), (*aipl_read(&v29)).clone()));
             v31 = Some(((*aipl_read(&v30)).clone()).err.clone());
             v32 = Some(String::from(""));
             v33 = Some(((*aipl_read(&v31)).clone()) != ((*aipl_read(&v32)).clone()));
             if (*aipl_read(&v33)).clone() {  pc = 12; } else {  pc = 13; }
         }
         11 => {
-            v66 = Some(T_3_ast_Expr::earray((*aipl_read(&v27)).clone()));
+            v66 = Some(T_3_ast_Expr::earray((*aipl_read(&v25)).clone()));
             v67 = Some(String::from(""));
-            v68 = Some(T_6_parser_ExP { value: (*aipl_read(&v66)).clone(), pos: (*aipl_read(&v26)).clone(), err: (*aipl_read(&v67)).clone() });
+            v68 = Some(T_6_parser_ExP { value: (*aipl_read(&v66)).clone(), pos: (*aipl_read(&v27)).clone(), err: (*aipl_read(&v67)).clone() });
             return (*aipl_read(&v68)).clone();
         }
         12 => {
@@ -11767,7 +20734,7 @@ loop {
         }
         14 => {
             v34 = Some(((*aipl_read(&v30)).clone()).value.clone());
-            v35 = Some({ let mut tmp = (*aipl_read(&v27)).clone(); tmp.push((*aipl_read(&v34)).clone()); tmp });
+            v35 = Some({ let mut tmp = (*aipl_read(&v25)).clone(); tmp.push((*aipl_read(&v34)).clone()); tmp });
             v36 = Some(((*aipl_read(&v30)).clone()).pos);
             v37 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v38 = Some(((*aipl_read(&v36)).clone()) < ((*aipl_read(&v37)).clone()));
@@ -11799,7 +20766,7 @@ loop {
         20 => {
             v48 = Some(1i64);
             v49 = Some(((*aipl_read(&v36)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
-            let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); let __pm2 = (*aipl_read(&v35)).clone(); v25 = Some(__pm0); v26 = Some(__pm1); v27 = Some(__pm2); pc = 9;
+            let __pm0 = (*aipl_read(&v35)).clone(); let __pm1 = (*aipl_read(&v26)).clone(); let __pm2 = (*aipl_read(&v49)).clone(); v25 = Some(__pm0); v26 = Some(__pm1); v27 = Some(__pm2); pc = 9;
         }
         21 => {
              pc = 22;
@@ -11836,7 +20803,7 @@ loop {
             v61 = Some(true);
             v62 = Some(1i64);
             v63 = Some(((*aipl_read(&v36)).clone()).wrapping_add((*aipl_read(&v62)).clone()));
-            let __pm0 = (*aipl_read(&v61)).clone(); let __pm1 = (*aipl_read(&v63)).clone(); let __pm2 = (*aipl_read(&v35)).clone(); v25 = Some(__pm0); v26 = Some(__pm1); v27 = Some(__pm2); pc = 9;
+            let __pm0 = (*aipl_read(&v35)).clone(); let __pm1 = (*aipl_read(&v61)).clone(); let __pm2 = (*aipl_read(&v63)).clone(); v25 = Some(__pm0); v26 = Some(__pm1); v27 = Some(__pm2); pc = 9;
         }
         29 => {
              pc = 30;
@@ -13342,8 +22309,8 @@ let mut v32: Option<String> = None;
 let mut v33: Option<String> = None;
 let mut v34: Option<T_6_parser_BlkP> = None;
 let mut v35: Option<i64> = None;
-let mut v36: Option<Vec<T_3_ast_Stmt>> = None;
-let mut v37: Option<i64> = None;
+let mut v36: Option<i64> = None;
+let mut v37: Option<Vec<T_3_ast_Stmt>> = None;
 let mut v38: Option<Vec<T_3_ast_Stmt>> = None;
 let mut v39: Option<i64> = None;
 let mut v40: Option<bool> = None;
@@ -13438,36 +22405,36 @@ loop {
         }
         13 => {
             v35 = Some(0i64);
-            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); v36 = Some(__pm0); v37 = Some(__pm1); pc = 14;
+            let __pm0 = (*aipl_read(&v35)).clone(); let __pm1 = (*aipl_read(&v4)).clone(); v36 = Some(__pm0); v37 = Some(__pm1); pc = 14;
         }
         14 => {
             v38 = Some(((*aipl_read(&v17)).clone()).stmts.clone());
             v39 = Some(((*aipl_read(&v38)).clone()).len() as i64);
-            v40 = Some(((*aipl_read(&v37)).clone()) < ((*aipl_read(&v39)).clone()));
+            v40 = Some(((*aipl_read(&v36)).clone()) < ((*aipl_read(&v39)).clone()));
             if (*aipl_read(&v40)).clone() {  pc = 15; } else {  pc = 16; }
         }
         15 => {
             v41 = Some(((*aipl_read(&v17)).clone()).stmts.clone());
             v42 = Some(((*aipl_read(&v41)).clone()).len() as i64);
             v43 = Some(0i64);
-            v44 = Some(((*aipl_read(&v37)).clone()) < ((*aipl_read(&v43)).clone()));
-            v45 = Some(((*aipl_read(&v37)).clone()) >= ((*aipl_read(&v42)).clone()));
+            v44 = Some(((*aipl_read(&v36)).clone()) < ((*aipl_read(&v43)).clone()));
+            v45 = Some(((*aipl_read(&v36)).clone()) >= ((*aipl_read(&v42)).clone()));
             v46 = Some(((*aipl_read(&v44)).clone()) || ((*aipl_read(&v45)).clone()));
             if (*aipl_read(&v46)).clone() {  pc = 17; } else {  pc = 18; }
         }
         16 => {
             v51 = Some(((*aipl_read(&v17)).clone()).pos);
-            let __pm0 = (*aipl_read(&v36)).clone(); let __pm1 = (*aipl_read(&v51)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v37)).clone(); let __pm1 = (*aipl_read(&v51)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         17 => {
             aipl_trap("index out of bounds");
         }
         18 => {
-            v47 = Some(((*aipl_read(&v41)).clone())[((*aipl_read(&v37)).clone()) as usize].clone());
-            v48 = Some({ let mut tmp = (*aipl_read(&v36)).clone(); tmp.push((*aipl_read(&v47)).clone()); tmp });
+            v47 = Some(((*aipl_read(&v41)).clone())[((*aipl_read(&v36)).clone()) as usize].clone());
+            v48 = Some({ let mut tmp = (*aipl_read(&v37)).clone(); tmp.push((*aipl_read(&v47)).clone()); tmp });
             v49 = Some(1i64);
-            v50 = Some(((*aipl_read(&v37)).clone()).wrapping_add((*aipl_read(&v49)).clone()));
-            let __pm0 = (*aipl_read(&v48)).clone(); let __pm1 = (*aipl_read(&v50)).clone(); v36 = Some(__pm0); v37 = Some(__pm1); pc = 14;
+            v50 = Some(((*aipl_read(&v36)).clone()).wrapping_add((*aipl_read(&v49)).clone()));
+            let __pm0 = (*aipl_read(&v50)).clone(); let __pm1 = (*aipl_read(&v48)).clone(); v36 = Some(__pm0); v37 = Some(__pm1); pc = 14;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -13478,9 +22445,9 @@ let mut v0: Option<Vec<T_3_ast_Line>> = None;
 let mut v1: Option<T_3_ast_Project> = None;
 let mut v2: Option<i64> = None;
 let mut v3: Option<bool> = None;
-let mut v4: Option<T_3_ast_Project> = None;
+let mut v4: Option<bool> = None;
 let mut v5: Option<i64> = None;
-let mut v6: Option<bool> = None;
+let mut v6: Option<T_3_ast_Project> = None;
 let mut v7: Option<i64> = None;
 let mut v8: Option<bool> = None;
 let mut v9: Option<i64> = None;
@@ -13670,7 +22637,7 @@ loop {
         0 => {
             v2 = Some(0i64);
             v3 = Some(false);
-            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); let __pm2 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
+            let __pm0 = (*aipl_read(&v3)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); let __pm2 = (*aipl_read(&v1)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
         }
         1 => {
             v7 = Some(((*aipl_read(&v0)).clone()).len() as i64);
@@ -13686,7 +22653,7 @@ loop {
             if (*aipl_read(&v13)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            v183 = Some(!((*aipl_read(&v6)).clone()));
+            v183 = Some(!((*aipl_read(&v4)).clone()));
             if (*aipl_read(&v183)).clone() {  pc = 67; } else {  pc = 68; }
         }
         4 => {
@@ -13719,7 +22686,7 @@ loop {
             v25 = Some(format!("{}", (*aipl_read(&v24)).clone()));
             v26 = Some(String::from(": top-level statements must have no indentation"));
             v27 = Some(format!("{}{}", (*aipl_read(&v25)).clone(), (*aipl_read(&v26)).clone()));
-            v28 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v27)).clone() });
+            v28 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v27)).clone() });
             return (*aipl_read(&v28)).clone();
         }
         10 => {
@@ -13754,7 +22721,7 @@ loop {
             if (*aipl_read(&v44)).clone() {  pc = 15; } else {  pc = 17; }
         }
         15 => {
-            v45 = Some(!((*aipl_read(&v6)).clone()));
+            v45 = Some(!((*aipl_read(&v4)).clone()));
             let __pm0 = (*aipl_read(&v45)).clone(); v46 = Some(__pm0); pc = 16;
         }
         16 => {
@@ -13817,11 +22784,11 @@ loop {
             v68 = Some(format!("{}", (*aipl_read(&v67)).clone()));
             v69 = Some(String::from(": expected use module"));
             v70 = Some(format!("{}{}", (*aipl_read(&v68)).clone(), (*aipl_read(&v69)).clone()));
-            v71 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v70)).clone() });
+            v71 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v70)).clone() });
             return (*aipl_read(&v71)).clone();
         }
         29 => {
-            v72 = Some(((*aipl_read(&v4)).clone()).modules.clone());
+            v72 = Some(((*aipl_read(&v6)).clone()).modules.clone());
             v73 = Some(1i64);
             v74 = Some(((*aipl_read(&v35)).clone()).len() as i64);
             v75 = Some(0i64);
@@ -13875,11 +22842,11 @@ loop {
             v99 = Some(((*aipl_read(&v35)).clone())[((*aipl_read(&v93)).clone()) as usize].clone());
             v100 = Some(((*aipl_read(&v99)).clone()).text.clone());
             v101 = Some(format!("{}{}", (*aipl_read(&v92)).clone(), (*aipl_read(&v100)).clone()));
-            v102 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v101)).clone() });
+            v102 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v101)).clone() });
             return (*aipl_read(&v102)).clone();
         }
         38 => {
-            v103 = Some(((*aipl_read(&v4)).clone()).uses.clone());
+            v103 = Some(((*aipl_read(&v6)).clone()).uses.clone());
             v104 = Some(1i64);
             v105 = Some(((*aipl_read(&v35)).clone()).len() as i64);
             v106 = Some(0i64);
@@ -13895,10 +22862,10 @@ loop {
             v110 = Some(((*aipl_read(&v35)).clone())[((*aipl_read(&v104)).clone()) as usize].clone());
             v111 = Some(((*aipl_read(&v110)).clone()).text.clone());
             v112 = Some({ let mut tmp = (*aipl_read(&v103)).clone(); tmp.push((*aipl_read(&v111)).clone()); tmp });
-            v113 = Some({ let mut tmp = (*aipl_read(&v4)).clone(); tmp.uses = (*aipl_read(&v112)).clone(); tmp });
+            v113 = Some({ let mut tmp = (*aipl_read(&v6)).clone(); tmp.uses = (*aipl_read(&v112)).clone(); tmp });
             v114 = Some(1i64);
             v115 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v114)).clone()));
-            let __pm0 = (*aipl_read(&v113)).clone(); let __pm1 = (*aipl_read(&v115)).clone(); let __pm2 = (*aipl_read(&v6)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
+            let __pm0 = (*aipl_read(&v4)).clone(); let __pm1 = (*aipl_read(&v115)).clone(); let __pm2 = (*aipl_read(&v113)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
         }
         41 => {
             v116 = Some(0i64);
@@ -13919,7 +22886,7 @@ loop {
             if (*aipl_read(&v124)).clone() {  pc = 44; } else {  pc = 46; }
         }
         44 => {
-            v125 = Some(!((*aipl_read(&v6)).clone()));
+            v125 = Some(!((*aipl_read(&v4)).clone()));
             let __pm0 = (*aipl_read(&v125)).clone(); v126 = Some(__pm0); pc = 45;
         }
         45 => {
@@ -13982,7 +22949,7 @@ loop {
             v148 = Some(format!("{}", (*aipl_read(&v147)).clone()));
             v149 = Some(String::from(": expected main:"));
             v150 = Some(format!("{}{}", (*aipl_read(&v148)).clone(), (*aipl_read(&v149)).clone()));
-            v151 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v150)).clone() });
+            v151 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v150)).clone() });
             return (*aipl_read(&v151)).clone();
         }
         58 => {
@@ -14010,7 +22977,7 @@ loop {
         }
         61 => {
             v166 = Some(((*aipl_read(&v162)).clone()).err.clone());
-            v167 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v166)).clone() });
+            v167 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v166)).clone() });
             return (*aipl_read(&v167)).clone();
         }
         62 => {
@@ -14018,10 +22985,10 @@ loop {
         }
         63 => {
             v168 = Some(((*aipl_read(&v162)).clone()).stmts.clone());
-            v169 = Some({ let mut tmp = (*aipl_read(&v4)).clone(); tmp.main_body = (*aipl_read(&v168)).clone(); tmp });
+            v169 = Some({ let mut tmp = (*aipl_read(&v6)).clone(); tmp.main_body = (*aipl_read(&v168)).clone(); tmp });
             v170 = Some(true);
             v171 = Some(((*aipl_read(&v162)).clone()).pos);
-            let __pm0 = (*aipl_read(&v169)).clone(); let __pm1 = (*aipl_read(&v171)).clone(); let __pm2 = (*aipl_read(&v170)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
+            let __pm0 = (*aipl_read(&v170)).clone(); let __pm1 = (*aipl_read(&v171)).clone(); let __pm2 = (*aipl_read(&v169)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
         }
         64 => {
             v172 = Some(((*aipl_read(&v0)).clone()).len() as i64);
@@ -14040,12 +23007,12 @@ loop {
             v179 = Some(format!("{}", (*aipl_read(&v178)).clone()));
             v180 = Some(String::from(": expected use or main:"));
             v181 = Some(format!("{}{}", (*aipl_read(&v179)).clone(), (*aipl_read(&v180)).clone()));
-            v182 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v181)).clone() });
+            v182 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v181)).clone() });
             return (*aipl_read(&v182)).clone();
         }
         67 => {
             v184 = Some(String::from("missing main:"));
-            v185 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v184)).clone() });
+            v185 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v184)).clone() });
             return (*aipl_read(&v185)).clone();
         }
         68 => {
@@ -14053,7 +23020,7 @@ loop {
         }
         69 => {
             v186 = Some(String::from(""));
-            v187 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v186)).clone() });
+            v187 = Some(T_6_parser_ProjP { project: (*aipl_read(&v6)).clone(), err: (*aipl_read(&v186)).clone() });
             return (*aipl_read(&v187)).clone();
         }
         _ => aipl_trap("invalid pc"),
@@ -14064,8 +23031,8 @@ fn f_6_parser_parse_dependencies(a_lines: &Vec<T_3_ast_Line>, a_project_in: &T_3
 let mut v0: Option<Vec<T_3_ast_Line>> = None;
 let mut v1: Option<T_3_ast_Project> = None;
 let mut v2: Option<i64> = None;
-let mut v3: Option<T_3_ast_Project> = None;
-let mut v4: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<T_3_ast_Project> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<bool> = None;
 let mut v7: Option<i64> = None;
@@ -14364,31 +23331,31 @@ loop {
     match pc {
         0 => {
             v2 = Some(0i64);
-            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         1 => {
             v5 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v6 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v5)).clone()));
+            v6 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v5)).clone()));
             if (*aipl_read(&v6)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v7 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v8 = Some(0i64);
-            v9 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v8)).clone()));
-            v10 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v7)).clone()));
+            v9 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v8)).clone()));
+            v10 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v7)).clone()));
             v11 = Some(((*aipl_read(&v9)).clone()) || ((*aipl_read(&v10)).clone()));
             if (*aipl_read(&v11)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
             v294 = Some(String::from(""));
-            v295 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v294)).clone() });
+            v295 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v294)).clone() });
             return (*aipl_read(&v295)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v12 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v12 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v13 = Some(((*aipl_read(&v12)).clone()).toks.clone());
             v14 = Some(((*aipl_read(&v13)).clone()).len() as i64);
             v15 = Some(2i64);
@@ -14423,8 +23390,8 @@ loop {
         11 => {
             v28 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v29 = Some(0i64);
-            v30 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v29)).clone()));
-            v31 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v28)).clone()));
+            v30 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v29)).clone()));
+            v31 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v28)).clone()));
             v32 = Some(((*aipl_read(&v30)).clone()) || ((*aipl_read(&v31)).clone()));
             if (*aipl_read(&v32)).clone() {  pc = 13; } else {  pc = 14; }
         }
@@ -14435,12 +23402,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         14 => {
-            v33 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v33 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v34 = Some(((*aipl_read(&v33)).clone()).num);
             v35 = Some(format!("{}", (*aipl_read(&v34)).clone()));
             v36 = Some(String::from(": expected dependency"));
             v37 = Some(format!("{}{}", (*aipl_read(&v35)).clone(), (*aipl_read(&v36)).clone()));
-            v38 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v37)).clone() });
+            v38 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v37)).clone() });
             return (*aipl_read(&v38)).clone();
         }
         15 => {
@@ -14465,8 +23432,8 @@ loop {
         18 => {
             v49 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v50 = Some(0i64);
-            v51 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v50)).clone()));
-            v52 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v49)).clone()));
+            v51 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v50)).clone()));
+            v52 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v49)).clone()));
             v53 = Some(((*aipl_read(&v51)).clone()) || ((*aipl_read(&v52)).clone()));
             if (*aipl_read(&v53)).clone() {  pc = 20; } else {  pc = 21; }
         }
@@ -14477,12 +23444,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         21 => {
-            v54 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v54 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v55 = Some(((*aipl_read(&v54)).clone()).num);
             v56 = Some(format!("{}", (*aipl_read(&v55)).clone()));
             v57 = Some(String::from(": expected dependency name"));
             v58 = Some(format!("{}{}", (*aipl_read(&v56)).clone(), (*aipl_read(&v57)).clone()));
-            v59 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v58)).clone() });
+            v59 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v58)).clone() });
             return (*aipl_read(&v59)).clone();
         }
         22 => {
@@ -14505,7 +23472,7 @@ loop {
             if (*aipl_read(&v69)).clone() {  pc = 25; } else {  pc = 27; }
         }
         25 => {
-            v70 = Some(((*aipl_read(&v3)).clone()).modules.clone());
+            v70 = Some(((*aipl_read(&v4)).clone()).modules.clone());
             v71 = Some(f_3_ast_list_has(aipl_read(&v70), aipl_read(&v67)));
             v72 = Some(!((*aipl_read(&v71)).clone()));
             let __pm0 = (*aipl_read(&v72)).clone(); v73 = Some(__pm0); pc = 26;
@@ -14519,8 +23486,8 @@ loop {
         28 => {
             v74 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v75 = Some(0i64);
-            v76 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v75)).clone()));
-            v77 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v74)).clone()));
+            v76 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v75)).clone()));
+            v77 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v74)).clone()));
             v78 = Some(((*aipl_read(&v76)).clone()) || ((*aipl_read(&v77)).clone()));
             if (*aipl_read(&v78)).clone() {  pc = 30; } else {  pc = 31; }
         }
@@ -14531,13 +23498,13 @@ loop {
             aipl_trap("index out of bounds");
         }
         31 => {
-            v79 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v79 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v80 = Some(((*aipl_read(&v79)).clone()).num);
             v81 = Some(format!("{}", (*aipl_read(&v80)).clone()));
             v82 = Some(String::from(": unsupported dependency: "));
             v83 = Some(format!("{}{}", (*aipl_read(&v81)).clone(), (*aipl_read(&v82)).clone()));
             v84 = Some(format!("{}{}", (*aipl_read(&v83)).clone(), (*aipl_read(&v67)).clone()));
-            v85 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v84)).clone() });
+            v85 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v84)).clone() });
             return (*aipl_read(&v85)).clone();
         }
         32 => {
@@ -14550,7 +23517,7 @@ loop {
         33 => {
             v90 = Some(String::from("core"));
             v91 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v90)).clone()); tmp });
-            v92 = Some(((*aipl_read(&v3)).clone()).modules.clone());
+            v92 = Some(((*aipl_read(&v4)).clone()).modules.clone());
             v93 = Some(((*aipl_read(&v92)).clone()).len() as i64);
             v94 = Some(0i64);
             let __pm0 = (*aipl_read(&v94)).clone(); let __pm1 = (*aipl_read(&v91)).clone(); v95 = Some(__pm0); v96 = Some(__pm1); pc = 35;
@@ -14658,8 +23625,8 @@ loop {
         54 => {
             v140 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v141 = Some(0i64);
-            v142 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v141)).clone()));
-            v143 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v140)).clone()));
+            v142 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v141)).clone()));
+            v143 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v140)).clone()));
             v144 = Some(((*aipl_read(&v142)).clone()) || ((*aipl_read(&v143)).clone()));
             if (*aipl_read(&v144)).clone() {  pc = 56; } else {  pc = 57; }
         }
@@ -14670,12 +23637,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         57 => {
-            v145 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v145 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v146 = Some(((*aipl_read(&v145)).clone()).num);
             v147 = Some(format!("{}", (*aipl_read(&v146)).clone()));
             v148 = Some(String::from(": expected dependency name [for [...]]"));
             v149 = Some(format!("{}{}", (*aipl_read(&v147)).clone(), (*aipl_read(&v148)).clone()));
-            v150 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v149)).clone() });
+            v150 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v149)).clone() });
             return (*aipl_read(&v150)).clone();
         }
         58 => {
@@ -14778,8 +23745,8 @@ loop {
         77 => {
             v196 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v197 = Some(0i64);
-            v198 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v197)).clone()));
-            v199 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v196)).clone()));
+            v198 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v197)).clone()));
+            v199 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v196)).clone()));
             v200 = Some(((*aipl_read(&v198)).clone()) || ((*aipl_read(&v199)).clone()));
             if (*aipl_read(&v200)).clone() {  pc = 79; } else {  pc = 80; }
         }
@@ -14790,12 +23757,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         80 => {
-            v201 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v201 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v202 = Some(((*aipl_read(&v201)).clone()).num);
             v203 = Some(format!("{}", (*aipl_read(&v202)).clone()));
             v204 = Some(String::from(": expected .aipl filename"));
             v205 = Some(format!("{}{}", (*aipl_read(&v203)).clone(), (*aipl_read(&v204)).clone()));
-            v206 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v205)).clone() });
+            v206 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v205)).clone() });
             return (*aipl_read(&v206)).clone();
         }
         81 => {
@@ -14817,7 +23784,7 @@ loop {
             if (*aipl_read(&v215)).clone() {  pc = 84; } else {  pc = 86; }
         }
         84 => {
-            v216 = Some(((*aipl_read(&v3)).clone()).modules.clone());
+            v216 = Some(((*aipl_read(&v4)).clone()).modules.clone());
             v217 = Some(f_3_ast_list_has(aipl_read(&v216), aipl_read(&v213)));
             v218 = Some(!((*aipl_read(&v217)).clone()));
             let __pm0 = (*aipl_read(&v218)).clone(); v219 = Some(__pm0); pc = 85;
@@ -14831,8 +23798,8 @@ loop {
         87 => {
             v220 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v221 = Some(0i64);
-            v222 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v221)).clone()));
-            v223 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v220)).clone()));
+            v222 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v221)).clone()));
+            v223 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v220)).clone()));
             v224 = Some(((*aipl_read(&v222)).clone()) || ((*aipl_read(&v223)).clone()));
             if (*aipl_read(&v224)).clone() {  pc = 89; } else {  pc = 90; }
         }
@@ -14843,13 +23810,13 @@ loop {
             aipl_trap("index out of bounds");
         }
         90 => {
-            v225 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v225 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v226 = Some(((*aipl_read(&v225)).clone()).num);
             v227 = Some(format!("{}", (*aipl_read(&v226)).clone()));
             v228 = Some(String::from(": unknown dependency target "));
             v229 = Some(format!("{}{}", (*aipl_read(&v227)).clone(), (*aipl_read(&v228)).clone()));
             v230 = Some(format!("{}{}", (*aipl_read(&v229)).clone(), (*aipl_read(&v213)).clone()));
-            v231 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v230)).clone() });
+            v231 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v230)).clone() });
             return (*aipl_read(&v231)).clone();
         }
         91 => {
@@ -14886,8 +23853,8 @@ loop {
         96 => {
             v248 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v249 = Some(0i64);
-            v250 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v249)).clone()));
-            v251 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v248)).clone()));
+            v250 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v249)).clone()));
+            v251 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v248)).clone()));
             v252 = Some(((*aipl_read(&v250)).clone()) || ((*aipl_read(&v251)).clone()));
             if (*aipl_read(&v252)).clone() {  pc = 98; } else {  pc = 99; }
         }
@@ -14898,12 +23865,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         99 => {
-            v253 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v253 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v254 = Some(((*aipl_read(&v253)).clone()).num);
             v255 = Some(format!("{}", (*aipl_read(&v254)).clone()));
             v256 = Some(String::from(": expected , between filenames"));
             v257 = Some(format!("{}{}", (*aipl_read(&v255)).clone(), (*aipl_read(&v256)).clone()));
-            v258 = Some(T_6_parser_ProjP { project: (*aipl_read(&v3)).clone(), err: (*aipl_read(&v257)).clone() });
+            v258 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v257)).clone() });
             return (*aipl_read(&v258)).clone();
         }
         100 => {
@@ -14917,7 +23884,7 @@ loop {
         102 => {
             v263 = Some(((*aipl_read(&v262)).clone()).len() as i64);
             v264 = Some(0i64);
-            let __pm0 = (*aipl_read(&v264)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v265 = Some(__pm0); v266 = Some(__pm1); pc = 103;
+            let __pm0 = (*aipl_read(&v264)).clone(); let __pm1 = (*aipl_read(&v4)).clone(); v265 = Some(__pm0); v266 = Some(__pm1); pc = 103;
         }
         103 => {
             v267 = Some(((*aipl_read(&v265)).clone()) < ((*aipl_read(&v263)).clone()));
@@ -14935,8 +23902,8 @@ loop {
         }
         106 => {
             v292 = Some(1i64);
-            v293 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v292)).clone()));
-            let __pm0 = (*aipl_read(&v266)).clone(); let __pm1 = (*aipl_read(&v293)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
+            v293 = Some(((*aipl_read(&v3)).clone()).wrapping_add((*aipl_read(&v292)).clone()));
+            let __pm0 = (*aipl_read(&v293)).clone(); let __pm1 = (*aipl_read(&v266)).clone(); v3 = Some(__pm0); v4 = Some(__pm1); pc = 1;
         }
         107 => {
             v270 = Some(((*aipl_read(&v13)).clone()).len() as i64);
@@ -14954,8 +23921,8 @@ loop {
         109 => {
             v273 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v274 = Some(0i64);
-            v275 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v274)).clone()));
-            v276 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v273)).clone()));
+            v275 = Some(((*aipl_read(&v3)).clone()) < ((*aipl_read(&v274)).clone()));
+            v276 = Some(((*aipl_read(&v3)).clone()) >= ((*aipl_read(&v273)).clone()));
             v277 = Some(((*aipl_read(&v275)).clone()) || ((*aipl_read(&v276)).clone()));
             if (*aipl_read(&v277)).clone() {  pc = 111; } else {  pc = 112; }
         }
@@ -14966,7 +23933,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         112 => {
-            v278 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v278 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v3)).clone()) as usize].clone());
             v279 = Some(((*aipl_read(&v278)).clone()).num);
             v280 = Some(format!("{}", (*aipl_read(&v279)).clone()));
             v281 = Some(String::from(": self dependency: "));
@@ -14998,9 +23965,9 @@ let mut v8: Option<i64> = None;
 let mut v9: Option<bool> = None;
 let mut v10: Option<String> = None;
 let mut v11: Option<T_6_parser_ExP> = None;
-let mut v12: Option<T_3_ast_Expr> = None;
-let mut v13: Option<T_6_parser_ExP> = None;
-let mut v14: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<T_3_ast_Expr> = None;
+let mut v14: Option<T_6_parser_ExP> = None;
 let mut v15: Option<i64> = None;
 let mut v16: Option<bool> = None;
 let mut v17: Option<i64> = None;
@@ -15057,10 +24024,10 @@ loop {
             v9 = Some(false);
             v10 = Some(String::from(""));
             v11 = Some(T_6_parser_ExP { value: (*aipl_read(&v7)).clone(), pos: (*aipl_read(&v8)).clone(), err: (*aipl_read(&v10)).clone() });
-            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v11)).clone(); let __pm2 = (*aipl_read(&v9)).clone(); let __pm3 = (*aipl_read(&v8)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 4;
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); let __pm2 = (*aipl_read(&v11)).clone(); let __pm3 = (*aipl_read(&v8)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 4;
         }
         4 => {
-            v16 = Some(!((*aipl_read(&v14)).clone()));
+            v16 = Some(!((*aipl_read(&v12)).clone()));
             if (*aipl_read(&v16)).clone() {  pc = 5; } else {  pc = 6; }
         }
         5 => {
@@ -15070,7 +24037,7 @@ loop {
             if (*aipl_read(&v19)).clone() {  pc = 9; } else {  pc = 7; }
         }
         6 => {
-            return (*aipl_read(&v13)).clone();
+            return (*aipl_read(&v14)).clone();
         }
         7 => {
             v20 = Some(((*aipl_read(&v17)).clone()) < ((*aipl_read(&v2)).clone()));
@@ -15084,7 +24051,7 @@ loop {
         }
         10 => {
             v22 = Some(true);
-            let __pm0 = (*aipl_read(&v12)).clone(); let __pm1 = (*aipl_read(&v13)).clone(); let __pm2 = (*aipl_read(&v22)).clone(); let __pm3 = (*aipl_read(&v15)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 4;
+            let __pm0 = (*aipl_read(&v22)).clone(); let __pm1 = (*aipl_read(&v13)).clone(); let __pm2 = (*aipl_read(&v14)).clone(); let __pm3 = (*aipl_read(&v15)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 4;
         }
         11 => {
              pc = 12;
@@ -15121,14 +24088,14 @@ loop {
         }
         17 => {
             v38 = Some(vec![]);
-            v39 = Some({ let mut tmp = (*aipl_read(&v38)).clone(); tmp.push((*aipl_read(&v12)).clone()); tmp });
+            v39 = Some({ let mut tmp = (*aipl_read(&v38)).clone(); tmp.push((*aipl_read(&v13)).clone()); tmp });
             v40 = Some(((*aipl_read(&v34)).clone()).value.clone());
             v41 = Some({ let mut tmp = (*aipl_read(&v39)).clone(); tmp.push((*aipl_read(&v40)).clone()); tmp });
             v42 = Some(T_3_ast_Expr::ebin((*aipl_read(&v29)).clone(), (*aipl_read(&v41)).clone()));
             v43 = Some(((*aipl_read(&v34)).clone()).pos);
             v44 = Some(String::from(""));
             v45 = Some(T_6_parser_ExP { value: (*aipl_read(&v42)).clone(), pos: (*aipl_read(&v43)).clone(), err: (*aipl_read(&v44)).clone() });
-            let __pm0 = (*aipl_read(&v42)).clone(); let __pm1 = (*aipl_read(&v45)).clone(); let __pm2 = (*aipl_read(&v14)).clone(); let __pm3 = (*aipl_read(&v43)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 4;
+            let __pm0 = (*aipl_read(&v12)).clone(); let __pm1 = (*aipl_read(&v42)).clone(); let __pm2 = (*aipl_read(&v45)).clone(); let __pm3 = (*aipl_read(&v43)).clone(); v12 = Some(__pm0); v13 = Some(__pm1); v14 = Some(__pm2); v15 = Some(__pm3); pc = 4;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -15766,8 +24733,8 @@ let mut v0: Option<Vec<T_3_ast_Line>> = None;
 let mut v1: Option<String> = None;
 let mut v2: Option<T_3_ast_Project> = None;
 let mut v3: Option<i64> = None;
-let mut v4: Option<T_3_ast_Project> = None;
-let mut v5: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<T_3_ast_Project> = None;
 let mut v6: Option<i64> = None;
 let mut v7: Option<bool> = None;
 let mut v8: Option<i64> = None;
@@ -15898,31 +24865,31 @@ loop {
     match pc {
         0 => {
             v3 = Some(0i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v3)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         1 => {
             v6 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v7 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v6)).clone()));
+            v7 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v6)).clone()));
             if (*aipl_read(&v7)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v8 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v9 = Some(0i64);
-            v10 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v9)).clone()));
-            v11 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v8)).clone()));
+            v10 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v8)).clone()));
             v12 = Some(((*aipl_read(&v10)).clone()) || ((*aipl_read(&v11)).clone()));
             if (*aipl_read(&v12)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
             v126 = Some(String::from(""));
-            v127 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v126)).clone() });
+            v127 = Some(T_6_parser_ProjP { project: (*aipl_read(&v5)).clone(), err: (*aipl_read(&v126)).clone() });
             return (*aipl_read(&v127)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v13 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v13 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v14 = Some(((*aipl_read(&v13)).clone()).indent);
             v15 = Some(0i64);
             v16 = Some(((*aipl_read(&v14)).clone()) != ((*aipl_read(&v15)).clone()));
@@ -15931,8 +24898,8 @@ loop {
         6 => {
             v17 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v18 = Some(0i64);
-            v19 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v18)).clone()));
-            v20 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v17)).clone()));
+            v19 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v18)).clone()));
+            v20 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v17)).clone()));
             v21 = Some(((*aipl_read(&v19)).clone()) || ((*aipl_read(&v20)).clone()));
             if (*aipl_read(&v21)).clone() {  pc = 8; } else {  pc = 9; }
         }
@@ -15943,19 +24910,19 @@ loop {
             aipl_trap("index out of bounds");
         }
         9 => {
-            v22 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v22 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v23 = Some(((*aipl_read(&v22)).clone()).num);
             v24 = Some(format!("{}", (*aipl_read(&v23)).clone()));
             v25 = Some(String::from(": top-level statements must have no indentation"));
             v26 = Some(format!("{}{}", (*aipl_read(&v24)).clone(), (*aipl_read(&v25)).clone()));
-            v27 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v26)).clone() });
+            v27 = Some(T_6_parser_ProjP { project: (*aipl_read(&v5)).clone(), err: (*aipl_read(&v26)).clone() });
             return (*aipl_read(&v27)).clone();
         }
         10 => {
             v28 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v29 = Some(0i64);
-            v30 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v29)).clone()));
-            v31 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v28)).clone()));
+            v30 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v29)).clone()));
+            v31 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v28)).clone()));
             v32 = Some(((*aipl_read(&v30)).clone()) || ((*aipl_read(&v31)).clone()));
             if (*aipl_read(&v32)).clone() {  pc = 11; } else {  pc = 12; }
         }
@@ -15963,7 +24930,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         12 => {
-            v33 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v33 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v34 = Some(((*aipl_read(&v33)).clone()).toks.clone());
             v35 = Some(0i64);
             v36 = Some(((*aipl_read(&v34)).clone()).len() as i64);
@@ -15983,7 +24950,7 @@ loop {
             if (*aipl_read(&v43)).clone() {  pc = 15; } else {  pc = 16; }
         }
         15 => {
-            v44 = Some(f_6_parser_parse_struct_decl(aipl_read(&v0), (*aipl_read(&v5)).clone(), aipl_read(&v1), aipl_read(&v4)));
+            v44 = Some(f_6_parser_parse_struct_decl(aipl_read(&v0), (*aipl_read(&v4)).clone(), aipl_read(&v1), aipl_read(&v5)));
             v45 = Some(((*aipl_read(&v44)).clone()).err.clone());
             v46 = Some(String::from(""));
             v47 = Some(((*aipl_read(&v45)).clone()) != ((*aipl_read(&v46)).clone()));
@@ -16001,7 +24968,7 @@ loop {
         19 => {
             v48 = Some(((*aipl_read(&v44)).clone()).project.clone());
             v49 = Some(1i64);
-            v50 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v49)).clone()));
+            v50 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v49)).clone()));
             let __pm0 = (*aipl_read(&v50)).clone(); v51 = Some(__pm0); pc = 20;
         }
         20 => {
@@ -16015,7 +24982,7 @@ loop {
             let __pm0 = (*aipl_read(&v65)).clone(); v51 = Some(__pm0); pc = 20;
         }
         22 => {
-            let __pm0 = (*aipl_read(&v48)).clone(); let __pm1 = (*aipl_read(&v51)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v51)).clone(); let __pm1 = (*aipl_read(&v48)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         23 => {
             v54 = Some(((*aipl_read(&v0)).clone()).len() as i64);
@@ -16060,7 +25027,7 @@ loop {
             if (*aipl_read(&v74)).clone() {  pc = 31; } else {  pc = 32; }
         }
         31 => {
-            v75 = Some(f_6_parser_parse_variant_decl(aipl_read(&v0), (*aipl_read(&v5)).clone(), aipl_read(&v1), aipl_read(&v4)));
+            v75 = Some(f_6_parser_parse_variant_decl(aipl_read(&v0), (*aipl_read(&v4)).clone(), aipl_read(&v1), aipl_read(&v5)));
             v76 = Some(((*aipl_read(&v75)).clone()).err.clone());
             v77 = Some(String::from(""));
             v78 = Some(((*aipl_read(&v76)).clone()) != ((*aipl_read(&v77)).clone()));
@@ -16078,7 +25045,7 @@ loop {
         35 => {
             v79 = Some(((*aipl_read(&v75)).clone()).project.clone());
             v80 = Some(1i64);
-            v81 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v80)).clone()));
+            v81 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v80)).clone()));
             let __pm0 = (*aipl_read(&v81)).clone(); v82 = Some(__pm0); pc = 36;
         }
         36 => {
@@ -16092,7 +25059,7 @@ loop {
             let __pm0 = (*aipl_read(&v96)).clone(); v82 = Some(__pm0); pc = 36;
         }
         38 => {
-            let __pm0 = (*aipl_read(&v79)).clone(); let __pm1 = (*aipl_read(&v82)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v82)).clone(); let __pm1 = (*aipl_read(&v79)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         39 => {
             v85 = Some(((*aipl_read(&v0)).clone()).len() as i64);
@@ -16137,7 +25104,7 @@ loop {
             if (*aipl_read(&v105)).clone() {  pc = 47; } else {  pc = 48; }
         }
         47 => {
-            v106 = Some(f_6_parser_parse_function_decl(aipl_read(&v0), (*aipl_read(&v5)).clone(), aipl_read(&v1), aipl_read(&v4)));
+            v106 = Some(f_6_parser_parse_function_decl(aipl_read(&v0), (*aipl_read(&v4)).clone(), aipl_read(&v1), aipl_read(&v5)));
             v107 = Some(((*aipl_read(&v106)).clone()).err.clone());
             v108 = Some(String::from(""));
             v109 = Some(((*aipl_read(&v107)).clone()) != ((*aipl_read(&v108)).clone()));
@@ -16155,16 +25122,16 @@ loop {
         51 => {
             v110 = Some(((*aipl_read(&v106)).clone()).project.clone());
             v111 = Some(1i64);
-            v112 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v111)).clone()));
+            v112 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v111)).clone()));
             v113 = Some(0i64);
             v114 = Some(f_6_parser_skip_block(aipl_read(&v0), (*aipl_read(&v112)).clone(), (*aipl_read(&v113)).clone()));
-            let __pm0 = (*aipl_read(&v110)).clone(); let __pm1 = (*aipl_read(&v114)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v114)).clone(); let __pm1 = (*aipl_read(&v110)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         52 => {
             v115 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v116 = Some(0i64);
-            v117 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v116)).clone()));
-            v118 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v115)).clone()));
+            v117 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v116)).clone()));
+            v118 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v115)).clone()));
             v119 = Some(((*aipl_read(&v117)).clone()) || ((*aipl_read(&v118)).clone()));
             if (*aipl_read(&v119)).clone() {  pc = 53; } else {  pc = 54; }
         }
@@ -16172,12 +25139,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         54 => {
-            v120 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v120 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
             v121 = Some(((*aipl_read(&v120)).clone()).num);
             v122 = Some(format!("{}", (*aipl_read(&v121)).clone()));
             v123 = Some(String::from(": expected struct, variant or function"));
             v124 = Some(format!("{}{}", (*aipl_read(&v122)).clone(), (*aipl_read(&v123)).clone()));
-            v125 = Some(T_6_parser_ProjP { project: (*aipl_read(&v4)).clone(), err: (*aipl_read(&v124)).clone() });
+            v125 = Some(T_6_parser_ProjP { project: (*aipl_read(&v5)).clone(), err: (*aipl_read(&v124)).clone() });
             return (*aipl_read(&v125)).clone();
         }
         _ => aipl_trap("invalid pc"),
@@ -16194,9 +25161,9 @@ let mut v5: Option<bool> = None;
 let mut v6: Option<T_3_ast_Expr> = None;
 let mut v7: Option<i64> = None;
 let mut v8: Option<bool> = None;
-let mut v9: Option<T_3_ast_Expr> = None;
-let mut v10: Option<i64> = None;
-let mut v11: Option<bool> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<T_3_ast_Expr> = None;
+let mut v11: Option<i64> = None;
 let mut v12: Option<bool> = None;
 let mut v13: Option<i64> = None;
 let mut v14: Option<bool> = None;
@@ -16392,27 +25359,27 @@ loop {
             v6 = Some(((*aipl_read(&v2)).clone()).value.clone());
             v7 = Some(((*aipl_read(&v2)).clone()).pos);
             v8 = Some(false);
-            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); let __pm2 = (*aipl_read(&v8)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
+            let __pm0 = (*aipl_read(&v8)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); let __pm2 = (*aipl_read(&v7)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
         }
         4 => {
-            v12 = Some(!((*aipl_read(&v11)).clone()));
+            v12 = Some(!((*aipl_read(&v9)).clone()));
             if (*aipl_read(&v12)).clone() {  pc = 5; } else {  pc = 6; }
         }
         5 => {
             v13 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v14 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v13)).clone()));
+            v14 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v13)).clone()));
             if (*aipl_read(&v14)).clone() {  pc = 7; } else {  pc = 9; }
         }
         6 => {
             v183 = Some(String::from(""));
-            v184 = Some(T_6_parser_ExP { value: (*aipl_read(&v9)).clone(), pos: (*aipl_read(&v10)).clone(), err: (*aipl_read(&v183)).clone() });
+            v184 = Some(T_6_parser_ExP { value: (*aipl_read(&v10)).clone(), pos: (*aipl_read(&v11)).clone(), err: (*aipl_read(&v183)).clone() });
             return (*aipl_read(&v184)).clone();
         }
         7 => {
             v15 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v16 = Some(0i64);
-            v17 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v16)).clone()));
-            v18 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v15)).clone()));
+            v17 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v16)).clone()));
+            v18 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v15)).clone()));
             v19 = Some(((*aipl_read(&v17)).clone()) || ((*aipl_read(&v18)).clone()));
             if (*aipl_read(&v19)).clone() {  pc = 10; } else {  pc = 11; }
         }
@@ -16426,14 +25393,14 @@ loop {
             aipl_trap("index out of bounds");
         }
         11 => {
-            v20 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v20 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
             v21 = Some(String::from("["));
             v22 = Some(f_6_parser_is_sym(aipl_read(&v20), aipl_read(&v21)));
             let __pm0 = (*aipl_read(&v22)).clone(); v23 = Some(__pm0); pc = 8;
         }
         12 => {
             v24 = Some(1i64);
-            v25 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v24)).clone()));
+            v25 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v24)).clone()));
             v26 = Some(0i64);
             v27 = Some(f_6_parser_parse_expr(aipl_read(&v0), (*aipl_read(&v25)).clone(), (*aipl_read(&v26)).clone()));
             v28 = Some(((*aipl_read(&v27)).clone()).err.clone());
@@ -16492,18 +25459,18 @@ loop {
         }
         24 => {
             v48 = Some(vec![]);
-            v49 = Some({ let mut tmp = (*aipl_read(&v48)).clone(); tmp.push((*aipl_read(&v9)).clone()); tmp });
+            v49 = Some({ let mut tmp = (*aipl_read(&v48)).clone(); tmp.push((*aipl_read(&v10)).clone()); tmp });
             v50 = Some(((*aipl_read(&v27)).clone()).value.clone());
             v51 = Some({ let mut tmp = (*aipl_read(&v49)).clone(); tmp.push((*aipl_read(&v50)).clone()); tmp });
             v52 = Some(T_3_ast_Expr::eindex((*aipl_read(&v51)).clone()));
             v53 = Some(((*aipl_read(&v27)).clone()).pos);
             v54 = Some(1i64);
             v55 = Some(((*aipl_read(&v53)).clone()).wrapping_add((*aipl_read(&v54)).clone()));
-            let __pm0 = (*aipl_read(&v52)).clone(); let __pm1 = (*aipl_read(&v55)).clone(); let __pm2 = (*aipl_read(&v11)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v52)).clone(); let __pm2 = (*aipl_read(&v55)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
         }
         25 => {
             v56 = Some(2i64);
-            v57 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v56)).clone()));
+            v57 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v56)).clone()));
             v58 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v59 = Some(((*aipl_read(&v57)).clone()) < ((*aipl_read(&v58)).clone()));
             if (*aipl_read(&v59)).clone() {  pc = 26; } else {  pc = 28; }
@@ -16511,8 +25478,8 @@ loop {
         26 => {
             v60 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v61 = Some(0i64);
-            v62 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v61)).clone()));
-            v63 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v60)).clone()));
+            v62 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v61)).clone()));
+            v63 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v60)).clone()));
             v64 = Some(((*aipl_read(&v62)).clone()) || ((*aipl_read(&v63)).clone()));
             if (*aipl_read(&v64)).clone() {  pc = 29; } else {  pc = 30; }
         }
@@ -16526,14 +25493,14 @@ loop {
             aipl_trap("index out of bounds");
         }
         30 => {
-            v65 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v65 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
             v66 = Some(String::from("."));
             v67 = Some(f_6_parser_is_sym(aipl_read(&v65), aipl_read(&v66)));
             let __pm0 = (*aipl_read(&v67)).clone(); v68 = Some(__pm0); pc = 27;
         }
         31 => {
             v69 = Some(1i64);
-            v70 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v69)).clone()));
+            v70 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v69)).clone()));
             v71 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v72 = Some(0i64);
             v73 = Some(((*aipl_read(&v70)).clone()) < ((*aipl_read(&v72)).clone()));
@@ -16559,7 +25526,7 @@ loop {
         }
         36 => {
             v81 = Some(2i64);
-            v82 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v81)).clone()));
+            v82 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v81)).clone()));
             v83 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v84 = Some(0i64);
             v85 = Some(((*aipl_read(&v82)).clone()) < ((*aipl_read(&v84)).clone()));
@@ -16583,7 +25550,7 @@ loop {
             let __pm0 = (*aipl_read(&v90)).clone(); v91 = Some(__pm0); pc = 37;
         }
         41 => {
-            v92 = Some(f_6_parser_dotted_name(aipl_read(&v9)));
+            v92 = Some(f_6_parser_dotted_name(aipl_read(&v10)));
             v93 = Some(String::from(""));
             v94 = Some(((*aipl_read(&v92)).clone()) == ((*aipl_read(&v93)).clone()));
             if (*aipl_read(&v94)).clone() {  pc = 43; } else {  pc = 44; }
@@ -16593,7 +25560,7 @@ loop {
         }
         43 => {
             v95 = Some(String::from("only named functions are callable"));
-            v96 = Some(f_6_parser_exp_err((*aipl_read(&v10)).clone(), aipl_read(&v95)));
+            v96 = Some(f_6_parser_exp_err((*aipl_read(&v11)).clone(), aipl_read(&v95)));
             return (*aipl_read(&v96)).clone();
         }
         44 => {
@@ -16601,7 +25568,7 @@ loop {
         }
         45 => {
             v97 = Some(2i64);
-            v98 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v97)).clone()));
+            v98 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v97)).clone()));
             v99 = Some(f_6_parser_call_args(aipl_read(&v0), (*aipl_read(&v98)).clone()));
             v100 = Some(((*aipl_read(&v99)).clone()).err.clone());
             v101 = Some(String::from(""));
@@ -16618,7 +25585,7 @@ loop {
             v103 = Some(String::from("."));
             v104 = Some(format!("{}{}", (*aipl_read(&v92)).clone(), (*aipl_read(&v103)).clone()));
             v105 = Some(1i64);
-            v106 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v105)).clone()));
+            v106 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v105)).clone()));
             v107 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v108 = Some(0i64);
             v109 = Some(((*aipl_read(&v106)).clone()) < ((*aipl_read(&v108)).clone()));
@@ -16637,11 +25604,11 @@ loop {
             v116 = Some(f_6_parser_unwrap_exprs(aipl_read(&v115)));
             v117 = Some(T_3_ast_Expr::ecall((*aipl_read(&v114)).clone(), (*aipl_read(&v116)).clone()));
             v118 = Some(((*aipl_read(&v99)).clone()).pos);
-            let __pm0 = (*aipl_read(&v117)).clone(); let __pm1 = (*aipl_read(&v118)).clone(); let __pm2 = (*aipl_read(&v11)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v117)).clone(); let __pm2 = (*aipl_read(&v118)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
         }
         51 => {
             v119 = Some(1i64);
-            v120 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v119)).clone()));
+            v120 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v119)).clone()));
             v121 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v122 = Some(((*aipl_read(&v120)).clone()) < ((*aipl_read(&v121)).clone()));
             if (*aipl_read(&v122)).clone() {  pc = 52; } else {  pc = 54; }
@@ -16649,8 +25616,8 @@ loop {
         52 => {
             v123 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v124 = Some(0i64);
-            v125 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v124)).clone()));
-            v126 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v123)).clone()));
+            v125 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v124)).clone()));
+            v126 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v123)).clone()));
             v127 = Some(((*aipl_read(&v125)).clone()) || ((*aipl_read(&v126)).clone()));
             if (*aipl_read(&v127)).clone() {  pc = 55; } else {  pc = 56; }
         }
@@ -16664,14 +25631,14 @@ loop {
             aipl_trap("index out of bounds");
         }
         56 => {
-            v128 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v128 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
             v129 = Some(String::from("."));
             v130 = Some(f_6_parser_is_sym(aipl_read(&v128), aipl_read(&v129)));
             let __pm0 = (*aipl_read(&v130)).clone(); v131 = Some(__pm0); pc = 53;
         }
         57 => {
             v132 = Some(1i64);
-            v133 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v132)).clone()));
+            v133 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v132)).clone()));
             v134 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v135 = Some(0i64);
             v136 = Some(((*aipl_read(&v133)).clone()) < ((*aipl_read(&v135)).clone()));
@@ -16697,9 +25664,9 @@ loop {
         }
         62 => {
             v144 = Some(vec![]);
-            v145 = Some({ let mut tmp = (*aipl_read(&v144)).clone(); tmp.push((*aipl_read(&v9)).clone()); tmp });
+            v145 = Some({ let mut tmp = (*aipl_read(&v144)).clone(); tmp.push((*aipl_read(&v10)).clone()); tmp });
             v146 = Some(1i64);
-            v147 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v146)).clone()));
+            v147 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v146)).clone()));
             v148 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v149 = Some(0i64);
             v150 = Some(((*aipl_read(&v147)).clone()) < ((*aipl_read(&v149)).clone()));
@@ -16718,19 +25685,19 @@ loop {
             v154 = Some(((*aipl_read(&v153)).clone()).text.clone());
             v155 = Some(T_3_ast_Expr::efield((*aipl_read(&v154)).clone(), (*aipl_read(&v145)).clone()));
             v156 = Some(2i64);
-            v157 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v156)).clone()));
-            let __pm0 = (*aipl_read(&v155)).clone(); let __pm1 = (*aipl_read(&v157)).clone(); let __pm2 = (*aipl_read(&v11)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
+            v157 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v156)).clone()));
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v155)).clone(); let __pm2 = (*aipl_read(&v157)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
         }
         66 => {
             v158 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v159 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v158)).clone()));
+            v159 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v158)).clone()));
             if (*aipl_read(&v159)).clone() {  pc = 67; } else {  pc = 69; }
         }
         67 => {
             v160 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v161 = Some(0i64);
-            v162 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v161)).clone()));
-            v163 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v160)).clone()));
+            v162 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v161)).clone()));
+            v163 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v160)).clone()));
             v164 = Some(((*aipl_read(&v162)).clone()) || ((*aipl_read(&v163)).clone()));
             if (*aipl_read(&v164)).clone() {  pc = 70; } else {  pc = 71; }
         }
@@ -16744,13 +25711,13 @@ loop {
             aipl_trap("index out of bounds");
         }
         71 => {
-            v165 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v165 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
             v166 = Some(String::from("("));
             v167 = Some(f_6_parser_is_sym(aipl_read(&v165), aipl_read(&v166)));
             let __pm0 = (*aipl_read(&v167)).clone(); v168 = Some(__pm0); pc = 68;
         }
         72 => {
-            v169 = Some(f_6_parser_var_name(aipl_read(&v9)));
+            v169 = Some(f_6_parser_var_name(aipl_read(&v10)));
             v170 = Some(String::from(""));
             v171 = Some(((*aipl_read(&v169)).clone()) == ((*aipl_read(&v170)).clone()));
             if (*aipl_read(&v171)).clone() {  pc = 74; } else {  pc = 75; }
@@ -16760,14 +25727,14 @@ loop {
         }
         74 => {
             v172 = Some(String::from("only named functions are callable"));
-            v173 = Some(f_6_parser_exp_err((*aipl_read(&v10)).clone(), aipl_read(&v172)));
+            v173 = Some(f_6_parser_exp_err((*aipl_read(&v11)).clone(), aipl_read(&v172)));
             return (*aipl_read(&v173)).clone();
         }
         75 => {
              pc = 76;
         }
         76 => {
-            v174 = Some(f_6_parser_call_args(aipl_read(&v0), (*aipl_read(&v10)).clone()));
+            v174 = Some(f_6_parser_call_args(aipl_read(&v0), (*aipl_read(&v11)).clone()));
             v175 = Some(((*aipl_read(&v174)).clone()).err.clone());
             v176 = Some(String::from(""));
             v177 = Some(((*aipl_read(&v175)).clone()) != ((*aipl_read(&v176)).clone()));
@@ -16784,11 +25751,11 @@ loop {
             v179 = Some(f_6_parser_unwrap_exprs(aipl_read(&v178)));
             v180 = Some(T_3_ast_Expr::ecall((*aipl_read(&v169)).clone(), (*aipl_read(&v179)).clone()));
             v181 = Some(((*aipl_read(&v174)).clone()).pos);
-            let __pm0 = (*aipl_read(&v180)).clone(); let __pm1 = (*aipl_read(&v181)).clone(); let __pm2 = (*aipl_read(&v11)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v180)).clone(); let __pm2 = (*aipl_read(&v181)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
         }
         80 => {
             v182 = Some(true);
-            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v10)).clone(); let __pm2 = (*aipl_read(&v182)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
+            let __pm0 = (*aipl_read(&v182)).clone(); let __pm1 = (*aipl_read(&v10)).clone(); let __pm2 = (*aipl_read(&v11)).clone(); v9 = Some(__pm0); v10 = Some(__pm1); v11 = Some(__pm2); pc = 4;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -16880,9 +25847,9 @@ let mut v81: Option<i64> = None;
 let mut v82: Option<String> = None;
 let mut v83: Option<T_6_parser_ExP> = None;
 let mut v84: Option<bool> = None;
-let mut v85: Option<i64> = None;
-let mut v86: Option<bool> = None;
-let mut v87: Option<Vec<T_3_ast_Expr>> = None;
+let mut v85: Option<bool> = None;
+let mut v86: Option<Vec<T_3_ast_Expr>> = None;
+let mut v87: Option<i64> = None;
 let mut v88: Option<bool> = None;
 let mut v89: Option<i64> = None;
 let mut v90: Option<T_6_parser_ExP> = None;
@@ -17115,9 +26082,9 @@ let mut v316: Option<i64> = None;
 let mut v317: Option<String> = None;
 let mut v318: Option<T_6_parser_ExP> = None;
 let mut v319: Option<bool> = None;
-let mut v320: Option<i64> = None;
+let mut v320: Option<bool> = None;
 let mut v321: Option<Vec<T_3_ast_FieldInit>> = None;
-let mut v322: Option<bool> = None;
+let mut v322: Option<i64> = None;
 let mut v323: Option<bool> = None;
 let mut v324: Option<i64> = None;
 let mut v325: Option<bool> = None;
@@ -17401,24 +26368,24 @@ loop {
         }
         35 => {
             v84 = Some(false);
-            let __pm0 = (*aipl_read(&v67)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); let __pm2 = (*aipl_read(&v65)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); pc = 36;
+            let __pm0 = (*aipl_read(&v84)).clone(); let __pm1 = (*aipl_read(&v65)).clone(); let __pm2 = (*aipl_read(&v67)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); pc = 36;
         }
         36 => {
-            v88 = Some(!((*aipl_read(&v86)).clone()));
+            v88 = Some(!((*aipl_read(&v85)).clone()));
             if (*aipl_read(&v88)).clone() {  pc = 37; } else {  pc = 38; }
         }
         37 => {
             v89 = Some(0i64);
-            v90 = Some(f_6_parser_parse_expr(aipl_read(&v0), (*aipl_read(&v85)).clone(), (*aipl_read(&v89)).clone()));
+            v90 = Some(f_6_parser_parse_expr(aipl_read(&v0), (*aipl_read(&v87)).clone(), (*aipl_read(&v89)).clone()));
             v91 = Some(((*aipl_read(&v90)).clone()).err.clone());
             v92 = Some(String::from(""));
             v93 = Some(((*aipl_read(&v91)).clone()) != ((*aipl_read(&v92)).clone()));
             if (*aipl_read(&v93)).clone() {  pc = 39; } else {  pc = 40; }
         }
         38 => {
-            v126 = Some(T_3_ast_Expr::earray((*aipl_read(&v87)).clone()));
+            v126 = Some(T_3_ast_Expr::earray((*aipl_read(&v86)).clone()));
             v127 = Some(String::from(""));
-            v128 = Some(T_6_parser_ExP { value: (*aipl_read(&v126)).clone(), pos: (*aipl_read(&v85)).clone(), err: (*aipl_read(&v127)).clone() });
+            v128 = Some(T_6_parser_ExP { value: (*aipl_read(&v126)).clone(), pos: (*aipl_read(&v87)).clone(), err: (*aipl_read(&v127)).clone() });
             return (*aipl_read(&v128)).clone();
         }
         39 => {
@@ -17429,7 +26396,7 @@ loop {
         }
         41 => {
             v94 = Some(((*aipl_read(&v90)).clone()).value.clone());
-            v95 = Some({ let mut tmp = (*aipl_read(&v87)).clone(); tmp.push((*aipl_read(&v94)).clone()); tmp });
+            v95 = Some({ let mut tmp = (*aipl_read(&v86)).clone(); tmp.push((*aipl_read(&v94)).clone()); tmp });
             v96 = Some(((*aipl_read(&v90)).clone()).pos);
             v97 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v98 = Some(((*aipl_read(&v96)).clone()) < ((*aipl_read(&v97)).clone()));
@@ -17461,7 +26428,7 @@ loop {
         47 => {
             v108 = Some(1i64);
             v109 = Some(((*aipl_read(&v96)).clone()).wrapping_add((*aipl_read(&v108)).clone()));
-            let __pm0 = (*aipl_read(&v109)).clone(); let __pm1 = (*aipl_read(&v86)).clone(); let __pm2 = (*aipl_read(&v95)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); pc = 36;
+            let __pm0 = (*aipl_read(&v85)).clone(); let __pm1 = (*aipl_read(&v95)).clone(); let __pm2 = (*aipl_read(&v109)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); pc = 36;
         }
         48 => {
              pc = 49;
@@ -17498,7 +26465,7 @@ loop {
             v121 = Some(true);
             v122 = Some(1i64);
             v123 = Some(((*aipl_read(&v96)).clone()).wrapping_add((*aipl_read(&v122)).clone()));
-            let __pm0 = (*aipl_read(&v123)).clone(); let __pm1 = (*aipl_read(&v121)).clone(); let __pm2 = (*aipl_read(&v95)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); pc = 36;
+            let __pm0 = (*aipl_read(&v121)).clone(); let __pm1 = (*aipl_read(&v95)).clone(); let __pm2 = (*aipl_read(&v123)).clone(); v85 = Some(__pm0); v86 = Some(__pm1); v87 = Some(__pm2); pc = 36;
         }
         56 => {
              pc = 57;
@@ -17937,28 +26904,28 @@ loop {
         }
         141 => {
             v319 = Some(false);
-            let __pm0 = (*aipl_read(&v302)).clone(); let __pm1 = (*aipl_read(&v300)).clone(); let __pm2 = (*aipl_read(&v319)).clone(); v320 = Some(__pm0); v321 = Some(__pm1); v322 = Some(__pm2); pc = 142;
+            let __pm0 = (*aipl_read(&v319)).clone(); let __pm1 = (*aipl_read(&v300)).clone(); let __pm2 = (*aipl_read(&v302)).clone(); v320 = Some(__pm0); v321 = Some(__pm1); v322 = Some(__pm2); pc = 142;
         }
         142 => {
-            v323 = Some(!((*aipl_read(&v322)).clone()));
+            v323 = Some(!((*aipl_read(&v320)).clone()));
             if (*aipl_read(&v323)).clone() {  pc = 143; } else {  pc = 144; }
         }
         143 => {
             v324 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v325 = Some(((*aipl_read(&v320)).clone()) >= ((*aipl_read(&v324)).clone()));
+            v325 = Some(((*aipl_read(&v322)).clone()) >= ((*aipl_read(&v324)).clone()));
             if (*aipl_read(&v325)).clone() {  pc = 147; } else {  pc = 145; }
         }
         144 => {
             v403 = Some(T_3_ast_Expr::estruct((*aipl_read(&v288)).clone(), (*aipl_read(&v321)).clone()));
             v404 = Some(String::from(""));
-            v405 = Some(T_6_parser_ExP { value: (*aipl_read(&v403)).clone(), pos: (*aipl_read(&v320)).clone(), err: (*aipl_read(&v404)).clone() });
+            v405 = Some(T_6_parser_ExP { value: (*aipl_read(&v403)).clone(), pos: (*aipl_read(&v322)).clone(), err: (*aipl_read(&v404)).clone() });
             return (*aipl_read(&v405)).clone();
         }
         145 => {
             v326 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v327 = Some(0i64);
-            v328 = Some(((*aipl_read(&v320)).clone()) < ((*aipl_read(&v327)).clone()));
-            v329 = Some(((*aipl_read(&v320)).clone()) >= ((*aipl_read(&v326)).clone()));
+            v328 = Some(((*aipl_read(&v322)).clone()) < ((*aipl_read(&v327)).clone()));
+            v329 = Some(((*aipl_read(&v322)).clone()) >= ((*aipl_read(&v326)).clone()));
             v330 = Some(((*aipl_read(&v328)).clone()) || ((*aipl_read(&v329)).clone()));
             if (*aipl_read(&v330)).clone() {  pc = 148; } else {  pc = 149; }
         }
@@ -17972,7 +26939,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         149 => {
-            v331 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v320)).clone()) as usize].clone());
+            v331 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v322)).clone()) as usize].clone());
             v332 = Some(((*aipl_read(&v331)).clone()).kind);
             v333 = Some(1i64);
             v334 = Some(((*aipl_read(&v332)).clone()) != ((*aipl_read(&v333)).clone()));
@@ -17980,7 +26947,7 @@ loop {
         }
         150 => {
             v336 = Some(String::from("expected field name"));
-            v337 = Some(f_6_parser_exp_err((*aipl_read(&v320)).clone(), aipl_read(&v336)));
+            v337 = Some(f_6_parser_exp_err((*aipl_read(&v322)).clone(), aipl_read(&v336)));
             return (*aipl_read(&v337)).clone();
         }
         151 => {
@@ -17989,8 +26956,8 @@ loop {
         152 => {
             v338 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v339 = Some(0i64);
-            v340 = Some(((*aipl_read(&v320)).clone()) < ((*aipl_read(&v339)).clone()));
-            v341 = Some(((*aipl_read(&v320)).clone()) >= ((*aipl_read(&v338)).clone()));
+            v340 = Some(((*aipl_read(&v322)).clone()) < ((*aipl_read(&v339)).clone()));
+            v341 = Some(((*aipl_read(&v322)).clone()) >= ((*aipl_read(&v338)).clone()));
             v342 = Some(((*aipl_read(&v340)).clone()) || ((*aipl_read(&v341)).clone()));
             if (*aipl_read(&v342)).clone() {  pc = 153; } else {  pc = 154; }
         }
@@ -17998,17 +26965,17 @@ loop {
             aipl_trap("index out of bounds");
         }
         154 => {
-            v343 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v320)).clone()) as usize].clone());
+            v343 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v322)).clone()) as usize].clone());
             v344 = Some(((*aipl_read(&v343)).clone()).text.clone());
             v345 = Some(1i64);
-            v346 = Some(((*aipl_read(&v320)).clone()).wrapping_add((*aipl_read(&v345)).clone()));
+            v346 = Some(((*aipl_read(&v322)).clone()).wrapping_add((*aipl_read(&v345)).clone()));
             v347 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v348 = Some(((*aipl_read(&v346)).clone()) >= ((*aipl_read(&v347)).clone()));
             if (*aipl_read(&v348)).clone() {  pc = 157; } else {  pc = 155; }
         }
         155 => {
             v349 = Some(1i64);
-            v350 = Some(((*aipl_read(&v320)).clone()).wrapping_add((*aipl_read(&v349)).clone()));
+            v350 = Some(((*aipl_read(&v322)).clone()).wrapping_add((*aipl_read(&v349)).clone()));
             v351 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v352 = Some(0i64);
             v353 = Some(((*aipl_read(&v350)).clone()) < ((*aipl_read(&v352)).clone()));
@@ -18034,7 +27001,7 @@ loop {
         }
         160 => {
             v361 = Some(String::from("expected :"));
-            v362 = Some(f_6_parser_exp_err((*aipl_read(&v320)).clone(), aipl_read(&v361)));
+            v362 = Some(f_6_parser_exp_err((*aipl_read(&v322)).clone(), aipl_read(&v361)));
             return (*aipl_read(&v362)).clone();
         }
         161 => {
@@ -18042,7 +27009,7 @@ loop {
         }
         162 => {
             v363 = Some(2i64);
-            v364 = Some(((*aipl_read(&v320)).clone()).wrapping_add((*aipl_read(&v363)).clone()));
+            v364 = Some(((*aipl_read(&v322)).clone()).wrapping_add((*aipl_read(&v363)).clone()));
             v365 = Some(0i64);
             v366 = Some(f_6_parser_parse_expr(aipl_read(&v0), (*aipl_read(&v364)).clone(), (*aipl_read(&v365)).clone()));
             v367 = Some(((*aipl_read(&v366)).clone()).err.clone());
@@ -18091,7 +27058,7 @@ loop {
         171 => {
             v385 = Some(1i64);
             v386 = Some(((*aipl_read(&v373)).clone()).wrapping_add((*aipl_read(&v385)).clone()));
-            let __pm0 = (*aipl_read(&v386)).clone(); let __pm1 = (*aipl_read(&v372)).clone(); let __pm2 = (*aipl_read(&v322)).clone(); v320 = Some(__pm0); v321 = Some(__pm1); v322 = Some(__pm2); pc = 142;
+            let __pm0 = (*aipl_read(&v320)).clone(); let __pm1 = (*aipl_read(&v372)).clone(); let __pm2 = (*aipl_read(&v386)).clone(); v320 = Some(__pm0); v321 = Some(__pm1); v322 = Some(__pm2); pc = 142;
         }
         172 => {
              pc = 173;
@@ -18128,7 +27095,7 @@ loop {
             v398 = Some(true);
             v399 = Some(1i64);
             v400 = Some(((*aipl_read(&v373)).clone()).wrapping_add((*aipl_read(&v399)).clone()));
-            let __pm0 = (*aipl_read(&v400)).clone(); let __pm1 = (*aipl_read(&v372)).clone(); let __pm2 = (*aipl_read(&v398)).clone(); v320 = Some(__pm0); v321 = Some(__pm1); v322 = Some(__pm2); pc = 142;
+            let __pm0 = (*aipl_read(&v398)).clone(); let __pm1 = (*aipl_read(&v372)).clone(); let __pm2 = (*aipl_read(&v400)).clone(); v320 = Some(__pm0); v321 = Some(__pm1); v322 = Some(__pm2); pc = 142;
         }
         180 => {
              pc = 181;
@@ -19098,8 +28065,8 @@ let mut v294: Option<T_6_parser_BlkP> = None;
 let mut v295: Option<Vec<T_3_ast_Arm>> = None;
 let mut v296: Option<i64> = None;
 let mut v297: Option<i64> = None;
-let mut v298: Option<i64> = None;
-let mut v299: Option<Vec<T_3_ast_Arm>> = None;
+let mut v298: Option<Vec<T_3_ast_Arm>> = None;
+let mut v299: Option<i64> = None;
 let mut v300: Option<i64> = None;
 let mut v301: Option<bool> = None;
 let mut v302: Option<i64> = None;
@@ -19207,8 +28174,8 @@ let mut v403: Option<String> = None;
 let mut v404: Option<String> = None;
 let mut v405: Option<T_6_parser_BlkP> = None;
 let mut v406: Option<i64> = None;
-let mut v407: Option<Vec<String>> = None;
-let mut v408: Option<i64> = None;
+let mut v407: Option<i64> = None;
+let mut v408: Option<Vec<String>> = None;
 let mut v409: Option<i64> = None;
 let mut v410: Option<i64> = None;
 let mut v411: Option<i64> = None;
@@ -19932,23 +28899,23 @@ loop {
             v295 = Some(vec![]);
             v296 = Some(1i64);
             v297 = Some(((*aipl_read(&v1)).clone()).wrapping_add((*aipl_read(&v296)).clone()));
-            let __pm0 = (*aipl_read(&v297)).clone(); let __pm1 = (*aipl_read(&v295)).clone(); v298 = Some(__pm0); v299 = Some(__pm1); pc = 110;
+            let __pm0 = (*aipl_read(&v295)).clone(); let __pm1 = (*aipl_read(&v297)).clone(); v298 = Some(__pm0); v299 = Some(__pm1); pc = 110;
         }
         110 => {
             v300 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v301 = Some(((*aipl_read(&v298)).clone()) < ((*aipl_read(&v300)).clone()));
+            v301 = Some(((*aipl_read(&v299)).clone()) < ((*aipl_read(&v300)).clone()));
             if (*aipl_read(&v301)).clone() {  pc = 113; } else {  pc = 115; }
         }
         111 => {
             v313 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v314 = Some(0i64);
-            v315 = Some(((*aipl_read(&v298)).clone()) < ((*aipl_read(&v314)).clone()));
-            v316 = Some(((*aipl_read(&v298)).clone()) >= ((*aipl_read(&v313)).clone()));
+            v315 = Some(((*aipl_read(&v299)).clone()) < ((*aipl_read(&v314)).clone()));
+            v316 = Some(((*aipl_read(&v299)).clone()) >= ((*aipl_read(&v313)).clone()));
             v317 = Some(((*aipl_read(&v315)).clone()) || ((*aipl_read(&v316)).clone()));
             if (*aipl_read(&v317)).clone() {  pc = 118; } else {  pc = 119; }
         }
         112 => {
-            v485 = Some(((*aipl_read(&v299)).clone()).len() as i64);
+            v485 = Some(((*aipl_read(&v298)).clone()).len() as i64);
             v486 = Some(0i64);
             v487 = Some(((*aipl_read(&v485)).clone()) == ((*aipl_read(&v486)).clone()));
             if (*aipl_read(&v487)).clone() {  pc = 177; } else {  pc = 178; }
@@ -19956,8 +28923,8 @@ loop {
         113 => {
             v302 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v303 = Some(0i64);
-            v304 = Some(((*aipl_read(&v298)).clone()) < ((*aipl_read(&v303)).clone()));
-            v305 = Some(((*aipl_read(&v298)).clone()) >= ((*aipl_read(&v302)).clone()));
+            v304 = Some(((*aipl_read(&v299)).clone()) < ((*aipl_read(&v303)).clone()));
+            v305 = Some(((*aipl_read(&v299)).clone()) >= ((*aipl_read(&v302)).clone()));
             v306 = Some(((*aipl_read(&v304)).clone()) || ((*aipl_read(&v305)).clone()));
             if (*aipl_read(&v306)).clone() {  pc = 116; } else {  pc = 117; }
         }
@@ -19971,7 +28938,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         117 => {
-            v307 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v298)).clone()) as usize].clone());
+            v307 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v299)).clone()) as usize].clone());
             v308 = Some(((*aipl_read(&v307)).clone()).indent);
             v309 = Some(4i64);
             v310 = Some(((*aipl_read(&v2)).clone()).wrapping_add((*aipl_read(&v309)).clone()));
@@ -19982,7 +28949,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         119 => {
-            v318 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v298)).clone()) as usize].clone());
+            v318 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v299)).clone()) as usize].clone());
             v319 = Some(((*aipl_read(&v318)).clone()).toks.clone());
             v320 = Some(((*aipl_read(&v319)).clone()).len() as i64);
             v321 = Some(1i64);
@@ -20010,7 +28977,7 @@ loop {
             v334 = Some(format!("{}", (*aipl_read(&v333)).clone()));
             v335 = Some(String::from(": expected constructor pattern:"));
             v336 = Some(format!("{}{}", (*aipl_read(&v334)).clone(), (*aipl_read(&v335)).clone()));
-            v337 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v332)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v336)).clone() });
+            v337 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v332)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v336)).clone() });
             return (*aipl_read(&v337)).clone();
         }
         123 => {
@@ -20057,7 +29024,7 @@ loop {
             v354 = Some(format!("{}", (*aipl_read(&v353)).clone()));
             v355 = Some(String::from(": _ takes no bindings"));
             v356 = Some(format!("{}{}", (*aipl_read(&v354)).clone(), (*aipl_read(&v355)).clone()));
-            v357 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v352)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v356)).clone() });
+            v357 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v352)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v356)).clone() });
             return (*aipl_read(&v357)).clone();
         }
         130 => {
@@ -20082,7 +29049,7 @@ loop {
             v370 = Some(format!("{}", (*aipl_read(&v369)).clone()));
             v371 = Some(String::from(": expected constructor name"));
             v372 = Some(format!("{}{}", (*aipl_read(&v370)).clone(), (*aipl_read(&v371)).clone()));
-            v373 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v368)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v372)).clone() });
+            v373 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v368)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v372)).clone() });
             return (*aipl_read(&v373)).clone();
         }
         135 => {
@@ -20149,7 +29116,7 @@ loop {
             v402 = Some(format!("{}", (*aipl_read(&v401)).clone()));
             v403 = Some(String::from(": expected constructor(name, ...)"));
             v404 = Some(format!("{}{}", (*aipl_read(&v402)).clone(), (*aipl_read(&v403)).clone()));
-            v405 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v400)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v404)).clone() });
+            v405 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v400)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v404)).clone() });
             return (*aipl_read(&v405)).clone();
         }
         147 => {
@@ -20157,31 +29124,31 @@ loop {
         }
         148 => {
             v406 = Some(2i64);
-            let __pm0 = (*aipl_read(&v338)).clone(); let __pm1 = (*aipl_read(&v406)).clone(); v407 = Some(__pm0); v408 = Some(__pm1); pc = 149;
+            let __pm0 = (*aipl_read(&v406)).clone(); let __pm1 = (*aipl_read(&v338)).clone(); v407 = Some(__pm0); v408 = Some(__pm1); pc = 149;
         }
         149 => {
             v409 = Some(((*aipl_read(&v319)).clone()).len() as i64);
             v410 = Some(2i64);
             v411 = Some(((*aipl_read(&v409)).clone()).wrapping_sub((*aipl_read(&v410)).clone()));
-            v412 = Some(((*aipl_read(&v408)).clone()) < ((*aipl_read(&v411)).clone()));
+            v412 = Some(((*aipl_read(&v407)).clone()) < ((*aipl_read(&v411)).clone()));
             if (*aipl_read(&v412)).clone() {  pc = 150; } else {  pc = 151; }
         }
         150 => {
             v413 = Some(((*aipl_read(&v319)).clone()).len() as i64);
             v414 = Some(0i64);
-            v415 = Some(((*aipl_read(&v408)).clone()) < ((*aipl_read(&v414)).clone()));
-            v416 = Some(((*aipl_read(&v408)).clone()) >= ((*aipl_read(&v413)).clone()));
+            v415 = Some(((*aipl_read(&v407)).clone()) < ((*aipl_read(&v414)).clone()));
+            v416 = Some(((*aipl_read(&v407)).clone()) >= ((*aipl_read(&v413)).clone()));
             v417 = Some(((*aipl_read(&v415)).clone()) || ((*aipl_read(&v416)).clone()));
             if (*aipl_read(&v417)).clone() {  pc = 152; } else {  pc = 153; }
         }
         151 => {
-            let __pm0 = (*aipl_read(&v407)).clone(); v470 = Some(__pm0); pc = 172;
+            let __pm0 = (*aipl_read(&v408)).clone(); v470 = Some(__pm0); pc = 172;
         }
         152 => {
             aipl_trap("index out of bounds");
         }
         153 => {
-            v418 = Some(((*aipl_read(&v319)).clone())[((*aipl_read(&v408)).clone()) as usize].clone());
+            v418 = Some(((*aipl_read(&v319)).clone())[((*aipl_read(&v407)).clone()) as usize].clone());
             v419 = Some(((*aipl_read(&v418)).clone()).kind);
             v420 = Some(1i64);
             v421 = Some(((*aipl_read(&v419)).clone()) != ((*aipl_read(&v420)).clone()));
@@ -20190,8 +29157,8 @@ loop {
         154 => {
             v422 = Some(((*aipl_read(&v319)).clone()).len() as i64);
             v423 = Some(0i64);
-            v424 = Some(((*aipl_read(&v408)).clone()) < ((*aipl_read(&v423)).clone()));
-            v425 = Some(((*aipl_read(&v408)).clone()) >= ((*aipl_read(&v422)).clone()));
+            v424 = Some(((*aipl_read(&v407)).clone()) < ((*aipl_read(&v423)).clone()));
+            v425 = Some(((*aipl_read(&v407)).clone()) >= ((*aipl_read(&v422)).clone()));
             v426 = Some(((*aipl_read(&v424)).clone()) || ((*aipl_read(&v425)).clone()));
             if (*aipl_read(&v426)).clone() {  pc = 157; } else {  pc = 158; }
         }
@@ -20205,7 +29172,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         158 => {
-            v427 = Some(((*aipl_read(&v319)).clone())[((*aipl_read(&v408)).clone()) as usize].clone());
+            v427 = Some(((*aipl_read(&v319)).clone())[((*aipl_read(&v407)).clone()) as usize].clone());
             v428 = Some(String::from("_"));
             v429 = Some(f_6_parser_is_ident(aipl_read(&v427), aipl_read(&v428)));
             v430 = Some(!((*aipl_read(&v429)).clone()));
@@ -20217,7 +29184,7 @@ loop {
             v434 = Some(format!("{}", (*aipl_read(&v433)).clone()));
             v435 = Some(String::from(": expected binding name"));
             v436 = Some(format!("{}{}", (*aipl_read(&v434)).clone(), (*aipl_read(&v435)).clone()));
-            v437 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v432)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v436)).clone() });
+            v437 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v432)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v436)).clone() });
             return (*aipl_read(&v437)).clone();
         }
         160 => {
@@ -20226,8 +29193,8 @@ loop {
         161 => {
             v438 = Some(((*aipl_read(&v319)).clone()).len() as i64);
             v439 = Some(0i64);
-            v440 = Some(((*aipl_read(&v408)).clone()) < ((*aipl_read(&v439)).clone()));
-            v441 = Some(((*aipl_read(&v408)).clone()) >= ((*aipl_read(&v438)).clone()));
+            v440 = Some(((*aipl_read(&v407)).clone()) < ((*aipl_read(&v439)).clone()));
+            v441 = Some(((*aipl_read(&v407)).clone()) >= ((*aipl_read(&v438)).clone()));
             v442 = Some(((*aipl_read(&v440)).clone()) || ((*aipl_read(&v441)).clone()));
             if (*aipl_read(&v442)).clone() {  pc = 162; } else {  pc = 163; }
         }
@@ -20235,11 +29202,11 @@ loop {
             aipl_trap("index out of bounds");
         }
         163 => {
-            v443 = Some(((*aipl_read(&v319)).clone())[((*aipl_read(&v408)).clone()) as usize].clone());
+            v443 = Some(((*aipl_read(&v319)).clone())[((*aipl_read(&v407)).clone()) as usize].clone());
             v444 = Some(((*aipl_read(&v443)).clone()).text.clone());
-            v445 = Some({ let mut tmp = (*aipl_read(&v407)).clone(); tmp.push((*aipl_read(&v444)).clone()); tmp });
+            v445 = Some({ let mut tmp = (*aipl_read(&v408)).clone(); tmp.push((*aipl_read(&v444)).clone()); tmp });
             v446 = Some(1i64);
-            v447 = Some(((*aipl_read(&v408)).clone()).wrapping_add((*aipl_read(&v446)).clone()));
+            v447 = Some(((*aipl_read(&v407)).clone()).wrapping_add((*aipl_read(&v446)).clone()));
             v448 = Some(((*aipl_read(&v319)).clone()).len() as i64);
             v449 = Some(2i64);
             v450 = Some(((*aipl_read(&v448)).clone()).wrapping_sub((*aipl_read(&v449)).clone()));
@@ -20273,7 +29240,7 @@ loop {
             v463 = Some(format!("{}", (*aipl_read(&v462)).clone()));
             v464 = Some(String::from(": expected ,"));
             v465 = Some(format!("{}{}", (*aipl_read(&v463)).clone(), (*aipl_read(&v464)).clone()));
-            v466 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v461)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v465)).clone() });
+            v466 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v461)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v465)).clone() });
             return (*aipl_read(&v466)).clone();
         }
         169 => {
@@ -20285,14 +29252,14 @@ loop {
             let __pm0 = (*aipl_read(&v468)).clone(); v469 = Some(__pm0); pc = 171;
         }
         171 => {
-            let __pm0 = (*aipl_read(&v445)).clone(); let __pm1 = (*aipl_read(&v469)).clone(); v407 = Some(__pm0); v408 = Some(__pm1); pc = 149;
+            let __pm0 = (*aipl_read(&v469)).clone(); let __pm1 = (*aipl_read(&v445)).clone(); v407 = Some(__pm0); v408 = Some(__pm1); pc = 149;
         }
         172 => {
             let __pm0 = (*aipl_read(&v470)).clone(); v471 = Some(__pm0); pc = 173;
         }
         173 => {
             v472 = Some(1i64);
-            v473 = Some(((*aipl_read(&v298)).clone()).wrapping_add((*aipl_read(&v472)).clone()));
+            v473 = Some(((*aipl_read(&v299)).clone()).wrapping_add((*aipl_read(&v472)).clone()));
             v474 = Some(4i64);
             v475 = Some(((*aipl_read(&v2)).clone()).wrapping_add((*aipl_read(&v474)).clone()));
             v476 = Some(((*aipl_read(&v318)).clone()).num);
@@ -20311,9 +29278,9 @@ loop {
         176 => {
             v481 = Some(((*aipl_read(&v477)).clone()).stmts.clone());
             v482 = Some(T_3_ast_Arm { ctor: (*aipl_read(&v346)).clone(), bindings: (*aipl_read(&v471)).clone(), body: (*aipl_read(&v481)).clone() });
-            v483 = Some({ let mut tmp = (*aipl_read(&v299)).clone(); tmp.push((*aipl_read(&v482)).clone()); tmp });
+            v483 = Some({ let mut tmp = (*aipl_read(&v298)).clone(); tmp.push((*aipl_read(&v482)).clone()); tmp });
             v484 = Some(((*aipl_read(&v477)).clone()).pos);
-            let __pm0 = (*aipl_read(&v484)).clone(); let __pm1 = (*aipl_read(&v483)).clone(); v298 = Some(__pm0); v299 = Some(__pm1); pc = 110;
+            let __pm0 = (*aipl_read(&v483)).clone(); let __pm1 = (*aipl_read(&v484)).clone(); v298 = Some(__pm0); v299 = Some(__pm1); pc = 110;
         }
         177 => {
             v488 = Some(vec![]);
@@ -20331,10 +29298,10 @@ loop {
             v494 = Some(vec![]);
             v495 = Some(((*aipl_read(&v282)).clone()).value.clone());
             v496 = Some({ let mut tmp = (*aipl_read(&v494)).clone(); tmp.push((*aipl_read(&v495)).clone()); tmp });
-            v497 = Some(T_3_ast_Stmt::smatch((*aipl_read(&v496)).clone(), (*aipl_read(&v299)).clone()));
+            v497 = Some(T_3_ast_Stmt::smatch((*aipl_read(&v496)).clone(), (*aipl_read(&v298)).clone()));
             v498 = Some({ let mut tmp = (*aipl_read(&v17)).clone(); tmp.push((*aipl_read(&v497)).clone()); tmp });
             v499 = Some(String::from(""));
-            v500 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v498)).clone(), pos: (*aipl_read(&v298)).clone(), err: (*aipl_read(&v499)).clone() });
+            v500 = Some(T_6_parser_BlkP { stmts: (*aipl_read(&v498)).clone(), pos: (*aipl_read(&v299)).clone(), err: (*aipl_read(&v499)).clone() });
             return (*aipl_read(&v500)).clone();
         }
         180 => {
@@ -20420,8 +29387,8 @@ let mut v50: Option<T_6_parser_ProjP> = None;
 let mut v51: Option<Vec<T_3_ast_FieldD>> = None;
 let mut v52: Option<i64> = None;
 let mut v53: Option<i64> = None;
-let mut v54: Option<i64> = None;
-let mut v55: Option<Vec<T_3_ast_FieldD>> = None;
+let mut v54: Option<Vec<T_3_ast_FieldD>> = None;
+let mut v55: Option<i64> = None;
 let mut v56: Option<i64> = None;
 let mut v57: Option<bool> = None;
 let mut v58: Option<i64> = None;
@@ -20681,23 +29648,23 @@ loop {
             v51 = Some(vec![]);
             v52 = Some(1i64);
             v53 = Some(((*aipl_read(&v1)).clone()).wrapping_add((*aipl_read(&v52)).clone()));
-            let __pm0 = (*aipl_read(&v53)).clone(); let __pm1 = (*aipl_read(&v51)).clone(); v54 = Some(__pm0); v55 = Some(__pm1); pc = 21;
+            let __pm0 = (*aipl_read(&v51)).clone(); let __pm1 = (*aipl_read(&v53)).clone(); v54 = Some(__pm0); v55 = Some(__pm1); pc = 21;
         }
         21 => {
             v56 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v57 = Some(((*aipl_read(&v54)).clone()) < ((*aipl_read(&v56)).clone()));
+            v57 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v56)).clone()));
             if (*aipl_read(&v57)).clone() {  pc = 24; } else {  pc = 26; }
         }
         22 => {
             v68 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v69 = Some(0i64);
-            v70 = Some(((*aipl_read(&v54)).clone()) < ((*aipl_read(&v69)).clone()));
-            v71 = Some(((*aipl_read(&v54)).clone()) >= ((*aipl_read(&v68)).clone()));
+            v70 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v69)).clone()));
+            v71 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v68)).clone()));
             v72 = Some(((*aipl_read(&v70)).clone()) || ((*aipl_read(&v71)).clone()));
             if (*aipl_read(&v72)).clone() {  pc = 29; } else {  pc = 30; }
         }
         23 => {
-            v153 = Some(((*aipl_read(&v55)).clone()).len() as i64);
+            v153 = Some(((*aipl_read(&v54)).clone()).len() as i64);
             v154 = Some(0i64);
             v155 = Some(((*aipl_read(&v153)).clone()) == ((*aipl_read(&v154)).clone()));
             if (*aipl_read(&v155)).clone() {  pc = 61; } else {  pc = 62; }
@@ -20705,8 +29672,8 @@ loop {
         24 => {
             v58 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v59 = Some(0i64);
-            v60 = Some(((*aipl_read(&v54)).clone()) < ((*aipl_read(&v59)).clone()));
-            v61 = Some(((*aipl_read(&v54)).clone()) >= ((*aipl_read(&v58)).clone()));
+            v60 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v59)).clone()));
+            v61 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v58)).clone()));
             v62 = Some(((*aipl_read(&v60)).clone()) || ((*aipl_read(&v61)).clone()));
             if (*aipl_read(&v62)).clone() {  pc = 27; } else {  pc = 28; }
         }
@@ -20720,7 +29687,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         28 => {
-            v63 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v54)).clone()) as usize].clone());
+            v63 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v55)).clone()) as usize].clone());
             v64 = Some(((*aipl_read(&v63)).clone()).indent);
             v65 = Some(4i64);
             v66 = Some(((*aipl_read(&v64)).clone()) == ((*aipl_read(&v65)).clone()));
@@ -20730,7 +29697,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         30 => {
-            v73 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v54)).clone()) as usize].clone());
+            v73 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v55)).clone()) as usize].clone());
             v74 = Some(((*aipl_read(&v73)).clone()).toks.clone());
             v75 = Some(((*aipl_read(&v74)).clone()).len() as i64);
             v76 = Some(3i64);
@@ -20814,8 +29781,8 @@ loop {
         46 => {
             v110 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v111 = Some(0i64);
-            v112 = Some(((*aipl_read(&v54)).clone()) < ((*aipl_read(&v111)).clone()));
-            v113 = Some(((*aipl_read(&v54)).clone()) >= ((*aipl_read(&v110)).clone()));
+            v112 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v111)).clone()));
+            v113 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v110)).clone()));
             v114 = Some(((*aipl_read(&v112)).clone()) || ((*aipl_read(&v113)).clone()));
             if (*aipl_read(&v114)).clone() {  pc = 48; } else {  pc = 49; }
         }
@@ -20826,7 +29793,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         49 => {
-            v115 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v54)).clone()) as usize].clone());
+            v115 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v55)).clone()) as usize].clone());
             v116 = Some(((*aipl_read(&v115)).clone()).num);
             v117 = Some(format!("{}", (*aipl_read(&v116)).clone()));
             v118 = Some(String::from(": expected field: type"));
@@ -20856,8 +29823,8 @@ loop {
         54 => {
             v129 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v130 = Some(0i64);
-            v131 = Some(((*aipl_read(&v54)).clone()) < ((*aipl_read(&v130)).clone()));
-            v132 = Some(((*aipl_read(&v54)).clone()) >= ((*aipl_read(&v129)).clone()));
+            v131 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v130)).clone()));
+            v132 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v129)).clone()));
             v133 = Some(((*aipl_read(&v131)).clone()) || ((*aipl_read(&v132)).clone()));
             if (*aipl_read(&v133)).clone() {  pc = 56; } else {  pc = 57; }
         }
@@ -20868,7 +29835,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         57 => {
-            v134 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v54)).clone()) as usize].clone());
+            v134 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v55)).clone()) as usize].clone());
             v135 = Some(((*aipl_read(&v134)).clone()).num);
             v136 = Some(format!("{}", (*aipl_read(&v135)).clone()));
             v137 = Some(String::from(": expected type"));
@@ -20893,10 +29860,10 @@ loop {
             v147 = Some(((*aipl_read(&v146)).clone()).text.clone());
             v148 = Some(((*aipl_read(&v122)).clone()).ty.clone());
             v149 = Some(T_3_ast_FieldD { name: (*aipl_read(&v147)).clone(), ty: (*aipl_read(&v148)).clone() });
-            v150 = Some({ let mut tmp = (*aipl_read(&v55)).clone(); tmp.push((*aipl_read(&v149)).clone()); tmp });
+            v150 = Some({ let mut tmp = (*aipl_read(&v54)).clone(); tmp.push((*aipl_read(&v149)).clone()); tmp });
             v151 = Some(1i64);
-            v152 = Some(((*aipl_read(&v54)).clone()).wrapping_add((*aipl_read(&v151)).clone()));
-            let __pm0 = (*aipl_read(&v152)).clone(); let __pm1 = (*aipl_read(&v150)).clone(); v54 = Some(__pm0); v55 = Some(__pm1); pc = 21;
+            v152 = Some(((*aipl_read(&v55)).clone()).wrapping_add((*aipl_read(&v151)).clone()));
+            let __pm0 = (*aipl_read(&v150)).clone(); let __pm1 = (*aipl_read(&v152)).clone(); v54 = Some(__pm0); v55 = Some(__pm1); pc = 21;
         }
         61 => {
             v156 = Some(((*aipl_read(&v9)).clone()).num);
@@ -20927,7 +29894,7 @@ loop {
             v169 = Some(((*aipl_read(&v10)).clone())[((*aipl_read(&v163)).clone()) as usize].clone());
             v170 = Some(((*aipl_read(&v169)).clone()).text.clone());
             v171 = Some(format!("{}{}", (*aipl_read(&v162)).clone(), (*aipl_read(&v170)).clone()));
-            v172 = Some(T_3_ast_StructD { name: (*aipl_read(&v171)).clone(), fields: (*aipl_read(&v55)).clone() });
+            v172 = Some(T_3_ast_StructD { name: (*aipl_read(&v171)).clone(), fields: (*aipl_read(&v54)).clone() });
             v173 = Some(0i64);
             let __pm0 = (*aipl_read(&v173)).clone(); v174 = Some(__pm0); pc = 66;
         }
@@ -22146,8 +31113,8 @@ let mut v151: Option<i64> = None;
 let mut v152: Option<Vec<T_3_ast_Token>> = None;
 let mut v153: Option<Vec<Vec<T_3_ast_Token>>> = None;
 let mut v154: Option<i64> = None;
-let mut v155: Option<Vec<T_3_ast_Ty>> = None;
-let mut v156: Option<i64> = None;
+let mut v155: Option<i64> = None;
+let mut v156: Option<Vec<T_3_ast_Ty>> = None;
 let mut v157: Option<i64> = None;
 let mut v158: Option<bool> = None;
 let mut v159: Option<i64> = None;
@@ -22575,29 +31542,29 @@ loop {
             v152 = Some(f_6_parser_token_slice(aipl_read(&v74), (*aipl_read(&v148)).clone(), (*aipl_read(&v151)).clone()));
             v153 = Some(f_6_parser_split_commas(aipl_read(&v152)));
             v154 = Some(0i64);
-            let __pm0 = (*aipl_read(&v110)).clone(); let __pm1 = (*aipl_read(&v154)).clone(); v155 = Some(__pm0); v156 = Some(__pm1); pc = 60;
+            let __pm0 = (*aipl_read(&v154)).clone(); let __pm1 = (*aipl_read(&v110)).clone(); v155 = Some(__pm0); v156 = Some(__pm1); pc = 60;
         }
         60 => {
             v157 = Some(((*aipl_read(&v153)).clone()).len() as i64);
-            v158 = Some(((*aipl_read(&v156)).clone()) < ((*aipl_read(&v157)).clone()));
+            v158 = Some(((*aipl_read(&v155)).clone()) < ((*aipl_read(&v157)).clone()));
             if (*aipl_read(&v158)).clone() {  pc = 61; } else {  pc = 62; }
         }
         61 => {
             v159 = Some(((*aipl_read(&v153)).clone()).len() as i64);
             v160 = Some(0i64);
-            v161 = Some(((*aipl_read(&v156)).clone()) < ((*aipl_read(&v160)).clone()));
-            v162 = Some(((*aipl_read(&v156)).clone()) >= ((*aipl_read(&v159)).clone()));
+            v161 = Some(((*aipl_read(&v155)).clone()) < ((*aipl_read(&v160)).clone()));
+            v162 = Some(((*aipl_read(&v155)).clone()) >= ((*aipl_read(&v159)).clone()));
             v163 = Some(((*aipl_read(&v161)).clone()) || ((*aipl_read(&v162)).clone()));
             if (*aipl_read(&v163)).clone() {  pc = 63; } else {  pc = 64; }
         }
         62 => {
-            let __pm0 = (*aipl_read(&v155)).clone(); v194 = Some(__pm0); pc = 75;
+            let __pm0 = (*aipl_read(&v156)).clone(); v194 = Some(__pm0); pc = 75;
         }
         63 => {
             aipl_trap("index out of bounds");
         }
         64 => {
-            v164 = Some(((*aipl_read(&v153)).clone())[((*aipl_read(&v156)).clone()) as usize].clone());
+            v164 = Some(((*aipl_read(&v153)).clone())[((*aipl_read(&v155)).clone()) as usize].clone());
             v165 = Some(0i64);
             v166 = Some(f_6_parser_parse_type(aipl_read(&v164), (*aipl_read(&v165)).clone()));
             v167 = Some(((*aipl_read(&v166)).clone()).valid);
@@ -22608,8 +31575,8 @@ loop {
             v169 = Some(((*aipl_read(&v166)).clone()).pos);
             v170 = Some(((*aipl_read(&v153)).clone()).len() as i64);
             v171 = Some(0i64);
-            v172 = Some(((*aipl_read(&v156)).clone()) < ((*aipl_read(&v171)).clone()));
-            v173 = Some(((*aipl_read(&v156)).clone()) >= ((*aipl_read(&v170)).clone()));
+            v172 = Some(((*aipl_read(&v155)).clone()) < ((*aipl_read(&v171)).clone()));
+            v173 = Some(((*aipl_read(&v155)).clone()) >= ((*aipl_read(&v170)).clone()));
             v174 = Some(((*aipl_read(&v172)).clone()) || ((*aipl_read(&v173)).clone()));
             if (*aipl_read(&v174)).clone() {  pc = 68; } else {  pc = 69; }
         }
@@ -22623,7 +31590,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         69 => {
-            v175 = Some(((*aipl_read(&v153)).clone())[((*aipl_read(&v156)).clone()) as usize].clone());
+            v175 = Some(((*aipl_read(&v153)).clone())[((*aipl_read(&v155)).clone()) as usize].clone());
             v176 = Some(((*aipl_read(&v175)).clone()).len() as i64);
             v177 = Some(((*aipl_read(&v169)).clone()) != ((*aipl_read(&v176)).clone()));
             let __pm0 = (*aipl_read(&v177)).clone(); v178 = Some(__pm0); pc = 66;
@@ -22653,10 +31620,10 @@ loop {
         }
         74 => {
             v190 = Some(((*aipl_read(&v166)).clone()).ty.clone());
-            v191 = Some({ let mut tmp = (*aipl_read(&v155)).clone(); tmp.push((*aipl_read(&v190)).clone()); tmp });
+            v191 = Some({ let mut tmp = (*aipl_read(&v156)).clone(); tmp.push((*aipl_read(&v190)).clone()); tmp });
             v192 = Some(1i64);
-            v193 = Some(((*aipl_read(&v156)).clone()).wrapping_add((*aipl_read(&v192)).clone()));
-            let __pm0 = (*aipl_read(&v191)).clone(); let __pm1 = (*aipl_read(&v193)).clone(); v155 = Some(__pm0); v156 = Some(__pm1); pc = 60;
+            v193 = Some(((*aipl_read(&v155)).clone()).wrapping_add((*aipl_read(&v192)).clone()));
+            let __pm0 = (*aipl_read(&v193)).clone(); let __pm1 = (*aipl_read(&v191)).clone(); v155 = Some(__pm0); v156 = Some(__pm1); pc = 60;
         }
         75 => {
             v195 = Some(0i64);
@@ -23110,10 +32077,10 @@ let mut v1: Option<Vec<Vec<T_3_ast_Token>>> = None;
 let mut v2: Option<Vec<T_3_ast_Token>> = None;
 let mut v3: Option<i64> = None;
 let mut v4: Option<i64> = None;
-let mut v5: Option<Vec<Vec<T_3_ast_Token>>> = None;
+let mut v5: Option<Vec<T_3_ast_Token>> = None;
 let mut v6: Option<i64> = None;
-let mut v7: Option<Vec<T_3_ast_Token>> = None;
-let mut v8: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<Vec<Vec<T_3_ast_Token>>> = None;
 let mut v9: Option<i64> = None;
 let mut v10: Option<bool> = None;
 let mut v11: Option<i64> = None;
@@ -23172,47 +32139,47 @@ loop {
             v2 = Some(vec![]);
             v3 = Some(0i64);
             v4 = Some(0i64);
-            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v4)).clone(); let __pm2 = (*aipl_read(&v2)).clone(); let __pm3 = (*aipl_read(&v3)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); v7 = Some(__pm2); v8 = Some(__pm3); pc = 1;
+            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); let __pm2 = (*aipl_read(&v4)).clone(); let __pm3 = (*aipl_read(&v1)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); v7 = Some(__pm2); v8 = Some(__pm3); pc = 1;
         }
         1 => {
             v9 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v10 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v9)).clone()));
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v9)).clone()));
             if (*aipl_read(&v10)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v11 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v12 = Some(0i64);
-            v13 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v12)).clone()));
-            v14 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v11)).clone()));
             v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
             if (*aipl_read(&v15)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            v57 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp.push((*aipl_read(&v7)).clone()); tmp });
+            v57 = Some({ let mut tmp = (*aipl_read(&v8)).clone(); tmp.push((*aipl_read(&v5)).clone()); tmp });
             return (*aipl_read(&v57)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v16 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v16 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
             v17 = Some(String::from("<"));
             v18 = Some(f_6_parser_is_sym(aipl_read(&v16), aipl_read(&v17)));
             if (*aipl_read(&v18)).clone() {  pc = 6; } else {  pc = 7; }
         }
         6 => {
             v19 = Some(1i64);
-            v20 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v19)).clone()));
+            v20 = Some(((*aipl_read(&v6)).clone()).wrapping_add((*aipl_read(&v19)).clone()));
             let __pm0 = (*aipl_read(&v20)).clone(); v21 = Some(__pm0); pc = 8;
         }
         7 => {
-            let __pm0 = (*aipl_read(&v8)).clone(); v21 = Some(__pm0); pc = 8;
+            let __pm0 = (*aipl_read(&v6)).clone(); v21 = Some(__pm0); pc = 8;
         }
         8 => {
             v22 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v23 = Some(0i64);
-            v24 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v23)).clone()));
-            v25 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v24 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v22)).clone()));
             v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
             if (*aipl_read(&v26)).clone() {  pc = 9; } else {  pc = 10; }
         }
@@ -23220,7 +32187,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         10 => {
-            v27 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v27 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
             v28 = Some(String::from(">"));
             v29 = Some(f_6_parser_is_sym(aipl_read(&v27), aipl_read(&v28)));
             if (*aipl_read(&v29)).clone() {  pc = 11; } else {  pc = 12; }
@@ -23236,8 +32203,8 @@ loop {
         13 => {
             v33 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v34 = Some(0i64);
-            v35 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v34)).clone()));
-            v36 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v33)).clone()));
+            v35 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v34)).clone()));
+            v36 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v33)).clone()));
             v37 = Some(((*aipl_read(&v35)).clone()) || ((*aipl_read(&v36)).clone()));
             if (*aipl_read(&v37)).clone() {  pc = 14; } else {  pc = 15; }
         }
@@ -23245,7 +32212,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         15 => {
-            v38 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v38 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
             v39 = Some(String::from(","));
             v40 = Some(f_6_parser_is_sym(aipl_read(&v38), aipl_read(&v39)));
             if (*aipl_read(&v40)).clone() {  pc = 16; } else {  pc = 18; }
@@ -23262,15 +32229,15 @@ loop {
             let __pm0 = (*aipl_read(&v40)).clone(); v43 = Some(__pm0); pc = 17;
         }
         19 => {
-            v44 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp.push((*aipl_read(&v7)).clone()); tmp });
+            v44 = Some({ let mut tmp = (*aipl_read(&v8)).clone(); tmp.push((*aipl_read(&v5)).clone()); tmp });
             v45 = Some(vec![]);
             let __pm0 = (*aipl_read(&v45)).clone(); let __pm1 = (*aipl_read(&v44)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); pc = 23;
         }
         20 => {
             v46 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v47 = Some(0i64);
-            v48 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v47)).clone()));
-            v49 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v46)).clone()));
+            v48 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v47)).clone()));
+            v49 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v46)).clone()));
             v50 = Some(((*aipl_read(&v48)).clone()) || ((*aipl_read(&v49)).clone()));
             if (*aipl_read(&v50)).clone() {  pc = 21; } else {  pc = 22; }
         }
@@ -23278,14 +32245,14 @@ loop {
             aipl_trap("index out of bounds");
         }
         22 => {
-            v51 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
-            v52 = Some({ let mut tmp = (*aipl_read(&v7)).clone(); tmp.push((*aipl_read(&v51)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v52)).clone(); let __pm1 = (*aipl_read(&v5)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); pc = 23;
+            v51 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v52 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp.push((*aipl_read(&v51)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v52)).clone(); let __pm1 = (*aipl_read(&v8)).clone(); v53 = Some(__pm0); v54 = Some(__pm1); pc = 23;
         }
         23 => {
             v55 = Some(1i64);
-            v56 = Some(((*aipl_read(&v6)).clone()).wrapping_add((*aipl_read(&v55)).clone()));
-            let __pm0 = (*aipl_read(&v54)).clone(); let __pm1 = (*aipl_read(&v56)).clone(); let __pm2 = (*aipl_read(&v53)).clone(); let __pm3 = (*aipl_read(&v32)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); v7 = Some(__pm2); v8 = Some(__pm3); pc = 1;
+            v56 = Some(((*aipl_read(&v7)).clone()).wrapping_add((*aipl_read(&v55)).clone()));
+            let __pm0 = (*aipl_read(&v53)).clone(); let __pm1 = (*aipl_read(&v32)).clone(); let __pm2 = (*aipl_read(&v56)).clone(); let __pm3 = (*aipl_read(&v54)).clone(); v5 = Some(__pm0); v6 = Some(__pm1); v7 = Some(__pm2); v8 = Some(__pm3); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -23320,8 +32287,8 @@ let mut v24: Option<bool> = None;
 let mut v25: Option<u8> = None;
 let mut v26: Option<String> = None;
 let mut v27: Option<String> = None;
-let mut v28: Option<Vec<String>> = None;
-let mut v29: Option<String> = None;
+let mut v28: Option<String> = None;
+let mut v29: Option<Vec<String>> = None;
 let mut v30: Option<i64> = None;
 let mut v31: Option<i64> = None;
 let mut v32: Option<Vec<String>> = None;
@@ -23365,7 +32332,7 @@ loop {
         6 => {
             v18 = Some({ let mut tmp = (*aipl_read(&v6)).clone(); tmp.push((*aipl_read(&v4)).clone()); tmp });
             v19 = Some(String::from(""));
-            let __pm0 = (*aipl_read(&v18)).clone(); let __pm1 = (*aipl_read(&v19)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 10;
+            let __pm0 = (*aipl_read(&v19)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 10;
         }
         7 => {
             v20 = Some(((*aipl_read(&v0)).clone()).len() as i64);
@@ -23382,12 +32349,12 @@ loop {
             v25 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v5)).clone()) as usize]);
             v26 = Some(String::from(((*aipl_read(&v25)).clone() as u8) as char));
             v27 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v26)).clone()));
-            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v27)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 10;
+            let __pm0 = (*aipl_read(&v27)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v28 = Some(__pm0); v29 = Some(__pm1); pc = 10;
         }
         10 => {
             v30 = Some(1i64);
             v31 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v30)).clone()));
-            let __pm0 = (*aipl_read(&v29)).clone(); let __pm1 = (*aipl_read(&v31)).clone(); let __pm2 = (*aipl_read(&v28)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
+            let __pm0 = (*aipl_read(&v28)).clone(); let __pm1 = (*aipl_read(&v31)).clone(); let __pm2 = (*aipl_read(&v29)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); v6 = Some(__pm2); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -25205,8 +34172,8 @@ let mut v0: Option<String> = None;
 let mut v1: Option<i64> = None;
 let mut v2: Option<i64> = None;
 let mut v3: Option<String> = None;
-let mut v4: Option<String> = None;
-let mut v5: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<String> = None;
 let mut v6: Option<bool> = None;
 let mut v7: Option<i64> = None;
 let mut v8: Option<bool> = None;
@@ -25229,26 +34196,26 @@ loop {
     match pc {
         0 => {
             v3 = Some(String::from(""));
-            let __pm0 = (*aipl_read(&v3)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         1 => {
-            v6 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v2)).clone()));
+            v6 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v2)).clone()));
             if (*aipl_read(&v6)).clone() {  pc = 4; } else {  pc = 6; }
         }
         2 => {
             v10 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v11 = Some(0i64);
-            v12 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v11)).clone()));
-            v13 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v10)).clone()));
             v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
             if (*aipl_read(&v14)).clone() {  pc = 7; } else {  pc = 8; }
         }
         3 => {
-            return (*aipl_read(&v4)).clone();
+            return (*aipl_read(&v5)).clone();
         }
         4 => {
             v7 = Some(((*aipl_read(&v0)).clone()).len() as i64);
-            v8 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v7)).clone()));
+            v8 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v7)).clone()));
             let __pm0 = (*aipl_read(&v8)).clone(); v9 = Some(__pm0); pc = 5;
         }
         5 => {
@@ -25261,12 +34228,12 @@ loop {
             aipl_trap("index out of bounds");
         }
         8 => {
-            v15 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v5)).clone()) as usize]);
+            v15 = Some(((*aipl_read(&v0)).clone()).as_bytes()[((*aipl_read(&v4)).clone()) as usize]);
             v16 = Some(String::from(((*aipl_read(&v15)).clone() as u8) as char));
-            v17 = Some(format!("{}{}", (*aipl_read(&v4)).clone(), (*aipl_read(&v16)).clone()));
+            v17 = Some(format!("{}{}", (*aipl_read(&v5)).clone(), (*aipl_read(&v16)).clone()));
             v18 = Some(1i64);
-            v19 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
-            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v19)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            v19 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
+            let __pm0 = (*aipl_read(&v19)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -25277,8 +34244,8 @@ let mut v0: Option<Vec<T_3_ast_Token>> = None;
 let mut v1: Option<i64> = None;
 let mut v2: Option<i64> = None;
 let mut v3: Option<Vec<T_3_ast_Token>> = None;
-let mut v4: Option<Vec<T_3_ast_Token>> = None;
-let mut v5: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<Vec<T_3_ast_Token>> = None;
 let mut v6: Option<bool> = None;
 let mut v7: Option<i64> = None;
 let mut v8: Option<i64> = None;
@@ -25297,32 +34264,32 @@ loop {
     match pc {
         0 => {
             v3 = Some(vec![]);
-            let __pm0 = (*aipl_read(&v3)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v1)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         1 => {
-            v6 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v2)).clone()));
+            v6 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v2)).clone()));
             if (*aipl_read(&v6)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v7 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v8 = Some(0i64);
-            v9 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v8)).clone()));
-            v10 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v7)).clone()));
+            v9 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v8)).clone()));
+            v10 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v7)).clone()));
             v11 = Some(((*aipl_read(&v9)).clone()) || ((*aipl_read(&v10)).clone()));
             if (*aipl_read(&v11)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            return (*aipl_read(&v4)).clone();
+            return (*aipl_read(&v5)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v12 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
-            v13 = Some({ let mut tmp = (*aipl_read(&v4)).clone(); tmp.push((*aipl_read(&v12)).clone()); tmp });
+            v12 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v13 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp.push((*aipl_read(&v12)).clone()); tmp });
             v14 = Some(1i64);
-            v15 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v14)).clone()));
-            let __pm0 = (*aipl_read(&v13)).clone(); let __pm1 = (*aipl_read(&v15)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            v15 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v14)).clone()));
+            let __pm0 = (*aipl_read(&v15)).clone(); let __pm1 = (*aipl_read(&v13)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -25616,8 +34583,8 @@ let mut v90: Option<T_8_semantic_SemOut> = None;
 let mut v91: Option<i64> = None;
 let mut v92: Option<i64> = None;
 let mut v93: Option<i64> = None;
-let mut v94: Option<T_8_semantic_SemState> = None;
-let mut v95: Option<i64> = None;
+let mut v94: Option<i64> = None;
+let mut v95: Option<T_8_semantic_SemState> = None;
 let mut v96: Option<i64> = None;
 let mut v97: Option<bool> = None;
 let mut v98: Option<i64> = None;
@@ -25625,8 +34592,8 @@ let mut v99: Option<bool> = None;
 let mut v100: Option<i64> = None;
 let mut v101: Option<T_8_semantic_SemState> = None;
 let mut v102: Option<i64> = None;
-let mut v103: Option<T_8_semantic_SemState> = None;
-let mut v104: Option<i64> = None;
+let mut v103: Option<i64> = None;
+let mut v104: Option<T_8_semantic_SemState> = None;
 let mut v105: Option<Vec<T_3_ast_Func>> = None;
 let mut v106: Option<i64> = None;
 let mut v107: Option<bool> = None;
@@ -25991,7 +34958,7 @@ loop {
         }
         29 => {
             v93 = Some(0i64);
-            let __pm0 = (*aipl_read(&v76)).clone(); let __pm1 = (*aipl_read(&v93)).clone(); v94 = Some(__pm0); v95 = Some(__pm1); pc = 33;
+            let __pm0 = (*aipl_read(&v93)).clone(); let __pm1 = (*aipl_read(&v76)).clone(); v94 = Some(__pm0); v95 = Some(__pm1); pc = 33;
         }
         30 => {
             v86 = Some(vec![]);
@@ -26009,16 +34976,16 @@ loop {
         }
         33 => {
             v96 = Some(16i64);
-            v97 = Some(((*aipl_read(&v95)).clone()) < ((*aipl_read(&v96)).clone()));
+            v97 = Some(((*aipl_read(&v94)).clone()) < ((*aipl_read(&v96)).clone()));
             if (*aipl_read(&v97)).clone() {  pc = 34; } else {  pc = 35; }
         }
         34 => {
             v98 = Some(15i64);
-            v99 = Some(((*aipl_read(&v95)).clone()) == ((*aipl_read(&v98)).clone()));
+            v99 = Some(((*aipl_read(&v94)).clone()) == ((*aipl_read(&v98)).clone()));
             v100 = Some(0i64);
-            v101 = Some({ let mut tmp = (*aipl_read(&v94)).clone(); tmp.deferred = (*aipl_read(&v100)).clone(); tmp });
+            v101 = Some({ let mut tmp = (*aipl_read(&v95)).clone(); tmp.deferred = (*aipl_read(&v100)).clone(); tmp });
             v102 = Some(0i64);
-            let __pm0 = (*aipl_read(&v101)).clone(); let __pm1 = (*aipl_read(&v102)).clone(); v103 = Some(__pm0); v104 = Some(__pm1); pc = 36;
+            let __pm0 = (*aipl_read(&v102)).clone(); let __pm1 = (*aipl_read(&v101)).clone(); v103 = Some(__pm0); v104 = Some(__pm1); pc = 36;
         }
         35 => {
             v297 = Some(vec![]);
@@ -26029,15 +34996,15 @@ loop {
         36 => {
             v105 = Some(((*aipl_read(&v0)).clone()).funcs.clone());
             v106 = Some(((*aipl_read(&v105)).clone()).len() as i64);
-            v107 = Some(((*aipl_read(&v104)).clone()) < ((*aipl_read(&v106)).clone()));
+            v107 = Some(((*aipl_read(&v103)).clone()) < ((*aipl_read(&v106)).clone()));
             if (*aipl_read(&v107)).clone() {  pc = 37; } else {  pc = 38; }
         }
         37 => {
             v108 = Some(((*aipl_read(&v0)).clone()).funcs.clone());
             v109 = Some(((*aipl_read(&v108)).clone()).len() as i64);
             v110 = Some(0i64);
-            v111 = Some(((*aipl_read(&v104)).clone()) < ((*aipl_read(&v110)).clone()));
-            v112 = Some(((*aipl_read(&v104)).clone()) >= ((*aipl_read(&v109)).clone()));
+            v111 = Some(((*aipl_read(&v103)).clone()) < ((*aipl_read(&v110)).clone()));
+            v112 = Some(((*aipl_read(&v103)).clone()) >= ((*aipl_read(&v109)).clone()));
             v113 = Some(((*aipl_read(&v111)).clone()) || ((*aipl_read(&v112)).clone()));
             if (*aipl_read(&v113)).clone() {  pc = 39; } else {  pc = 40; }
         }
@@ -26048,7 +35015,7 @@ loop {
             v212 = Some(T_3_ast_Ty::tint);
             v213 = Some(0i64);
             v214 = Some(true);
-            v215 = Some(f_8_semantic_sem_body(aipl_read(&v103), aipl_read(&v209), aipl_read(&v0), aipl_read(&v210), aipl_read(&v211), aipl_read(&v212), (*aipl_read(&v213)).clone(), (*aipl_read(&v214)).clone(), (*aipl_read(&v99)).clone()));
+            v215 = Some(f_8_semantic_sem_body(aipl_read(&v104), aipl_read(&v209), aipl_read(&v0), aipl_read(&v210), aipl_read(&v211), aipl_read(&v212), (*aipl_read(&v213)).clone(), (*aipl_read(&v214)).clone(), (*aipl_read(&v99)).clone()));
             v216 = Some(((*aipl_read(&v215)).clone()).st.clone());
             v217 = Some(((*aipl_read(&v216)).clone()).err.clone());
             v218 = Some(String::from(""));
@@ -26059,7 +35026,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         40 => {
-            v114 = Some(((*aipl_read(&v108)).clone())[((*aipl_read(&v104)).clone()) as usize].clone());
+            v114 = Some(((*aipl_read(&v108)).clone())[((*aipl_read(&v103)).clone()) as usize].clone());
             v115 = Some(((*aipl_read(&v114)).clone()).name.clone());
             v116 = Some(f_6_parser_split_dot(aipl_read(&v115)));
             v117 = Some(0i64);
@@ -26097,11 +35064,11 @@ loop {
         }
         45 => {
             v179 = Some(vec![]);
-            v180 = Some(((*aipl_read(&v103)).clone()).sigs.clone());
+            v180 = Some(((*aipl_read(&v104)).clone()).sigs.clone());
             v181 = Some(((*aipl_read(&v180)).clone()).len() as i64);
             v182 = Some(0i64);
-            v183 = Some(((*aipl_read(&v104)).clone()) < ((*aipl_read(&v182)).clone()));
-            v184 = Some(((*aipl_read(&v104)).clone()) >= ((*aipl_read(&v181)).clone()));
+            v183 = Some(((*aipl_read(&v103)).clone()) < ((*aipl_read(&v182)).clone()));
+            v184 = Some(((*aipl_read(&v103)).clone()) >= ((*aipl_read(&v181)).clone()));
             v185 = Some(((*aipl_read(&v183)).clone()) || ((*aipl_read(&v184)).clone()));
             if (*aipl_read(&v185)).clone() {  pc = 57; } else {  pc = 58; }
         }
@@ -26110,11 +35077,11 @@ loop {
         }
         47 => {
             v138 = Some(((*aipl_read(&v132)).clone())[((*aipl_read(&v127)).clone()) as usize].clone());
-            v139 = Some(((*aipl_read(&v103)).clone()).sigs.clone());
+            v139 = Some(((*aipl_read(&v104)).clone()).sigs.clone());
             v140 = Some(((*aipl_read(&v139)).clone()).len() as i64);
             v141 = Some(0i64);
-            v142 = Some(((*aipl_read(&v104)).clone()) < ((*aipl_read(&v141)).clone()));
-            v143 = Some(((*aipl_read(&v104)).clone()) >= ((*aipl_read(&v140)).clone()));
+            v142 = Some(((*aipl_read(&v103)).clone()) < ((*aipl_read(&v141)).clone()));
+            v143 = Some(((*aipl_read(&v103)).clone()) >= ((*aipl_read(&v140)).clone()));
             v144 = Some(((*aipl_read(&v142)).clone()) || ((*aipl_read(&v143)).clone()));
             if (*aipl_read(&v144)).clone() {  pc = 48; } else {  pc = 49; }
         }
@@ -26122,7 +35089,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         49 => {
-            v145 = Some(((*aipl_read(&v139)).clone())[((*aipl_read(&v104)).clone()) as usize].clone());
+            v145 = Some(((*aipl_read(&v139)).clone())[((*aipl_read(&v103)).clone()) as usize].clone());
             v146 = Some(((*aipl_read(&v145)).clone()).params.clone());
             v147 = Some(((*aipl_read(&v146)).clone()).len() as i64);
             v148 = Some(0i64);
@@ -26136,7 +35103,7 @@ loop {
         }
         51 => {
             v152 = Some(((*aipl_read(&v146)).clone())[((*aipl_read(&v127)).clone()) as usize].clone());
-            v153 = Some(f_8_semantic_scope_declare(aipl_read(&v103), aipl_read(&v128), aipl_read(&v138), aipl_read(&v152)));
+            v153 = Some(f_8_semantic_scope_declare(aipl_read(&v104), aipl_read(&v128), aipl_read(&v138), aipl_read(&v152)));
             v154 = Some(((*aipl_read(&v153)).clone()).st.clone());
             v155 = Some(((*aipl_read(&v154)).clone()).err.clone());
             v156 = Some(String::from(""));
@@ -26183,14 +35150,14 @@ loop {
             aipl_trap("index out of bounds");
         }
         58 => {
-            v186 = Some(((*aipl_read(&v180)).clone())[((*aipl_read(&v104)).clone()) as usize].clone());
+            v186 = Some(((*aipl_read(&v180)).clone())[((*aipl_read(&v103)).clone()) as usize].clone());
             v187 = Some(((*aipl_read(&v186)).clone()).ret.clone());
             v188 = Some({ let mut tmp = (*aipl_read(&v179)).clone(); tmp.push((*aipl_read(&v187)).clone()); tmp });
             v189 = Some(((*aipl_read(&v114)).clone()).body.clone());
             v190 = Some(T_3_ast_Ty::toption((*aipl_read(&v188)).clone()));
             v191 = Some(0i64);
             v192 = Some(false);
-            v193 = Some(f_8_semantic_sem_body(aipl_read(&v103), aipl_read(&v128), aipl_read(&v0), aipl_read(&v189), aipl_read(&v123), aipl_read(&v190), (*aipl_read(&v191)).clone(), (*aipl_read(&v192)).clone(), (*aipl_read(&v99)).clone()));
+            v193 = Some(f_8_semantic_sem_body(aipl_read(&v104), aipl_read(&v128), aipl_read(&v0), aipl_read(&v189), aipl_read(&v123), aipl_read(&v190), (*aipl_read(&v191)).clone(), (*aipl_read(&v192)).clone(), (*aipl_read(&v99)).clone()));
             v194 = Some(((*aipl_read(&v193)).clone()).st.clone());
             v195 = Some(((*aipl_read(&v194)).clone()).err.clone());
             v196 = Some(String::from(""));
@@ -26214,8 +35181,8 @@ loop {
         61 => {
             v206 = Some(((*aipl_read(&v193)).clone()).st.clone());
             v207 = Some(1i64);
-            v208 = Some(((*aipl_read(&v104)).clone()).wrapping_add((*aipl_read(&v207)).clone()));
-            let __pm0 = (*aipl_read(&v206)).clone(); let __pm1 = (*aipl_read(&v208)).clone(); v103 = Some(__pm0); v104 = Some(__pm1); pc = 36;
+            v208 = Some(((*aipl_read(&v103)).clone()).wrapping_add((*aipl_read(&v207)).clone()));
+            let __pm0 = (*aipl_read(&v208)).clone(); let __pm1 = (*aipl_read(&v206)).clone(); v103 = Some(__pm0); v104 = Some(__pm1); pc = 36;
         }
         62 => {
             v220 = Some(vec![]);
@@ -26367,8 +35334,8 @@ loop {
         }
         88 => {
             v295 = Some(1i64);
-            v296 = Some(((*aipl_read(&v95)).clone()).wrapping_add((*aipl_read(&v295)).clone()));
-            let __pm0 = (*aipl_read(&v226)).clone(); let __pm1 = (*aipl_read(&v296)).clone(); v94 = Some(__pm0); v95 = Some(__pm1); pc = 33;
+            v296 = Some(((*aipl_read(&v94)).clone()).wrapping_add((*aipl_read(&v295)).clone()));
+            let __pm0 = (*aipl_read(&v296)).clone(); let __pm1 = (*aipl_read(&v226)).clone(); v94 = Some(__pm0); v95 = Some(__pm1); pc = 33;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -27041,8 +36008,8 @@ let mut v20: Option<T_3_ast_Ty> = None;
 let mut v21: Option<bool> = None;
 let mut v22: Option<T_8_semantic_EdgeOut> = None;
 let mut v23: Option<i64> = None;
-let mut v24: Option<i64> = None;
-let mut v25: Option<Vec<String>> = None;
+let mut v24: Option<Vec<String>> = None;
+let mut v25: Option<i64> = None;
 let mut v26: Option<Vec<String>> = None;
 let mut v27: Option<i64> = None;
 let mut v28: Option<bool> = None;
@@ -27193,12 +36160,12 @@ loop {
             v21 = Some(false);
             v22 = Some(f_8_semantic_type_edges(aipl_read(&v20), (*aipl_read(&v21)).clone()));
             v23 = Some(0i64);
-            let __pm0 = (*aipl_read(&v23)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v24 = Some(__pm0); v25 = Some(__pm1); pc = 11;
+            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v23)).clone(); v24 = Some(__pm0); v25 = Some(__pm1); pc = 11;
         }
         9 => {
             v48 = Some(1i64);
             v49 = Some(((*aipl_read(&v16)).clone()).wrapping_add((*aipl_read(&v48)).clone()));
-            let __pm0 = (*aipl_read(&v49)).clone(); let __pm1 = (*aipl_read(&v25)).clone(); v16 = Some(__pm0); v17 = Some(__pm1); pc = 7;
+            let __pm0 = (*aipl_read(&v49)).clone(); let __pm1 = (*aipl_read(&v24)).clone(); v16 = Some(__pm0); v17 = Some(__pm1); pc = 7;
         }
         10 => {
             let __pm0 = (*aipl_read(&v17)).clone(); v50 = Some(__pm0); pc = 21;
@@ -27206,15 +36173,15 @@ loop {
         11 => {
             v26 = Some(((*aipl_read(&v22)).clone()).names.clone());
             v27 = Some(((*aipl_read(&v26)).clone()).len() as i64);
-            v28 = Some(((*aipl_read(&v24)).clone()) < ((*aipl_read(&v27)).clone()));
+            v28 = Some(((*aipl_read(&v25)).clone()) < ((*aipl_read(&v27)).clone()));
             if (*aipl_read(&v28)).clone() {  pc = 12; } else {  pc = 13; }
         }
         12 => {
             v29 = Some(((*aipl_read(&v22)).clone()).flags.clone());
             v30 = Some(((*aipl_read(&v29)).clone()).len() as i64);
             v31 = Some(0i64);
-            v32 = Some(((*aipl_read(&v24)).clone()) < ((*aipl_read(&v31)).clone()));
-            v33 = Some(((*aipl_read(&v24)).clone()) >= ((*aipl_read(&v30)).clone()));
+            v32 = Some(((*aipl_read(&v25)).clone()) < ((*aipl_read(&v31)).clone()));
+            v33 = Some(((*aipl_read(&v25)).clone()) >= ((*aipl_read(&v30)).clone()));
             v34 = Some(((*aipl_read(&v32)).clone()) || ((*aipl_read(&v33)).clone()));
             if (*aipl_read(&v34)).clone() {  pc = 14; } else {  pc = 15; }
         }
@@ -27225,7 +36192,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         15 => {
-            v35 = Some(((*aipl_read(&v29)).clone())[((*aipl_read(&v24)).clone()) as usize].clone());
+            v35 = Some(((*aipl_read(&v29)).clone())[((*aipl_read(&v25)).clone()) as usize].clone());
             v36 = Some(!((*aipl_read(&v35)).clone()));
             if (*aipl_read(&v36)).clone() {  pc = 16; } else {  pc = 17; }
         }
@@ -27233,26 +36200,26 @@ loop {
             v37 = Some(((*aipl_read(&v22)).clone()).names.clone());
             v38 = Some(((*aipl_read(&v37)).clone()).len() as i64);
             v39 = Some(0i64);
-            v40 = Some(((*aipl_read(&v24)).clone()) < ((*aipl_read(&v39)).clone()));
-            v41 = Some(((*aipl_read(&v24)).clone()) >= ((*aipl_read(&v38)).clone()));
+            v40 = Some(((*aipl_read(&v25)).clone()) < ((*aipl_read(&v39)).clone()));
+            v41 = Some(((*aipl_read(&v25)).clone()) >= ((*aipl_read(&v38)).clone()));
             v42 = Some(((*aipl_read(&v40)).clone()) || ((*aipl_read(&v41)).clone()));
             if (*aipl_read(&v42)).clone() {  pc = 18; } else {  pc = 19; }
         }
         17 => {
-            let __pm0 = (*aipl_read(&v25)).clone(); v45 = Some(__pm0); pc = 20;
+            let __pm0 = (*aipl_read(&v24)).clone(); v45 = Some(__pm0); pc = 20;
         }
         18 => {
             aipl_trap("index out of bounds");
         }
         19 => {
-            v43 = Some(((*aipl_read(&v37)).clone())[((*aipl_read(&v24)).clone()) as usize].clone());
-            v44 = Some({ let mut tmp = (*aipl_read(&v25)).clone(); tmp.push((*aipl_read(&v43)).clone()); tmp });
+            v43 = Some(((*aipl_read(&v37)).clone())[((*aipl_read(&v25)).clone()) as usize].clone());
+            v44 = Some({ let mut tmp = (*aipl_read(&v24)).clone(); tmp.push((*aipl_read(&v43)).clone()); tmp });
             let __pm0 = (*aipl_read(&v44)).clone(); v45 = Some(__pm0); pc = 20;
         }
         20 => {
             v46 = Some(1i64);
-            v47 = Some(((*aipl_read(&v24)).clone()).wrapping_add((*aipl_read(&v46)).clone()));
-            let __pm0 = (*aipl_read(&v47)).clone(); let __pm1 = (*aipl_read(&v45)).clone(); v24 = Some(__pm0); v25 = Some(__pm1); pc = 11;
+            v47 = Some(((*aipl_read(&v25)).clone()).wrapping_add((*aipl_read(&v46)).clone()));
+            let __pm0 = (*aipl_read(&v45)).clone(); let __pm1 = (*aipl_read(&v47)).clone(); v24 = Some(__pm0); v25 = Some(__pm1); pc = 11;
         }
         21 => {
              pc = 3;
@@ -28536,8 +37503,8 @@ let mut v0: Option<T_8_semantic_Scope> = None;
 let mut v1: Option<Vec<Vec<T_8_semantic_VarEntry>>> = None;
 let mut v2: Option<Vec<Vec<T_8_semantic_VarEntry>>> = None;
 let mut v3: Option<i64> = None;
-let mut v4: Option<Vec<Vec<T_8_semantic_VarEntry>>> = None;
-let mut v5: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<Vec<Vec<T_8_semantic_VarEntry>>> = None;
 let mut v6: Option<i64> = None;
 let mut v7: Option<i64> = None;
 let mut v8: Option<i64> = None;
@@ -28560,36 +37527,36 @@ loop {
             v1 = Some(((*aipl_read(&v0)).clone()).frames.clone());
             v2 = Some(vec![]);
             v3 = Some(0i64);
-            let __pm0 = (*aipl_read(&v2)).clone(); let __pm1 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            let __pm0 = (*aipl_read(&v3)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         1 => {
             v6 = Some(((*aipl_read(&v1)).clone()).len() as i64);
             v7 = Some(1i64);
             v8 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v7)).clone()));
-            v9 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v8)).clone()));
+            v9 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v8)).clone()));
             if (*aipl_read(&v9)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v10 = Some(((*aipl_read(&v1)).clone()).len() as i64);
             v11 = Some(0i64);
-            v12 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v11)).clone()));
-            v13 = Some(((*aipl_read(&v5)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v12 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v4)).clone()) >= ((*aipl_read(&v10)).clone()));
             v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
             if (*aipl_read(&v14)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            v19 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.frames = (*aipl_read(&v4)).clone(); tmp });
+            v19 = Some({ let mut tmp = (*aipl_read(&v0)).clone(); tmp.frames = (*aipl_read(&v5)).clone(); tmp });
             return (*aipl_read(&v19)).clone();
         }
         4 => {
             aipl_trap("index out of bounds");
         }
         5 => {
-            v15 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
-            v16 = Some({ let mut tmp = (*aipl_read(&v4)).clone(); tmp.push((*aipl_read(&v15)).clone()); tmp });
+            v15 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v16 = Some({ let mut tmp = (*aipl_read(&v5)).clone(); tmp.push((*aipl_read(&v15)).clone()); tmp });
             v17 = Some(1i64);
-            v18 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v17)).clone()));
-            let __pm0 = (*aipl_read(&v16)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
+            v18 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v17)).clone()));
+            let __pm0 = (*aipl_read(&v18)).clone(); let __pm1 = (*aipl_read(&v16)).clone(); v4 = Some(__pm0); v5 = Some(__pm1); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -29086,8 +38053,8 @@ let mut v6: Option<i64> = None;
 let mut v7: Option<bool> = None;
 let mut v8: Option<bool> = None;
 let mut v9: Option<i64> = None;
-let mut v10: Option<T_8_semantic_SemState> = None;
-let mut v11: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<T_8_semantic_SemState> = None;
 let mut v12: Option<T_8_semantic_Scope> = None;
 let mut v13: Option<i64> = None;
 let mut v14: Option<bool> = None;
@@ -29128,24 +38095,24 @@ loop {
     match pc {
         0 => {
             v9 = Some(0i64);
-            let __pm0 = (*aipl_read(&v0)).clone(); let __pm1 = (*aipl_read(&v9)).clone(); let __pm2 = (*aipl_read(&v1)).clone(); v10 = Some(__pm0); v11 = Some(__pm1); v12 = Some(__pm2); pc = 1;
+            let __pm0 = (*aipl_read(&v9)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); let __pm2 = (*aipl_read(&v1)).clone(); v10 = Some(__pm0); v11 = Some(__pm1); v12 = Some(__pm2); pc = 1;
         }
         1 => {
             v13 = Some(((*aipl_read(&v3)).clone()).len() as i64);
-            v14 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v13)).clone()));
+            v14 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v13)).clone()));
             if (*aipl_read(&v14)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
             v15 = Some(0i64);
-            v16 = Some(((*aipl_read(&v11)).clone()) > ((*aipl_read(&v15)).clone()));
+            v16 = Some(((*aipl_read(&v10)).clone()) > ((*aipl_read(&v15)).clone()));
             if (*aipl_read(&v16)).clone() {  pc = 4; } else {  pc = 6; }
         }
         3 => {
-            v37 = Some(T_8_semantic_StR { st: (*aipl_read(&v10)).clone(), sc: (*aipl_read(&v12)).clone() });
+            v37 = Some(T_8_semantic_StR { st: (*aipl_read(&v11)).clone(), sc: (*aipl_read(&v12)).clone() });
             return (*aipl_read(&v37)).clone();
         }
         4 => {
-            v17 = Some(f_8_semantic_definitely_returns_prefix(aipl_read(&v3), (*aipl_read(&v11)).clone()));
+            v17 = Some(f_8_semantic_definitely_returns_prefix(aipl_read(&v3), (*aipl_read(&v10)).clone()));
             let __pm0 = (*aipl_read(&v17)).clone(); v18 = Some(__pm0); pc = 5;
         }
         5 => {
@@ -29156,7 +38123,7 @@ loop {
         }
         7 => {
             v19 = Some(String::from("unreachable statement"));
-            v20 = Some(f_8_semantic_st_set_err(aipl_read(&v10), aipl_read(&v19)));
+            v20 = Some(f_8_semantic_st_set_err(aipl_read(&v11), aipl_read(&v19)));
             v21 = Some(T_8_semantic_StR { st: (*aipl_read(&v20)).clone(), sc: (*aipl_read(&v12)).clone() });
             return (*aipl_read(&v21)).clone();
         }
@@ -29166,8 +38133,8 @@ loop {
         9 => {
             v22 = Some(((*aipl_read(&v3)).clone()).len() as i64);
             v23 = Some(0i64);
-            v24 = Some(((*aipl_read(&v11)).clone()) < ((*aipl_read(&v23)).clone()));
-            v25 = Some(((*aipl_read(&v11)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v24 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v22)).clone()));
             v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
             if (*aipl_read(&v26)).clone() {  pc = 10; } else {  pc = 11; }
         }
@@ -29175,8 +38142,8 @@ loop {
             aipl_trap("index out of bounds");
         }
         11 => {
-            v27 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v11)).clone()) as usize].clone());
-            v28 = Some(f_8_semantic_sem_stmt(aipl_read(&v10), aipl_read(&v12), aipl_read(&v2), aipl_read(&v27), aipl_read(&v4), aipl_read(&v5), (*aipl_read(&v6)).clone(), (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone()));
+            v27 = Some(((*aipl_read(&v3)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v28 = Some(f_8_semantic_sem_stmt(aipl_read(&v11), aipl_read(&v12), aipl_read(&v2), aipl_read(&v27), aipl_read(&v4), aipl_read(&v5), (*aipl_read(&v6)).clone(), (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone()));
             v29 = Some(((*aipl_read(&v28)).clone()).st.clone());
             v30 = Some(((*aipl_read(&v29)).clone()).err.clone());
             v31 = Some(String::from(""));
@@ -29193,8 +38160,8 @@ loop {
             v33 = Some(((*aipl_read(&v28)).clone()).st.clone());
             v34 = Some(((*aipl_read(&v28)).clone()).sc.clone());
             v35 = Some(1i64);
-            v36 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v35)).clone()));
-            let __pm0 = (*aipl_read(&v33)).clone(); let __pm1 = (*aipl_read(&v36)).clone(); let __pm2 = (*aipl_read(&v34)).clone(); v10 = Some(__pm0); v11 = Some(__pm1); v12 = Some(__pm2); pc = 1;
+            v36 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v35)).clone()));
+            let __pm0 = (*aipl_read(&v36)).clone(); let __pm1 = (*aipl_read(&v33)).clone(); let __pm2 = (*aipl_read(&v34)).clone(); v10 = Some(__pm0); v11 = Some(__pm1); v12 = Some(__pm2); pc = 1;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -29448,8 +38415,8 @@ let mut v243: Option<i64> = None;
 let mut v244: Option<bool> = None;
 let mut v245: Option<T_8_semantic_TyR> = None;
 let mut v246: Option<i64> = None;
-let mut v247: Option<T_8_semantic_SemState> = None;
-let mut v248: Option<i64> = None;
+let mut v247: Option<i64> = None;
+let mut v248: Option<T_8_semantic_SemState> = None;
 let mut v249: Option<i64> = None;
 let mut v250: Option<bool> = None;
 let mut v251: Option<i64> = None;
@@ -29597,8 +38564,8 @@ let mut v392: Option<T_8_semantic_SemState> = None;
 let mut v393: Option<T_3_ast_Ty> = None;
 let mut v394: Option<T_8_semantic_TyR> = None;
 let mut v395: Option<i64> = None;
-let mut v396: Option<T_8_semantic_SemState> = None;
-let mut v397: Option<i64> = None;
+let mut v396: Option<i64> = None;
+let mut v397: Option<T_8_semantic_SemState> = None;
 let mut v398: Option<i64> = None;
 let mut v399: Option<bool> = None;
 let mut v400: Option<i64> = None;
@@ -30203,18 +39170,18 @@ loop {
         }
         109 => {
             v246 = Some(0i64);
-            let __pm0 = (*aipl_read(&v0)).clone(); let __pm1 = (*aipl_read(&v246)).clone(); v247 = Some(__pm0); v248 = Some(__pm1); pc = 110;
+            let __pm0 = (*aipl_read(&v246)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); v247 = Some(__pm0); v248 = Some(__pm1); pc = 110;
         }
         110 => {
             v249 = Some(2i64);
-            v250 = Some(((*aipl_read(&v248)).clone()) < ((*aipl_read(&v249)).clone()));
+            v250 = Some(((*aipl_read(&v247)).clone()) < ((*aipl_read(&v249)).clone()));
             if (*aipl_read(&v250)).clone() {  pc = 111; } else {  pc = 112; }
         }
         111 => {
             v251 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v252 = Some(0i64);
-            v253 = Some(((*aipl_read(&v248)).clone()) < ((*aipl_read(&v252)).clone()));
-            v254 = Some(((*aipl_read(&v248)).clone()) >= ((*aipl_read(&v251)).clone()));
+            v253 = Some(((*aipl_read(&v247)).clone()) < ((*aipl_read(&v252)).clone()));
+            v254 = Some(((*aipl_read(&v247)).clone()) >= ((*aipl_read(&v251)).clone()));
             v255 = Some(((*aipl_read(&v253)).clone()) || ((*aipl_read(&v254)).clone()));
             if (*aipl_read(&v255)).clone() {  pc = 113; } else {  pc = 114; }
         }
@@ -30223,15 +39190,15 @@ loop {
             v274 = Some(T_3_ast_Ty::tint);
             v275 = Some({ let mut tmp = (*aipl_read(&v273)).clone(); tmp.push((*aipl_read(&v274)).clone()); tmp });
             v276 = Some(T_3_ast_Ty::tarray((*aipl_read(&v275)).clone()));
-            v277 = Some(T_8_semantic_TyR { st: (*aipl_read(&v247)).clone(), ty: (*aipl_read(&v276)).clone() });
+            v277 = Some(T_8_semantic_TyR { st: (*aipl_read(&v248)).clone(), ty: (*aipl_read(&v276)).clone() });
             return (*aipl_read(&v277)).clone();
         }
         113 => {
             aipl_trap("index out of bounds");
         }
         114 => {
-            v256 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v248)).clone()) as usize].clone());
-            v257 = Some(f_8_semantic_sem_expr(aipl_read(&v247), aipl_read(&v1), aipl_read(&v2), aipl_read(&v256), aipl_read(&v5), (*aipl_read(&v6)).clone(), (*aipl_read(&v7)).clone()));
+            v256 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v247)).clone()) as usize].clone());
+            v257 = Some(f_8_semantic_sem_expr(aipl_read(&v248), aipl_read(&v1), aipl_read(&v2), aipl_read(&v256), aipl_read(&v5), (*aipl_read(&v6)).clone(), (*aipl_read(&v7)).clone()));
             v258 = Some(((*aipl_read(&v257)).clone()).st.clone());
             v259 = Some(((*aipl_read(&v258)).clone()).err.clone());
             v260 = Some(String::from(""));
@@ -30264,8 +39231,8 @@ loop {
         }
         120 => {
             v271 = Some(1i64);
-            v272 = Some(((*aipl_read(&v248)).clone()).wrapping_add((*aipl_read(&v271)).clone()));
-            let __pm0 = (*aipl_read(&v265)).clone(); let __pm1 = (*aipl_read(&v272)).clone(); v247 = Some(__pm0); v248 = Some(__pm1); pc = 110;
+            v272 = Some(((*aipl_read(&v247)).clone()).wrapping_add((*aipl_read(&v271)).clone()));
+            let __pm0 = (*aipl_read(&v272)).clone(); let __pm1 = (*aipl_read(&v265)).clone(); v247 = Some(__pm0); v248 = Some(__pm1); pc = 110;
         }
         121 => {
             v278 = Some(String::from("exit"));
@@ -30552,32 +39519,32 @@ loop {
         }
         178 => {
             v395 = Some(0i64);
-            let __pm0 = (*aipl_read(&v0)).clone(); let __pm1 = (*aipl_read(&v395)).clone(); v396 = Some(__pm0); v397 = Some(__pm1); pc = 179;
+            let __pm0 = (*aipl_read(&v395)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); v396 = Some(__pm0); v397 = Some(__pm1); pc = 179;
         }
         179 => {
             v398 = Some(((*aipl_read(&v4)).clone()).len() as i64);
-            v399 = Some(((*aipl_read(&v397)).clone()) < ((*aipl_read(&v398)).clone()));
+            v399 = Some(((*aipl_read(&v396)).clone()) < ((*aipl_read(&v398)).clone()));
             if (*aipl_read(&v399)).clone() {  pc = 180; } else {  pc = 181; }
         }
         180 => {
             v400 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v401 = Some(0i64);
-            v402 = Some(((*aipl_read(&v397)).clone()) < ((*aipl_read(&v401)).clone()));
-            v403 = Some(((*aipl_read(&v397)).clone()) >= ((*aipl_read(&v400)).clone()));
+            v402 = Some(((*aipl_read(&v396)).clone()) < ((*aipl_read(&v401)).clone()));
+            v403 = Some(((*aipl_read(&v396)).clone()) >= ((*aipl_read(&v400)).clone()));
             v404 = Some(((*aipl_read(&v402)).clone()) || ((*aipl_read(&v403)).clone()));
             if (*aipl_read(&v404)).clone() {  pc = 182; } else {  pc = 183; }
         }
         181 => {
             v427 = Some(f_8_semantic_sig_ret_of(aipl_read(&v0), aipl_read(&v360)));
-            v428 = Some(T_8_semantic_TyR { st: (*aipl_read(&v396)).clone(), ty: (*aipl_read(&v427)).clone() });
+            v428 = Some(T_8_semantic_TyR { st: (*aipl_read(&v397)).clone(), ty: (*aipl_read(&v427)).clone() });
             return (*aipl_read(&v428)).clone();
         }
         182 => {
             aipl_trap("index out of bounds");
         }
         183 => {
-            v405 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v397)).clone()) as usize].clone());
-            v406 = Some(f_8_semantic_sem_expr(aipl_read(&v396), aipl_read(&v1), aipl_read(&v2), aipl_read(&v405), aipl_read(&v5), (*aipl_read(&v6)).clone(), (*aipl_read(&v7)).clone()));
+            v405 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v396)).clone()) as usize].clone());
+            v406 = Some(f_8_semantic_sem_expr(aipl_read(&v397), aipl_read(&v1), aipl_read(&v2), aipl_read(&v405), aipl_read(&v5), (*aipl_read(&v6)).clone(), (*aipl_read(&v7)).clone()));
             v407 = Some(((*aipl_read(&v406)).clone()).st.clone());
             v408 = Some(((*aipl_read(&v407)).clone()).err.clone());
             v409 = Some(String::from(""));
@@ -30594,8 +39561,8 @@ loop {
             v411 = Some(((*aipl_read(&v406)).clone()).st.clone());
             v412 = Some(((*aipl_read(&v386)).clone()).len() as i64);
             v413 = Some(0i64);
-            v414 = Some(((*aipl_read(&v397)).clone()) < ((*aipl_read(&v413)).clone()));
-            v415 = Some(((*aipl_read(&v397)).clone()) >= ((*aipl_read(&v412)).clone()));
+            v414 = Some(((*aipl_read(&v396)).clone()) < ((*aipl_read(&v413)).clone()));
+            v415 = Some(((*aipl_read(&v396)).clone()) >= ((*aipl_read(&v412)).clone()));
             v416 = Some(((*aipl_read(&v414)).clone()) || ((*aipl_read(&v415)).clone()));
             if (*aipl_read(&v416)).clone() {  pc = 187; } else {  pc = 188; }
         }
@@ -30603,7 +39570,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         188 => {
-            v417 = Some(((*aipl_read(&v386)).clone())[((*aipl_read(&v397)).clone()) as usize].clone());
+            v417 = Some(((*aipl_read(&v386)).clone())[((*aipl_read(&v396)).clone()) as usize].clone());
             v418 = Some(((*aipl_read(&v406)).clone()).ty.clone());
             v419 = Some(f_8_semantic_st_unify(aipl_read(&v411), aipl_read(&v417), aipl_read(&v418)));
             v420 = Some(((*aipl_read(&v419)).clone()).err.clone());
@@ -30621,8 +39588,8 @@ loop {
         }
         191 => {
             v425 = Some(1i64);
-            v426 = Some(((*aipl_read(&v397)).clone()).wrapping_add((*aipl_read(&v425)).clone()));
-            let __pm0 = (*aipl_read(&v419)).clone(); let __pm1 = (*aipl_read(&v426)).clone(); v396 = Some(__pm0); v397 = Some(__pm1); pc = 179;
+            v426 = Some(((*aipl_read(&v396)).clone()).wrapping_add((*aipl_read(&v425)).clone()));
+            let __pm0 = (*aipl_read(&v426)).clone(); let __pm1 = (*aipl_read(&v419)).clone(); v396 = Some(__pm0); v397 = Some(__pm1); pc = 179;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -32595,8 +41562,8 @@ let mut v33: Option<Vec<T_3_ast_Ty>> = None;
 let mut v34: Option<Vec<Vec<T_3_ast_Ty>>> = None;
 let mut v35: Option<i64> = None;
 let mut v36: Option<i64> = None;
-let mut v37: Option<Vec<Vec<T_3_ast_Ty>>> = None;
-let mut v38: Option<Vec<String>> = None;
+let mut v37: Option<Vec<String>> = None;
+let mut v38: Option<Vec<Vec<T_3_ast_Ty>>> = None;
 let mut v39: Option<i64> = None;
 let mut v40: Option<i64> = None;
 let mut v41: Option<Vec<T_3_ast_Ty>> = None;
@@ -32641,15 +41608,15 @@ let mut v79: Option<Vec<Vec<T_3_ast_Ty>>> = None;
 let mut v80: Option<String> = None;
 let mut v81: Option<T_8_semantic_SemState> = None;
 let mut v82: Option<T_8_semantic_StR> = None;
-let mut v83: Option<Vec<Vec<T_3_ast_Ty>>> = None;
-let mut v84: Option<Vec<String>> = None;
+let mut v83: Option<Vec<String>> = None;
+let mut v84: Option<Vec<Vec<T_3_ast_Ty>>> = None;
 let mut v85: Option<Vec<String>> = None;
 let mut v86: Option<bool> = None;
 let mut v87: Option<i64> = None;
-let mut v88: Option<T_8_semantic_SemState> = None;
-let mut v89: Option<bool> = None;
-let mut v90: Option<Vec<String>> = None;
-let mut v91: Option<i64> = None;
+let mut v88: Option<i64> = None;
+let mut v89: Option<Vec<String>> = None;
+let mut v90: Option<T_8_semantic_SemState> = None;
+let mut v91: Option<bool> = None;
 let mut v92: Option<i64> = None;
 let mut v93: Option<bool> = None;
 let mut v94: Option<i64> = None;
@@ -32859,10 +41826,10 @@ loop {
         7 => {
             v39 = Some(1i64);
             v40 = Some(((*aipl_read(&v16)).clone()).wrapping_add((*aipl_read(&v39)).clone()));
-            let __pm0 = (*aipl_read(&v40)).clone(); let __pm1 = (*aipl_read(&v38)).clone(); let __pm2 = (*aipl_read(&v37)).clone(); v16 = Some(__pm0); v17 = Some(__pm1); v18 = Some(__pm2); pc = 5;
+            let __pm0 = (*aipl_read(&v40)).clone(); let __pm1 = (*aipl_read(&v37)).clone(); let __pm2 = (*aipl_read(&v38)).clone(); v16 = Some(__pm0); v17 = Some(__pm1); v18 = Some(__pm2); pc = 5;
         }
         8 => {
-            let __pm0 = (*aipl_read(&v18)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 22;
+            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 22;
         }
         9 => {
             v23 = Some(((*aipl_read(&v20)).clone()).ctors.clone());
@@ -32871,7 +41838,7 @@ loop {
             let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); let __pm2 = (*aipl_read(&v18)).clone(); v26 = Some(__pm0); v27 = Some(__pm1); v28 = Some(__pm2); pc = 11;
         }
         10 => {
-            let __pm0 = (*aipl_read(&v18)).clone(); let __pm1 = (*aipl_read(&v17)).clone(); v37 = Some(__pm0); v38 = Some(__pm1); pc = 15;
+            let __pm0 = (*aipl_read(&v17)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v37 = Some(__pm0); v38 = Some(__pm1); pc = 15;
         }
         11 => {
             v29 = Some(((*aipl_read(&v26)).clone()) < ((*aipl_read(&v24)).clone()));
@@ -32891,7 +41858,7 @@ loop {
             let __pm0 = (*aipl_read(&v36)).clone(); let __pm1 = (*aipl_read(&v32)).clone(); let __pm2 = (*aipl_read(&v34)).clone(); v26 = Some(__pm0); v27 = Some(__pm1); v28 = Some(__pm2); pc = 11;
         }
         14 => {
-            let __pm0 = (*aipl_read(&v28)).clone(); let __pm1 = (*aipl_read(&v27)).clone(); v37 = Some(__pm0); v38 = Some(__pm1); pc = 15;
+            let __pm0 = (*aipl_read(&v27)).clone(); let __pm1 = (*aipl_read(&v28)).clone(); v37 = Some(__pm0); v38 = Some(__pm1); pc = 15;
         }
         15 => {
              pc = 7;
@@ -32907,7 +41874,7 @@ loop {
             v54 = Some({ let mut tmp = (*aipl_read(&v43)).clone(); tmp.push((*aipl_read(&v53)).clone()); tmp });
             v55 = Some(vec![]);
             v56 = Some({ let mut tmp = (*aipl_read(&v52)).clone(); tmp.push((*aipl_read(&v55)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v56)).clone(); let __pm1 = (*aipl_read(&v54)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 22;
+            let __pm0 = (*aipl_read(&v54)).clone(); let __pm1 = (*aipl_read(&v56)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 22;
         }
         18 => {
             aipl_trap("index out of bounds");
@@ -32933,41 +41900,41 @@ loop {
             v77 = Some(((*aipl_read(&v57)).clone())[((*aipl_read(&v71)).clone()) as usize].clone());
             v78 = Some(vec![(*aipl_read(&v77)).clone()]);
             v79 = Some({ let mut tmp = (*aipl_read(&v68)).clone(); tmp.push((*aipl_read(&v78)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v79)).clone(); let __pm1 = (*aipl_read(&v70)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 22;
+            let __pm0 = (*aipl_read(&v70)).clone(); let __pm1 = (*aipl_read(&v79)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 22;
         }
         22 => {
             v85 = Some(vec![]);
             v86 = Some(false);
             v87 = Some(0i64);
-            let __pm0 = (*aipl_read(&v0)).clone(); let __pm1 = (*aipl_read(&v86)).clone(); let __pm2 = (*aipl_read(&v85)).clone(); let __pm3 = (*aipl_read(&v87)).clone(); v88 = Some(__pm0); v89 = Some(__pm1); v90 = Some(__pm2); v91 = Some(__pm3); pc = 23;
+            let __pm0 = (*aipl_read(&v87)).clone(); let __pm1 = (*aipl_read(&v85)).clone(); let __pm2 = (*aipl_read(&v0)).clone(); let __pm3 = (*aipl_read(&v86)).clone(); v88 = Some(__pm0); v89 = Some(__pm1); v90 = Some(__pm2); v91 = Some(__pm3); pc = 23;
         }
         23 => {
             v92 = Some(((*aipl_read(&v4)).clone()).len() as i64);
-            v93 = Some(((*aipl_read(&v91)).clone()) < ((*aipl_read(&v92)).clone()));
+            v93 = Some(((*aipl_read(&v88)).clone()) < ((*aipl_read(&v92)).clone()));
             if (*aipl_read(&v93)).clone() {  pc = 24; } else {  pc = 25; }
         }
         24 => {
             v94 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v95 = Some(0i64);
-            v96 = Some(((*aipl_read(&v91)).clone()) < ((*aipl_read(&v95)).clone()));
-            v97 = Some(((*aipl_read(&v91)).clone()) >= ((*aipl_read(&v94)).clone()));
+            v96 = Some(((*aipl_read(&v88)).clone()) < ((*aipl_read(&v95)).clone()));
+            v97 = Some(((*aipl_read(&v88)).clone()) >= ((*aipl_read(&v94)).clone()));
             v98 = Some(((*aipl_read(&v96)).clone()) || ((*aipl_read(&v97)).clone()));
             if (*aipl_read(&v98)).clone() {  pc = 26; } else {  pc = 27; }
         }
         25 => {
-            v224 = Some(!((*aipl_read(&v89)).clone()));
+            v224 = Some(!((*aipl_read(&v91)).clone()));
             if (*aipl_read(&v224)).clone() {  pc = 74; } else {  pc = 76; }
         }
         26 => {
             aipl_trap("index out of bounds");
         }
         27 => {
-            v99 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v91)).clone()) as usize].clone());
-            if (*aipl_read(&v89)).clone() {  pc = 28; } else {  pc = 29; }
+            v99 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v88)).clone()) as usize].clone());
+            if (*aipl_read(&v91)).clone() {  pc = 28; } else {  pc = 29; }
         }
         28 => {
             v100 = Some(String::from("unreachable branch after _"));
-            v101 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v100)));
+            v101 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v100)));
             v102 = Some(T_8_semantic_StR { st: (*aipl_read(&v101)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v102)).clone();
         }
@@ -32982,7 +41949,7 @@ loop {
         }
         31 => {
             v106 = Some(1i64);
-            v107 = Some(((*aipl_read(&v91)).clone()).wrapping_add((*aipl_read(&v106)).clone()));
+            v107 = Some(((*aipl_read(&v88)).clone()).wrapping_add((*aipl_read(&v106)).clone()));
             v108 = Some(((*aipl_read(&v4)).clone()).len() as i64);
             v109 = Some(((*aipl_read(&v107)).clone()) != ((*aipl_read(&v108)).clone()));
             if (*aipl_read(&v109)).clone() {  pc = 33; } else {  pc = 34; }
@@ -32992,7 +41959,7 @@ loop {
         }
         33 => {
             v110 = Some(String::from("_ must be the last branch"));
-            v111 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v110)));
+            v111 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v110)));
             v112 = Some(T_8_semantic_StR { st: (*aipl_read(&v111)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v112)).clone();
         }
@@ -33008,7 +41975,7 @@ loop {
         }
         36 => {
             v117 = Some(String::from("_ takes no bindings"));
-            v118 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v117)));
+            v118 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v117)));
             v119 = Some(T_8_semantic_StR { st: (*aipl_read(&v118)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v119)).clone();
         }
@@ -33019,7 +41986,7 @@ loop {
             v120 = Some(true);
             v121 = Some(f_8_semantic_scope_push(aipl_read(&v1)));
             v122 = Some(((*aipl_read(&v99)).clone()).body.clone());
-            v123 = Some(f_8_semantic_sem_body(aipl_read(&v88), aipl_read(&v121), aipl_read(&v2), aipl_read(&v122), aipl_read(&v5), aipl_read(&v6), (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone(), (*aipl_read(&v9)).clone()));
+            v123 = Some(f_8_semantic_sem_body(aipl_read(&v90), aipl_read(&v121), aipl_read(&v2), aipl_read(&v122), aipl_read(&v5), aipl_read(&v6), (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone(), (*aipl_read(&v9)).clone()));
             v124 = Some(((*aipl_read(&v123)).clone()).st.clone());
             v125 = Some(((*aipl_read(&v124)).clone()).err.clone());
             v126 = Some(String::from(""));
@@ -33035,12 +42002,12 @@ loop {
         41 => {
             v128 = Some(((*aipl_read(&v123)).clone()).st.clone());
             v129 = Some(1i64);
-            v130 = Some(((*aipl_read(&v91)).clone()).wrapping_add((*aipl_read(&v129)).clone()));
-            let __pm0 = (*aipl_read(&v128)).clone(); let __pm1 = (*aipl_read(&v120)).clone(); let __pm2 = (*aipl_read(&v90)).clone(); let __pm3 = (*aipl_read(&v130)).clone(); v88 = Some(__pm0); v89 = Some(__pm1); v90 = Some(__pm2); v91 = Some(__pm3); pc = 23;
+            v130 = Some(((*aipl_read(&v88)).clone()).wrapping_add((*aipl_read(&v129)).clone()));
+            let __pm0 = (*aipl_read(&v130)).clone(); let __pm1 = (*aipl_read(&v89)).clone(); let __pm2 = (*aipl_read(&v128)).clone(); let __pm3 = (*aipl_read(&v120)).clone(); v88 = Some(__pm0); v89 = Some(__pm1); v90 = Some(__pm2); v91 = Some(__pm3); pc = 23;
         }
         42 => {
             v131 = Some(((*aipl_read(&v99)).clone()).ctor.clone());
-            v132 = Some(f_8_semantic_index_of(aipl_read(&v84), aipl_read(&v131)));
+            v132 = Some(f_8_semantic_index_of(aipl_read(&v83), aipl_read(&v131)));
             v133 = Some(0i64);
             v134 = Some(((*aipl_read(&v132)).clone()) < ((*aipl_read(&v133)).clone()));
             if (*aipl_read(&v134)).clone() {  pc = 43; } else {  pc = 44; }
@@ -33049,7 +42016,7 @@ loop {
             v135 = Some(String::from("unknown constructor "));
             v136 = Some(((*aipl_read(&v99)).clone()).ctor.clone());
             v137 = Some(format!("{}{}", (*aipl_read(&v135)).clone(), (*aipl_read(&v136)).clone()));
-            v138 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v137)));
+            v138 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v137)));
             v139 = Some(T_8_semantic_StR { st: (*aipl_read(&v138)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v139)).clone();
         }
@@ -33058,14 +42025,14 @@ loop {
         }
         45 => {
             v140 = Some(((*aipl_read(&v99)).clone()).ctor.clone());
-            v141 = Some(f_3_ast_list_has(aipl_read(&v90), aipl_read(&v140)));
+            v141 = Some(f_3_ast_list_has(aipl_read(&v89), aipl_read(&v140)));
             if (*aipl_read(&v141)).clone() {  pc = 46; } else {  pc = 47; }
         }
         46 => {
             v142 = Some(String::from("duplicate branch "));
             v143 = Some(((*aipl_read(&v99)).clone()).ctor.clone());
             v144 = Some(format!("{}{}", (*aipl_read(&v142)).clone(), (*aipl_read(&v143)).clone()));
-            v145 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v144)));
+            v145 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v144)));
             v146 = Some(T_8_semantic_StR { st: (*aipl_read(&v145)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v146)).clone();
         }
@@ -33074,10 +42041,10 @@ loop {
         }
         48 => {
             v147 = Some(((*aipl_read(&v99)).clone()).ctor.clone());
-            v148 = Some({ let mut tmp = (*aipl_read(&v90)).clone(); tmp.push((*aipl_read(&v147)).clone()); tmp });
+            v148 = Some({ let mut tmp = (*aipl_read(&v89)).clone(); tmp.push((*aipl_read(&v147)).clone()); tmp });
             v149 = Some(((*aipl_read(&v99)).clone()).bindings.clone());
             v150 = Some(((*aipl_read(&v149)).clone()).len() as i64);
-            v151 = Some(((*aipl_read(&v83)).clone()).len() as i64);
+            v151 = Some(((*aipl_read(&v84)).clone()).len() as i64);
             v152 = Some(0i64);
             v153 = Some(((*aipl_read(&v132)).clone()) < ((*aipl_read(&v152)).clone()));
             v154 = Some(((*aipl_read(&v132)).clone()) >= ((*aipl_read(&v151)).clone()));
@@ -33088,7 +42055,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         50 => {
-            v156 = Some(((*aipl_read(&v83)).clone())[((*aipl_read(&v132)).clone()) as usize].clone());
+            v156 = Some(((*aipl_read(&v84)).clone())[((*aipl_read(&v132)).clone()) as usize].clone());
             v157 = Some(((*aipl_read(&v156)).clone()).len() as i64);
             v158 = Some(((*aipl_read(&v150)).clone()) != ((*aipl_read(&v157)).clone()));
             if (*aipl_read(&v158)).clone() {  pc = 51; } else {  pc = 52; }
@@ -33099,7 +42066,7 @@ loop {
             v161 = Some(format!("{}{}", (*aipl_read(&v159)).clone(), (*aipl_read(&v160)).clone()));
             v162 = Some(String::from(" expects different number of bindings"));
             v163 = Some(format!("{}{}", (*aipl_read(&v161)).clone(), (*aipl_read(&v162)).clone()));
-            v164 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v163)));
+            v164 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v163)));
             v165 = Some(T_8_semantic_StR { st: (*aipl_read(&v164)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v165)).clone();
         }
@@ -33110,7 +42077,7 @@ loop {
             v166 = Some(f_8_semantic_scope_push(aipl_read(&v1)));
             v167 = Some(0i64);
             v168 = Some(false);
-            v169 = Some(T_8_semantic_StR { st: (*aipl_read(&v88)).clone(), sc: (*aipl_read(&v166)).clone() });
+            v169 = Some(T_8_semantic_StR { st: (*aipl_read(&v90)).clone(), sc: (*aipl_read(&v166)).clone() });
             let __pm0 = (*aipl_read(&v167)).clone(); let __pm1 = (*aipl_read(&v169)).clone(); v170 = Some(__pm0); v171 = Some(__pm1); pc = 54;
         }
         54 => {
@@ -33167,7 +42134,7 @@ loop {
         }
         62 => {
             v192 = Some(((*aipl_read(&v186)).clone())[((*aipl_read(&v170)).clone()) as usize].clone());
-            v193 = Some(((*aipl_read(&v83)).clone()).len() as i64);
+            v193 = Some(((*aipl_read(&v84)).clone()).len() as i64);
             v194 = Some(0i64);
             v195 = Some(((*aipl_read(&v132)).clone()) < ((*aipl_read(&v194)).clone()));
             v196 = Some(((*aipl_read(&v132)).clone()) >= ((*aipl_read(&v193)).clone()));
@@ -33178,7 +42145,7 @@ loop {
             aipl_trap("index out of bounds");
         }
         64 => {
-            v198 = Some(((*aipl_read(&v83)).clone())[((*aipl_read(&v132)).clone()) as usize].clone());
+            v198 = Some(((*aipl_read(&v84)).clone())[((*aipl_read(&v132)).clone()) as usize].clone());
             v199 = Some(((*aipl_read(&v198)).clone()).len() as i64);
             v200 = Some(0i64);
             v201 = Some(((*aipl_read(&v170)).clone()) < ((*aipl_read(&v200)).clone()));
@@ -33221,12 +42188,12 @@ loop {
         73 => {
             v221 = Some(((*aipl_read(&v216)).clone()).st.clone());
             v222 = Some(1i64);
-            v223 = Some(((*aipl_read(&v91)).clone()).wrapping_add((*aipl_read(&v222)).clone()));
-            let __pm0 = (*aipl_read(&v221)).clone(); let __pm1 = (*aipl_read(&v89)).clone(); let __pm2 = (*aipl_read(&v148)).clone(); let __pm3 = (*aipl_read(&v223)).clone(); v88 = Some(__pm0); v89 = Some(__pm1); v90 = Some(__pm2); v91 = Some(__pm3); pc = 23;
+            v223 = Some(((*aipl_read(&v88)).clone()).wrapping_add((*aipl_read(&v222)).clone()));
+            let __pm0 = (*aipl_read(&v223)).clone(); let __pm1 = (*aipl_read(&v148)).clone(); let __pm2 = (*aipl_read(&v221)).clone(); let __pm3 = (*aipl_read(&v91)).clone(); v88 = Some(__pm0); v89 = Some(__pm1); v90 = Some(__pm2); v91 = Some(__pm3); pc = 23;
         }
         74 => {
-            v225 = Some(((*aipl_read(&v90)).clone()).len() as i64);
-            v226 = Some(((*aipl_read(&v84)).clone()).len() as i64);
+            v225 = Some(((*aipl_read(&v89)).clone()).len() as i64);
+            v226 = Some(((*aipl_read(&v83)).clone()).len() as i64);
             v227 = Some(((*aipl_read(&v225)).clone()) != ((*aipl_read(&v226)).clone()));
             let __pm0 = (*aipl_read(&v227)).clone(); v228 = Some(__pm0); pc = 75;
         }
@@ -33238,7 +42205,7 @@ loop {
         }
         77 => {
             v229 = Some(String::from("non-exhaustive match"));
-            v230 = Some(f_8_semantic_st_set_err(aipl_read(&v88), aipl_read(&v229)));
+            v230 = Some(f_8_semantic_st_set_err(aipl_read(&v90), aipl_read(&v229)));
             v231 = Some(T_8_semantic_StR { st: (*aipl_read(&v230)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v231)).clone();
         }
@@ -33246,7 +42213,7 @@ loop {
              pc = 79;
         }
         79 => {
-            v232 = Some(T_8_semantic_StR { st: (*aipl_read(&v88)).clone(), sc: (*aipl_read(&v1)).clone() });
+            v232 = Some(T_8_semantic_StR { st: (*aipl_read(&v90)).clone(), sc: (*aipl_read(&v1)).clone() });
             return (*aipl_read(&v232)).clone();
         }
         _ => aipl_trap("invalid pc"),
@@ -36833,368 +45800,899 @@ loop {
     }
 }
 }
-fn f_8_verifier_counterexample(a_f: &T_3_ast_Func, a_actual: &T_3_ast_Expr, a_expected: &T_3_ast_Expr) -> String {
-let mut v0: Option<T_3_ast_Func> = None;
-let mut v1: Option<T_3_ast_Expr> = None;
+fn f_8_verifier_bind_set(a_binds: &Vec<T_8_verifier_BindPair>, a_name: &String, a_value: &T_3_ast_Expr) -> Vec<T_8_verifier_BindPair> {
+let mut v0: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v1: Option<String> = None;
 let mut v2: Option<T_3_ast_Expr> = None;
 let mut v3: Option<i64> = None;
 let mut v4: Option<i64> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<i64> = None;
-let mut v7: Option<i64> = None;
+let mut v7: Option<Vec<T_8_verifier_BindPair>> = None;
 let mut v8: Option<i64> = None;
-let mut v9: Option<i64> = None;
+let mut v9: Option<bool> = None;
 let mut v10: Option<i64> = None;
 let mut v11: Option<i64> = None;
-let mut v12: Option<i64> = None;
-let mut v13: Option<i64> = None;
-let mut v14: Option<i64> = None;
-let mut v15: Option<i64> = None;
-let mut v16: Option<i64> = None;
-let mut v17: Option<i64> = None;
-let mut v18: Option<Vec<i64>> = None;
-let mut v19: Option<Vec<String>> = None;
-let mut v20: Option<i64> = None;
-let mut v21: Option<i64> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<T_8_verifier_BindPair> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<bool> = None;
 let mut v22: Option<bool> = None;
-let mut v23: Option<Vec<String>> = None;
-let mut v24: Option<Vec<i64>> = None;
+let mut v23: Option<T_8_verifier_BindPair> = None;
+let mut v24: Option<Vec<T_8_verifier_BindPair>> = None;
 let mut v25: Option<i64> = None;
-let mut v26: Option<Vec<String>> = None;
-let mut v27: Option<Vec<i64>> = None;
-let mut v28: Option<i64> = None;
-let mut v29: Option<bool> = None;
-let mut v30: Option<String> = None;
-let mut v31: Option<String> = None;
-let mut v32: Option<String> = None;
-let mut v33: Option<String> = None;
-let mut v34: Option<String> = None;
-let mut v35: Option<String> = None;
-let mut v36: Option<String> = None;
-let mut v37: Option<String> = None;
-let mut v38: Option<i64> = None;
-let mut v39: Option<bool> = None;
-let mut v40: Option<i64> = None;
-let mut v41: Option<i64> = None;
-let mut v42: Option<i64> = None;
-let mut v43: Option<bool> = None;
-let mut v44: Option<i64> = None;
-let mut v45: Option<Vec<i64>> = None;
-let mut v46: Option<Vec<String>> = None;
-let mut v47: Option<i64> = None;
-let mut v48: Option<Vec<String>> = None;
-let mut v49: Option<i64> = None;
-let mut v50: Option<bool> = None;
-let mut v51: Option<Vec<String>> = None;
-let mut v52: Option<i64> = None;
-let mut v53: Option<i64> = None;
-let mut v54: Option<i64> = None;
-let mut v55: Option<bool> = None;
-let mut v56: Option<bool> = None;
-let mut v57: Option<bool> = None;
-let mut v58: Option<String> = None;
-let mut v59: Option<String> = None;
-let mut v60: Option<String> = None;
-let mut v61: Option<String> = None;
-let mut v62: Option<String> = None;
-let mut v63: Option<String> = None;
-let mut v64: Option<String> = None;
-let mut v65: Option<String> = None;
-let mut v66: Option<String> = None;
-let mut v67: Option<String> = None;
-let mut v68: Option<String> = None;
-let mut v69: Option<String> = None;
-let mut v70: Option<String> = None;
-let mut v71: Option<i64> = None;
-let mut v72: Option<i64> = None;
-let mut v73: Option<String> = None;
-let mut v74: Option<i64> = None;
-let mut v75: Option<i64> = None;
-let mut v76: Option<i64> = None;
-let mut v77: Option<bool> = None;
-let mut v78: Option<i64> = None;
-let mut v79: Option<i64> = None;
-let mut v80: Option<i64> = None;
-let mut v81: Option<i64> = None;
-let mut v82: Option<bool> = None;
-let mut v83: Option<i64> = None;
-let mut v84: Option<Vec<i64>> = None;
-let mut v85: Option<Vec<String>> = None;
-let mut v86: Option<i64> = None;
-let mut v87: Option<Vec<String>> = None;
-let mut v88: Option<i64> = None;
-let mut v89: Option<bool> = None;
-let mut v90: Option<Vec<String>> = None;
-let mut v91: Option<i64> = None;
-let mut v92: Option<i64> = None;
-let mut v93: Option<i64> = None;
-let mut v94: Option<bool> = None;
-let mut v95: Option<bool> = None;
-let mut v96: Option<bool> = None;
-let mut v97: Option<String> = None;
-let mut v98: Option<String> = None;
-let mut v99: Option<String> = None;
-let mut v100: Option<String> = None;
-let mut v101: Option<String> = None;
-let mut v102: Option<String> = None;
-let mut v103: Option<String> = None;
-let mut v104: Option<Vec<String>> = None;
-let mut v105: Option<i64> = None;
-let mut v106: Option<i64> = None;
-let mut v107: Option<i64> = None;
-let mut v108: Option<bool> = None;
-let mut v109: Option<bool> = None;
-let mut v110: Option<bool> = None;
-let mut v111: Option<String> = None;
-let mut v112: Option<String> = None;
-let mut v113: Option<String> = None;
-let mut v114: Option<String> = None;
-let mut v115: Option<String> = None;
-let mut v116: Option<String> = None;
-let mut v117: Option<String> = None;
-let mut v118: Option<String> = None;
-let mut v119: Option<String> = None;
-let mut v120: Option<String> = None;
-let mut v121: Option<String> = None;
-let mut v122: Option<String> = None;
-let mut v123: Option<String> = None;
-let mut v124: Option<String> = None;
-let mut v125: Option<i64> = None;
-let mut v126: Option<i64> = None;
-let mut v127: Option<i64> = None;
-let mut v128: Option<i64> = None;
-let mut v129: Option<String> = None;
-v0 = Some((*a_f).clone());
-v1 = Some((*a_actual).clone());
-v2 = Some((*a_expected).clone());
+let mut v26: Option<i64> = None;
+v0 = Some((*a_binds).clone());
+v1 = Some((*a_name).clone());
+v2 = Some((*a_value).clone());
 let mut pc: usize = 0;
 loop {
     match pc {
         0 => {
-            v3 = Some(0i64);
+            v3 = Some(((*aipl_read(&v0)).clone()).len() as i64);
             v4 = Some(1i64);
-            v5 = Some(0i64);
-            v6 = Some(1i64);
-            v7 = Some(((*aipl_read(&v5)).clone()).wrapping_sub((*aipl_read(&v6)).clone()));
-            v8 = Some(2i64);
-            v9 = Some(0i64);
-            v10 = Some(2i64);
-            v11 = Some(((*aipl_read(&v9)).clone()).wrapping_sub((*aipl_read(&v10)).clone()));
-            v12 = Some(9223372036854775807i64);
-            v13 = Some(0i64);
-            v14 = Some(9223372036854775807i64);
-            v15 = Some(((*aipl_read(&v13)).clone()).wrapping_sub((*aipl_read(&v14)).clone()));
-            v16 = Some(1i64);
-            v17 = Some(((*aipl_read(&v15)).clone()).wrapping_sub((*aipl_read(&v16)).clone()));
-            v18 = Some(vec![(*aipl_read(&v3)).clone(), (*aipl_read(&v4)).clone(), (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone(), (*aipl_read(&v11)).clone(), (*aipl_read(&v12)).clone(), (*aipl_read(&v17)).clone()]);
-            v19 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v20 = Some(((*aipl_read(&v19)).clone()).len() as i64);
-            v21 = Some(0i64);
-            v22 = Some(((*aipl_read(&v20)).clone()) == ((*aipl_read(&v21)).clone()));
-            if (*aipl_read(&v22)).clone() {  pc = 1; } else {  pc = 2; }
+            v5 = Some(((*aipl_read(&v3)).clone()).wrapping_sub((*aipl_read(&v4)).clone()));
+            let __pm0 = (*aipl_read(&v5)).clone(); let __pm1 = (*aipl_read(&v0)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 1;
         }
         1 => {
-            v23 = Some(vec![]);
-            v24 = Some(vec![]);
-            v25 = Some(f_8_verifier_eval_int(aipl_read(&v1), aipl_read(&v23), aipl_read(&v24)));
-            v26 = Some(vec![]);
-            v27 = Some(vec![]);
-            v28 = Some(f_8_verifier_eval_int(aipl_read(&v2), aipl_read(&v26), aipl_read(&v27)));
-            v29 = Some(((*aipl_read(&v25)).clone()) != ((*aipl_read(&v28)).clone()));
-            if (*aipl_read(&v29)).clone() {  pc = 3; } else {  pc = 4; }
+            v8 = Some(0i64);
+            v9 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 2; } else {  pc = 3; }
         }
         2 => {
-             pc = 6;
+            v10 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v11 = Some(0i64);
+            v12 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 4; } else {  pc = 5; }
         }
         3 => {
-            v30 = Some(String::from("0: "));
-            v31 = Some(format!("{}", (*aipl_read(&v25)).clone()));
-            v32 = Some(format!("{}{}", (*aipl_read(&v30)).clone(), (*aipl_read(&v31)).clone()));
-            v33 = Some(String::from(" != "));
-            v34 = Some(format!("{}{}", (*aipl_read(&v32)).clone(), (*aipl_read(&v33)).clone()));
-            v35 = Some(format!("{}", (*aipl_read(&v28)).clone()));
-            v36 = Some(format!("{}{}", (*aipl_read(&v34)).clone(), (*aipl_read(&v35)).clone()));
-            return (*aipl_read(&v36)).clone();
+            return (*aipl_read(&v7)).clone();
         }
         4 => {
-             pc = 5;
+            aipl_trap("index out of bounds");
         }
         5 => {
-            v37 = Some(String::from(""));
-            return (*aipl_read(&v37)).clone();
+            v15 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
+            v16 = Some(((*aipl_read(&v15)).clone()).name.clone());
+            v17 = Some(((*aipl_read(&v16)).clone()) == ((*aipl_read(&v1)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 6; } else {  pc = 7; }
         }
         6 => {
-            v38 = Some(1i64);
-            v39 = Some(((*aipl_read(&v20)).clone()) == ((*aipl_read(&v38)).clone()));
-            if (*aipl_read(&v39)).clone() {  pc = 7; } else {  pc = 8; }
+            v18 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v19 = Some(0i64);
+            v20 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v19)).clone()));
+            v21 = Some(((*aipl_read(&v6)).clone()) >= ((*aipl_read(&v18)).clone()));
+            v22 = Some(((*aipl_read(&v20)).clone()) || ((*aipl_read(&v21)).clone()));
+            if (*aipl_read(&v22)).clone() {  pc = 8; } else {  pc = 9; }
         }
         7 => {
-            v40 = Some(((*aipl_read(&v18)).clone()).len() as i64);
-            v41 = Some(0i64);
-            let __pm0 = (*aipl_read(&v41)).clone(); v42 = Some(__pm0); pc = 9;
+             pc = 10;
         }
         8 => {
-             pc = 18;
+            aipl_trap("index out of bounds");
         }
         9 => {
-            v43 = Some(((*aipl_read(&v42)).clone()) < ((*aipl_read(&v40)).clone()));
-            if (*aipl_read(&v43)).clone() {  pc = 10; } else {  pc = 12; }
+            v23 = Some(T_8_verifier_BindPair { name: (*aipl_read(&v1)).clone(), expr: (*aipl_read(&v2)).clone() });
+            v24 = Some({ let mut tmp = (*aipl_read(&v7)).clone(); tmp[((*aipl_read(&v6)).clone()) as usize] = (*aipl_read(&v23)).clone(); tmp });
+            return (*aipl_read(&v24)).clone();
         }
         10 => {
-            v44 = Some(((*aipl_read(&v18)).clone())[((*aipl_read(&v42)).clone()) as usize].clone());
-            v45 = Some(vec![(*aipl_read(&v44)).clone()]);
-            v46 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v47 = Some(f_8_verifier_eval_int(aipl_read(&v1), aipl_read(&v46), aipl_read(&v45)));
-            v48 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v49 = Some(f_8_verifier_eval_int(aipl_read(&v2), aipl_read(&v48), aipl_read(&v45)));
-            v50 = Some(((*aipl_read(&v47)).clone()) != ((*aipl_read(&v49)).clone()));
-            if (*aipl_read(&v50)).clone() {  pc = 13; } else {  pc = 14; }
+            v25 = Some(1i64);
+            v26 = Some(((*aipl_read(&v6)).clone()).wrapping_sub((*aipl_read(&v25)).clone()));
+            let __pm0 = (*aipl_read(&v26)).clone(); let __pm1 = (*aipl_read(&v7)).clone(); v6 = Some(__pm0); v7 = Some(__pm1); pc = 1;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_8_verifier_condition_value(a_e: &T_3_ast_Expr, a_vars: &Vec<String>, a_vals: &Vec<i64>) -> i64 {
+let mut v0: Option<T_3_ast_Expr> = None;
+let mut v1: Option<Vec<String>> = None;
+let mut v2: Option<Vec<i64>> = None;
+let mut v3: Option<bool> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<String> = None;
+let mut v7: Option<Vec<T_3_ast_Expr>> = None;
+let mut v8: Option<String> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<T_3_ast_Expr> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<i64> = None;
+let mut v25: Option<String> = None;
+let mut v26: Option<Vec<T_3_ast_Expr>> = None;
+let mut v27: Option<String> = None;
+let mut v28: Option<bool> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<bool> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<T_3_ast_Expr> = None;
+let mut v39: Option<i64> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<bool> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<bool> = None;
+let mut v46: Option<T_3_ast_Expr> = None;
+let mut v47: Option<i64> = None;
+let mut v48: Option<String> = None;
+let mut v49: Option<bool> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<bool> = None;
+let mut v54: Option<bool> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<bool> = None;
+let mut v60: Option<bool> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<i64> = None;
+let mut v63: Option<bool> = None;
+let mut v64: Option<i64> = None;
+let mut v65: Option<bool> = None;
+let mut v66: Option<bool> = None;
+let mut v67: Option<i64> = None;
+let mut v68: Option<i64> = None;
+let mut v69: Option<bool> = None;
+let mut v70: Option<i64> = None;
+let mut v71: Option<bool> = None;
+let mut v72: Option<bool> = None;
+let mut v73: Option<i64> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<i64> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<bool> = None;
+let mut v81: Option<bool> = None;
+let mut v82: Option<bool> = None;
+let mut v83: Option<T_3_ast_Expr> = None;
+let mut v84: Option<bool> = None;
+let mut v85: Option<bool> = None;
+let mut v86: Option<i64> = None;
+let mut v87: Option<i64> = None;
+let mut v88: Option<i64> = None;
+let mut v89: Option<bool> = None;
+let mut v90: Option<bool> = None;
+let mut v91: Option<bool> = None;
+let mut v92: Option<T_3_ast_Expr> = None;
+let mut v93: Option<bool> = None;
+let mut v94: Option<bool> = None;
+let mut v95: Option<bool> = None;
+let mut v96: Option<i64> = None;
+let mut v97: Option<i64> = None;
+let mut v98: Option<i64> = None;
+let mut v99: Option<i64> = None;
+let mut v100: Option<i64> = None;
+let mut v101: Option<i64> = None;
+let mut v102: Option<bool> = None;
+let mut v103: Option<bool> = None;
+let mut v104: Option<bool> = None;
+let mut v105: Option<T_3_ast_Expr> = None;
+let mut v106: Option<i64> = None;
+let mut v107: Option<i64> = None;
+let mut v108: Option<i64> = None;
+let mut v109: Option<i64> = None;
+let mut v110: Option<bool> = None;
+let mut v111: Option<bool> = None;
+let mut v112: Option<bool> = None;
+let mut v113: Option<T_3_ast_Expr> = None;
+let mut v114: Option<i64> = None;
+let mut v115: Option<String> = None;
+let mut v116: Option<bool> = None;
+let mut v117: Option<bool> = None;
+let mut v118: Option<i64> = None;
+let mut v119: Option<i64> = None;
+let mut v120: Option<String> = None;
+let mut v121: Option<bool> = None;
+let mut v122: Option<bool> = None;
+let mut v123: Option<i64> = None;
+let mut v124: Option<i64> = None;
+let mut v125: Option<String> = None;
+let mut v126: Option<bool> = None;
+let mut v127: Option<bool> = None;
+let mut v128: Option<i64> = None;
+let mut v129: Option<i64> = None;
+let mut v130: Option<String> = None;
+let mut v131: Option<bool> = None;
+let mut v132: Option<bool> = None;
+let mut v133: Option<i64> = None;
+let mut v134: Option<i64> = None;
+let mut v135: Option<String> = None;
+let mut v136: Option<bool> = None;
+let mut v137: Option<bool> = None;
+let mut v138: Option<i64> = None;
+let mut v139: Option<i64> = None;
+let mut v140: Option<String> = None;
+let mut v141: Option<bool> = None;
+let mut v142: Option<bool> = None;
+let mut v143: Option<i64> = None;
+let mut v144: Option<i64> = None;
+let mut v145: Option<i64> = None;
+let mut v146: Option<i64> = None;
+let mut v147: Option<i64> = None;
+let mut v148: Option<i64> = None;
+let mut v149: Option<i64> = None;
+let mut v150: Option<i64> = None;
+v0 = Some((*a_e).clone());
+v1 = Some((*a_vars).clone());
+v2 = Some((*a_vals).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v0)).clone() {T_3_ast_Expr::ebool(..) => {  pc = 1; } T_3_ast_Expr::eun(..) => {  pc = 2; } T_3_ast_Expr::ebin(..) => {  pc = 3; } _ => {  pc = 4; } }
+        }
+        1 => {
+            v3 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebool(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            if (*aipl_read(&v3)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        2 => {
+            v6 = Some(match aipl_read(&v0) { T_3_ast_Expr::eun(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v7 = Some(match aipl_read(&v0) { T_3_ast_Expr::eun(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v8 = Some(String::from("not"));
+            v9 = Some(((*aipl_read(&v6)).clone()) == ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        3 => {
+            v25 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v26 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v27 = Some(String::from("and"));
+            v28 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v27)).clone()));
+            if (*aipl_read(&v28)).clone() {  pc = 18; } else {  pc = 16; }
+        }
+        4 => {
+            v148 = Some(0i64);
+            v149 = Some(1i64);
+            v150 = Some(((*aipl_read(&v148)).clone()).wrapping_sub((*aipl_read(&v149)).clone()));
+            return (*aipl_read(&v150)).clone();
+        }
+        5 => {
+            v4 = Some(1i64);
+            return (*aipl_read(&v4)).clone();
+        }
+        6 => {
+             pc = 7;
+        }
+        7 => {
+            v5 = Some(0i64);
+            return (*aipl_read(&v5)).clone();
+        }
+        8 => {
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v7)).clone()).len() as i64);
+            v12 = Some(0i64);
+            v13 = Some(((*aipl_read(&v10)).clone()) < ((*aipl_read(&v12)).clone()));
+            v14 = Some(((*aipl_read(&v10)).clone()) >= ((*aipl_read(&v11)).clone()));
+            v15 = Some(((*aipl_read(&v13)).clone()) || ((*aipl_read(&v14)).clone()));
+            if (*aipl_read(&v15)).clone() {  pc = 10; } else {  pc = 11; }
+        }
+        9 => {
+             pc = 15;
+        }
+        10 => {
+            aipl_trap("index out of bounds");
         }
         11 => {
-            v71 = Some(1i64);
-            v72 = Some(((*aipl_read(&v42)).clone()).wrapping_add((*aipl_read(&v71)).clone()));
-            let __pm0 = (*aipl_read(&v72)).clone(); v42 = Some(__pm0); pc = 9;
+            v16 = Some(((*aipl_read(&v7)).clone())[((*aipl_read(&v10)).clone()) as usize].clone());
+            v17 = Some(f_8_verifier_condition_value(aipl_read(&v16), aipl_read(&v1), aipl_read(&v2)));
+            v18 = Some(0i64);
+            v19 = Some(((*aipl_read(&v17)).clone()) >= ((*aipl_read(&v18)).clone()));
+            if (*aipl_read(&v19)).clone() {  pc = 12; } else {  pc = 13; }
         }
         12 => {
-            v73 = Some(String::from(""));
-            return (*aipl_read(&v73)).clone();
+            v20 = Some(1i64);
+            v21 = Some(((*aipl_read(&v20)).clone()).wrapping_sub((*aipl_read(&v17)).clone()));
+            return (*aipl_read(&v21)).clone();
         }
         13 => {
-            v51 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v52 = Some(0i64);
-            v53 = Some(((*aipl_read(&v51)).clone()).len() as i64);
-            v54 = Some(0i64);
-            v55 = Some(((*aipl_read(&v52)).clone()) < ((*aipl_read(&v54)).clone()));
-            v56 = Some(((*aipl_read(&v52)).clone()) >= ((*aipl_read(&v53)).clone()));
-            v57 = Some(((*aipl_read(&v55)).clone()) || ((*aipl_read(&v56)).clone()));
-            if (*aipl_read(&v57)).clone() {  pc = 15; } else {  pc = 16; }
+             pc = 14;
         }
         14 => {
-             pc = 17;
+             pc = 15;
         }
         15 => {
-            aipl_trap("index out of bounds");
+            v22 = Some(0i64);
+            v23 = Some(1i64);
+            v24 = Some(((*aipl_read(&v22)).clone()).wrapping_sub((*aipl_read(&v23)).clone()));
+            return (*aipl_read(&v24)).clone();
         }
         16 => {
-            v58 = Some(((*aipl_read(&v51)).clone())[((*aipl_read(&v52)).clone()) as usize].clone());
-            v59 = Some(String::from(" = "));
-            v60 = Some(format!("{}{}", (*aipl_read(&v58)).clone(), (*aipl_read(&v59)).clone()));
-            v61 = Some(format!("{}", (*aipl_read(&v44)).clone()));
-            v62 = Some(format!("{}{}", (*aipl_read(&v60)).clone(), (*aipl_read(&v61)).clone()));
-            v63 = Some(String::from(": "));
-            v64 = Some(format!("{}{}", (*aipl_read(&v62)).clone(), (*aipl_read(&v63)).clone()));
-            v65 = Some(format!("{}", (*aipl_read(&v47)).clone()));
-            v66 = Some(format!("{}{}", (*aipl_read(&v64)).clone(), (*aipl_read(&v65)).clone()));
-            v67 = Some(String::from(" != "));
-            v68 = Some(format!("{}{}", (*aipl_read(&v66)).clone(), (*aipl_read(&v67)).clone()));
-            v69 = Some(format!("{}", (*aipl_read(&v49)).clone()));
-            v70 = Some(format!("{}{}", (*aipl_read(&v68)).clone(), (*aipl_read(&v69)).clone()));
-            return (*aipl_read(&v70)).clone();
+            v29 = Some(String::from("or"));
+            v30 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v29)).clone()));
+            let __pm0 = (*aipl_read(&v30)).clone(); v31 = Some(__pm0); pc = 17;
         }
         17 => {
-             pc = 11;
+            if (*aipl_read(&v31)).clone() {  pc = 19; } else {  pc = 20; }
         }
         18 => {
-            v74 = Some(((*aipl_read(&v18)).clone()).len() as i64);
-            v75 = Some(0i64);
-            let __pm0 = (*aipl_read(&v75)).clone(); v76 = Some(__pm0); pc = 19;
+            let __pm0 = (*aipl_read(&v28)).clone(); v31 = Some(__pm0); pc = 17;
         }
         19 => {
-            v77 = Some(((*aipl_read(&v76)).clone()) < ((*aipl_read(&v74)).clone()));
-            if (*aipl_read(&v77)).clone() {  pc = 20; } else {  pc = 22; }
+            v32 = Some(0i64);
+            v33 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v34 = Some(0i64);
+            v35 = Some(((*aipl_read(&v32)).clone()) < ((*aipl_read(&v34)).clone()));
+            v36 = Some(((*aipl_read(&v32)).clone()) >= ((*aipl_read(&v33)).clone()));
+            v37 = Some(((*aipl_read(&v35)).clone()) || ((*aipl_read(&v36)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 21; } else {  pc = 22; }
         }
         20 => {
-            v78 = Some(((*aipl_read(&v18)).clone())[((*aipl_read(&v76)).clone()) as usize].clone());
-            v79 = Some(((*aipl_read(&v18)).clone()).len() as i64);
-            v80 = Some(0i64);
-            let __pm0 = (*aipl_read(&v80)).clone(); v81 = Some(__pm0); pc = 23;
+             pc = 52;
         }
         21 => {
-            v127 = Some(1i64);
-            v128 = Some(((*aipl_read(&v76)).clone()).wrapping_add((*aipl_read(&v127)).clone()));
-            let __pm0 = (*aipl_read(&v128)).clone(); v76 = Some(__pm0); pc = 19;
+            aipl_trap("index out of bounds");
         }
         22 => {
-            v129 = Some(String::from(""));
-            return (*aipl_read(&v129)).clone();
+            v38 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v32)).clone()) as usize].clone());
+            v39 = Some(f_8_verifier_condition_value(aipl_read(&v38), aipl_read(&v1), aipl_read(&v2)));
+            v40 = Some(1i64);
+            v41 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v42 = Some(0i64);
+            v43 = Some(((*aipl_read(&v40)).clone()) < ((*aipl_read(&v42)).clone()));
+            v44 = Some(((*aipl_read(&v40)).clone()) >= ((*aipl_read(&v41)).clone()));
+            v45 = Some(((*aipl_read(&v43)).clone()) || ((*aipl_read(&v44)).clone()));
+            if (*aipl_read(&v45)).clone() {  pc = 23; } else {  pc = 24; }
         }
         23 => {
-            v82 = Some(((*aipl_read(&v81)).clone()) < ((*aipl_read(&v79)).clone()));
-            if (*aipl_read(&v82)).clone() {  pc = 24; } else {  pc = 26; }
+            aipl_trap("index out of bounds");
         }
         24 => {
-            v83 = Some(((*aipl_read(&v18)).clone())[((*aipl_read(&v81)).clone()) as usize].clone());
-            v84 = Some(vec![(*aipl_read(&v78)).clone(), (*aipl_read(&v83)).clone()]);
-            v85 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v86 = Some(f_8_verifier_eval_int(aipl_read(&v1), aipl_read(&v85), aipl_read(&v84)));
-            v87 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v88 = Some(f_8_verifier_eval_int(aipl_read(&v2), aipl_read(&v87), aipl_read(&v84)));
-            v89 = Some(((*aipl_read(&v86)).clone()) != ((*aipl_read(&v88)).clone()));
-            if (*aipl_read(&v89)).clone() {  pc = 27; } else {  pc = 28; }
+            v46 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v40)).clone()) as usize].clone());
+            v47 = Some(f_8_verifier_condition_value(aipl_read(&v46), aipl_read(&v1), aipl_read(&v2)));
+            v48 = Some(String::from("and"));
+            v49 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v48)).clone()));
+            if (*aipl_read(&v49)).clone() {  pc = 25; } else {  pc = 26; }
         }
         25 => {
-            v125 = Some(1i64);
-            v126 = Some(((*aipl_read(&v81)).clone()).wrapping_add((*aipl_read(&v125)).clone()));
-            let __pm0 = (*aipl_read(&v126)).clone(); v81 = Some(__pm0); pc = 23;
+            v50 = Some(0i64);
+            v51 = Some(((*aipl_read(&v39)).clone()) == ((*aipl_read(&v50)).clone()));
+            if (*aipl_read(&v51)).clone() {  pc = 29; } else {  pc = 27; }
         }
         26 => {
-             pc = 21;
+            v62 = Some(1i64);
+            v63 = Some(((*aipl_read(&v39)).clone()) == ((*aipl_read(&v62)).clone()));
+            if (*aipl_read(&v63)).clone() {  pc = 41; } else {  pc = 39; }
         }
         27 => {
-            v90 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v91 = Some(0i64);
-            v92 = Some(((*aipl_read(&v90)).clone()).len() as i64);
-            v93 = Some(0i64);
-            v94 = Some(((*aipl_read(&v91)).clone()) < ((*aipl_read(&v93)).clone()));
-            v95 = Some(((*aipl_read(&v91)).clone()) >= ((*aipl_read(&v92)).clone()));
-            v96 = Some(((*aipl_read(&v94)).clone()) || ((*aipl_read(&v95)).clone()));
-            if (*aipl_read(&v96)).clone() {  pc = 29; } else {  pc = 30; }
+            v52 = Some(0i64);
+            v53 = Some(((*aipl_read(&v47)).clone()) == ((*aipl_read(&v52)).clone()));
+            let __pm0 = (*aipl_read(&v53)).clone(); v54 = Some(__pm0); pc = 28;
         }
         28 => {
-             pc = 33;
+            if (*aipl_read(&v54)).clone() {  pc = 30; } else {  pc = 31; }
         }
         29 => {
-            aipl_trap("index out of bounds");
+            let __pm0 = (*aipl_read(&v51)).clone(); v54 = Some(__pm0); pc = 28;
         }
         30 => {
-            v97 = Some(((*aipl_read(&v90)).clone())[((*aipl_read(&v91)).clone()) as usize].clone());
-            v98 = Some(String::from(" = "));
-            v99 = Some(format!("{}{}", (*aipl_read(&v97)).clone(), (*aipl_read(&v98)).clone()));
-            v100 = Some(format!("{}", (*aipl_read(&v78)).clone()));
-            v101 = Some(format!("{}{}", (*aipl_read(&v99)).clone(), (*aipl_read(&v100)).clone()));
-            v102 = Some(String::from(", "));
-            v103 = Some(format!("{}{}", (*aipl_read(&v101)).clone(), (*aipl_read(&v102)).clone()));
-            v104 = Some(((*aipl_read(&v0)).clone()).args.clone());
-            v105 = Some(1i64);
-            v106 = Some(((*aipl_read(&v104)).clone()).len() as i64);
-            v107 = Some(0i64);
-            v108 = Some(((*aipl_read(&v105)).clone()) < ((*aipl_read(&v107)).clone()));
-            v109 = Some(((*aipl_read(&v105)).clone()) >= ((*aipl_read(&v106)).clone()));
-            v110 = Some(((*aipl_read(&v108)).clone()) || ((*aipl_read(&v109)).clone()));
-            if (*aipl_read(&v110)).clone() {  pc = 31; } else {  pc = 32; }
+            v55 = Some(0i64);
+            return (*aipl_read(&v55)).clone();
         }
         31 => {
-            aipl_trap("index out of bounds");
+             pc = 32;
         }
         32 => {
-            v111 = Some(((*aipl_read(&v104)).clone())[((*aipl_read(&v105)).clone()) as usize].clone());
-            v112 = Some(format!("{}{}", (*aipl_read(&v103)).clone(), (*aipl_read(&v111)).clone()));
-            v113 = Some(String::from(" = "));
-            v114 = Some(format!("{}{}", (*aipl_read(&v112)).clone(), (*aipl_read(&v113)).clone()));
-            v115 = Some(format!("{}", (*aipl_read(&v83)).clone()));
-            v116 = Some(format!("{}{}", (*aipl_read(&v114)).clone(), (*aipl_read(&v115)).clone()));
-            v117 = Some(String::from(": "));
-            v118 = Some(format!("{}{}", (*aipl_read(&v116)).clone(), (*aipl_read(&v117)).clone()));
-            v119 = Some(format!("{}", (*aipl_read(&v86)).clone()));
-            v120 = Some(format!("{}{}", (*aipl_read(&v118)).clone(), (*aipl_read(&v119)).clone()));
-            v121 = Some(String::from(" != "));
-            v122 = Some(format!("{}{}", (*aipl_read(&v120)).clone(), (*aipl_read(&v121)).clone()));
-            v123 = Some(format!("{}", (*aipl_read(&v88)).clone()));
-            v124 = Some(format!("{}{}", (*aipl_read(&v122)).clone(), (*aipl_read(&v123)).clone()));
-            return (*aipl_read(&v124)).clone();
+            v56 = Some(1i64);
+            v57 = Some(((*aipl_read(&v39)).clone()) == ((*aipl_read(&v56)).clone()));
+            if (*aipl_read(&v57)).clone() {  pc = 33; } else {  pc = 35; }
         }
         33 => {
-             pc = 25;
+            v58 = Some(1i64);
+            v59 = Some(((*aipl_read(&v47)).clone()) == ((*aipl_read(&v58)).clone()));
+            let __pm0 = (*aipl_read(&v59)).clone(); v60 = Some(__pm0); pc = 34;
+        }
+        34 => {
+            if (*aipl_read(&v60)).clone() {  pc = 36; } else {  pc = 37; }
+        }
+        35 => {
+            let __pm0 = (*aipl_read(&v57)).clone(); v60 = Some(__pm0); pc = 34;
+        }
+        36 => {
+            v61 = Some(1i64);
+            return (*aipl_read(&v61)).clone();
+        }
+        37 => {
+             pc = 38;
+        }
+        38 => {
+             pc = 51;
+        }
+        39 => {
+            v64 = Some(1i64);
+            v65 = Some(((*aipl_read(&v47)).clone()) == ((*aipl_read(&v64)).clone()));
+            let __pm0 = (*aipl_read(&v65)).clone(); v66 = Some(__pm0); pc = 40;
+        }
+        40 => {
+            if (*aipl_read(&v66)).clone() {  pc = 42; } else {  pc = 43; }
+        }
+        41 => {
+            let __pm0 = (*aipl_read(&v63)).clone(); v66 = Some(__pm0); pc = 40;
+        }
+        42 => {
+            v67 = Some(1i64);
+            return (*aipl_read(&v67)).clone();
+        }
+        43 => {
+             pc = 44;
+        }
+        44 => {
+            v68 = Some(0i64);
+            v69 = Some(((*aipl_read(&v39)).clone()) == ((*aipl_read(&v68)).clone()));
+            if (*aipl_read(&v69)).clone() {  pc = 45; } else {  pc = 47; }
+        }
+        45 => {
+            v70 = Some(0i64);
+            v71 = Some(((*aipl_read(&v47)).clone()) == ((*aipl_read(&v70)).clone()));
+            let __pm0 = (*aipl_read(&v71)).clone(); v72 = Some(__pm0); pc = 46;
+        }
+        46 => {
+            if (*aipl_read(&v72)).clone() {  pc = 48; } else {  pc = 49; }
+        }
+        47 => {
+            let __pm0 = (*aipl_read(&v69)).clone(); v72 = Some(__pm0); pc = 46;
+        }
+        48 => {
+            v73 = Some(0i64);
+            return (*aipl_read(&v73)).clone();
+        }
+        49 => {
+             pc = 50;
+        }
+        50 => {
+             pc = 51;
+        }
+        51 => {
+            v74 = Some(0i64);
+            v75 = Some(1i64);
+            v76 = Some(((*aipl_read(&v74)).clone()).wrapping_sub((*aipl_read(&v75)).clone()));
+            return (*aipl_read(&v76)).clone();
+        }
+        52 => {
+            v77 = Some(0i64);
+            v78 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v79 = Some(0i64);
+            v80 = Some(((*aipl_read(&v77)).clone()) < ((*aipl_read(&v79)).clone()));
+            v81 = Some(((*aipl_read(&v77)).clone()) >= ((*aipl_read(&v78)).clone()));
+            v82 = Some(((*aipl_read(&v80)).clone()) || ((*aipl_read(&v81)).clone()));
+            if (*aipl_read(&v82)).clone() {  pc = 53; } else {  pc = 54; }
+        }
+        53 => {
+            aipl_trap("index out of bounds");
+        }
+        54 => {
+            v83 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v77)).clone()) as usize].clone());
+            v84 = Some(f_8_verifier_is_fragment(aipl_read(&v83)));
+            v85 = Some(!((*aipl_read(&v84)).clone()));
+            if (*aipl_read(&v85)).clone() {  pc = 57; } else {  pc = 55; }
+        }
+        55 => {
+            v86 = Some(1i64);
+            v87 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v88 = Some(0i64);
+            v89 = Some(((*aipl_read(&v86)).clone()) < ((*aipl_read(&v88)).clone()));
+            v90 = Some(((*aipl_read(&v86)).clone()) >= ((*aipl_read(&v87)).clone()));
+            v91 = Some(((*aipl_read(&v89)).clone()) || ((*aipl_read(&v90)).clone()));
+            if (*aipl_read(&v91)).clone() {  pc = 58; } else {  pc = 59; }
+        }
+        56 => {
+            if (*aipl_read(&v95)).clone() {  pc = 60; } else {  pc = 61; }
+        }
+        57 => {
+            let __pm0 = (*aipl_read(&v85)).clone(); v95 = Some(__pm0); pc = 56;
+        }
+        58 => {
+            aipl_trap("index out of bounds");
+        }
+        59 => {
+            v92 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v86)).clone()) as usize].clone());
+            v93 = Some(f_8_verifier_is_fragment(aipl_read(&v92)));
+            v94 = Some(!((*aipl_read(&v93)).clone()));
+            let __pm0 = (*aipl_read(&v94)).clone(); v95 = Some(__pm0); pc = 56;
+        }
+        60 => {
+            v96 = Some(0i64);
+            v97 = Some(1i64);
+            v98 = Some(((*aipl_read(&v96)).clone()).wrapping_sub((*aipl_read(&v97)).clone()));
+            return (*aipl_read(&v98)).clone();
+        }
+        61 => {
+             pc = 62;
+        }
+        62 => {
+            v99 = Some(0i64);
+            v100 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v101 = Some(0i64);
+            v102 = Some(((*aipl_read(&v99)).clone()) < ((*aipl_read(&v101)).clone()));
+            v103 = Some(((*aipl_read(&v99)).clone()) >= ((*aipl_read(&v100)).clone()));
+            v104 = Some(((*aipl_read(&v102)).clone()) || ((*aipl_read(&v103)).clone()));
+            if (*aipl_read(&v104)).clone() {  pc = 63; } else {  pc = 64; }
+        }
+        63 => {
+            aipl_trap("index out of bounds");
+        }
+        64 => {
+            v105 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v99)).clone()) as usize].clone());
+            v106 = Some(f_8_verifier_eval_int(aipl_read(&v105), aipl_read(&v1), aipl_read(&v2)));
+            v107 = Some(1i64);
+            v108 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v109 = Some(0i64);
+            v110 = Some(((*aipl_read(&v107)).clone()) < ((*aipl_read(&v109)).clone()));
+            v111 = Some(((*aipl_read(&v107)).clone()) >= ((*aipl_read(&v108)).clone()));
+            v112 = Some(((*aipl_read(&v110)).clone()) || ((*aipl_read(&v111)).clone()));
+            if (*aipl_read(&v112)).clone() {  pc = 65; } else {  pc = 66; }
+        }
+        65 => {
+            aipl_trap("index out of bounds");
+        }
+        66 => {
+            v113 = Some(((*aipl_read(&v26)).clone())[((*aipl_read(&v107)).clone()) as usize].clone());
+            v114 = Some(f_8_verifier_eval_int(aipl_read(&v113), aipl_read(&v1), aipl_read(&v2)));
+            v115 = Some(String::from("=="));
+            v116 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v115)).clone()));
+            if (*aipl_read(&v116)).clone() {  pc = 67; } else {  pc = 68; }
+        }
+        67 => {
+            v117 = Some(((*aipl_read(&v106)).clone()) == ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v117)).clone() {  pc = 69; } else {  pc = 70; }
+        }
+        68 => {
+             pc = 72;
+        }
+        69 => {
+            v118 = Some(1i64);
+            return (*aipl_read(&v118)).clone();
+        }
+        70 => {
+             pc = 71;
+        }
+        71 => {
+            v119 = Some(0i64);
+            return (*aipl_read(&v119)).clone();
+        }
+        72 => {
+            v120 = Some(String::from("!="));
+            v121 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v120)).clone()));
+            if (*aipl_read(&v121)).clone() {  pc = 73; } else {  pc = 74; }
+        }
+        73 => {
+            v122 = Some(((*aipl_read(&v106)).clone()) != ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v122)).clone() {  pc = 75; } else {  pc = 76; }
+        }
+        74 => {
+             pc = 78;
+        }
+        75 => {
+            v123 = Some(1i64);
+            return (*aipl_read(&v123)).clone();
+        }
+        76 => {
+             pc = 77;
+        }
+        77 => {
+            v124 = Some(0i64);
+            return (*aipl_read(&v124)).clone();
+        }
+        78 => {
+            v125 = Some(String::from("<"));
+            v126 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v125)).clone()));
+            if (*aipl_read(&v126)).clone() {  pc = 79; } else {  pc = 80; }
+        }
+        79 => {
+            v127 = Some(((*aipl_read(&v106)).clone()) < ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v127)).clone() {  pc = 81; } else {  pc = 82; }
+        }
+        80 => {
+             pc = 84;
+        }
+        81 => {
+            v128 = Some(1i64);
+            return (*aipl_read(&v128)).clone();
+        }
+        82 => {
+             pc = 83;
+        }
+        83 => {
+            v129 = Some(0i64);
+            return (*aipl_read(&v129)).clone();
+        }
+        84 => {
+            v130 = Some(String::from("<="));
+            v131 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v130)).clone()));
+            if (*aipl_read(&v131)).clone() {  pc = 85; } else {  pc = 86; }
+        }
+        85 => {
+            v132 = Some(((*aipl_read(&v106)).clone()) <= ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v132)).clone() {  pc = 87; } else {  pc = 88; }
+        }
+        86 => {
+             pc = 90;
+        }
+        87 => {
+            v133 = Some(1i64);
+            return (*aipl_read(&v133)).clone();
+        }
+        88 => {
+             pc = 89;
+        }
+        89 => {
+            v134 = Some(0i64);
+            return (*aipl_read(&v134)).clone();
+        }
+        90 => {
+            v135 = Some(String::from(">"));
+            v136 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v135)).clone()));
+            if (*aipl_read(&v136)).clone() {  pc = 91; } else {  pc = 92; }
+        }
+        91 => {
+            v137 = Some(((*aipl_read(&v106)).clone()) > ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v137)).clone() {  pc = 93; } else {  pc = 94; }
+        }
+        92 => {
+             pc = 96;
+        }
+        93 => {
+            v138 = Some(1i64);
+            return (*aipl_read(&v138)).clone();
+        }
+        94 => {
+             pc = 95;
+        }
+        95 => {
+            v139 = Some(0i64);
+            return (*aipl_read(&v139)).clone();
+        }
+        96 => {
+            v140 = Some(String::from(">="));
+            v141 = Some(((*aipl_read(&v25)).clone()) == ((*aipl_read(&v140)).clone()));
+            if (*aipl_read(&v141)).clone() {  pc = 97; } else {  pc = 98; }
+        }
+        97 => {
+            v142 = Some(((*aipl_read(&v106)).clone()) >= ((*aipl_read(&v114)).clone()));
+            if (*aipl_read(&v142)).clone() {  pc = 99; } else {  pc = 100; }
+        }
+        98 => {
+             pc = 102;
+        }
+        99 => {
+            v143 = Some(1i64);
+            return (*aipl_read(&v143)).clone();
+        }
+        100 => {
+             pc = 101;
+        }
+        101 => {
+            v144 = Some(0i64);
+            return (*aipl_read(&v144)).clone();
+        }
+        102 => {
+            v145 = Some(0i64);
+            v146 = Some(1i64);
+            v147 = Some(((*aipl_read(&v145)).clone()).wrapping_sub((*aipl_read(&v146)).clone()));
+            return (*aipl_read(&v147)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_8_verifier_counterexample(a_f: &T_3_ast_Func, a_actual: &T_3_ast_Expr, a_expected: &T_3_ast_Expr, a_conditions: &Vec<T_8_verifier_ProofCondition>) -> String {
+let mut v0: Option<T_3_ast_Func> = None;
+let mut v1: Option<T_3_ast_Expr> = None;
+let mut v2: Option<T_3_ast_Expr> = None;
+let mut v3: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v4: Option<Vec<String>> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<Vec<Vec<i64>>> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<Vec<i64>> = None;
+let mut v12: Option<Vec<String>> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<Vec<String>> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<Vec<String>> = None;
+let mut v18: Option<bool> = None;
+let mut v19: Option<bool> = None;
+let mut v20: Option<String> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<String> = None;
+let mut v24: Option<Vec<String>> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<bool> = None;
+let mut v29: Option<String> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<String> = None;
+let mut v32: Option<Vec<String>> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<String> = None;
+let mut v39: Option<String> = None;
+let mut v40: Option<String> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<bool> = None;
+let mut v46: Option<bool> = None;
+let mut v47: Option<i64> = None;
+let mut v48: Option<String> = None;
+let mut v49: Option<String> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<i64> = None;
+let mut v52: Option<String> = None;
+let mut v53: Option<String> = None;
+let mut v54: Option<String> = None;
+let mut v55: Option<String> = None;
+let mut v56: Option<String> = None;
+let mut v57: Option<String> = None;
+let mut v58: Option<String> = None;
+let mut v59: Option<String> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<String> = None;
+v0 = Some((*a_f).clone());
+v1 = Some((*a_actual).clone());
+v2 = Some((*a_expected).clone());
+v3 = Some((*a_conditions).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v4 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v5 = Some(((*aipl_read(&v4)).clone()).len() as i64);
+            v6 = Some(f_8_verifier_input_tuples((*aipl_read(&v5)).clone()));
+            v7 = Some(((*aipl_read(&v6)).clone()).len() as i64);
+            v8 = Some(0i64);
+            let __pm0 = (*aipl_read(&v8)).clone(); v9 = Some(__pm0); pc = 1;
+        }
+        1 => {
+            v10 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v7)).clone()));
+            if (*aipl_read(&v10)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v11 = Some(((*aipl_read(&v6)).clone())[((*aipl_read(&v9)).clone()) as usize].clone());
+            v12 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v13 = Some(f_8_verifier_eval_int(aipl_read(&v1), aipl_read(&v12), aipl_read(&v11)));
+            v14 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v15 = Some(f_8_verifier_eval_int(aipl_read(&v2), aipl_read(&v14), aipl_read(&v11)));
+            v16 = Some(((*aipl_read(&v13)).clone()) != ((*aipl_read(&v15)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 5; } else {  pc = 7; }
+        }
+        3 => {
+            v60 = Some(1i64);
+            v61 = Some(((*aipl_read(&v9)).clone()).wrapping_add((*aipl_read(&v60)).clone()));
+            let __pm0 = (*aipl_read(&v61)).clone(); v9 = Some(__pm0); pc = 1;
+        }
+        4 => {
+            v62 = Some(String::from(""));
+            return (*aipl_read(&v62)).clone();
+        }
+        5 => {
+            v17 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v18 = Some(f_8_verifier_feasible(aipl_read(&v3), aipl_read(&v17), aipl_read(&v11)));
+            let __pm0 = (*aipl_read(&v18)).clone(); v19 = Some(__pm0); pc = 6;
+        }
+        6 => {
+            if (*aipl_read(&v19)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        7 => {
+            let __pm0 = (*aipl_read(&v16)).clone(); v19 = Some(__pm0); pc = 6;
+        }
+        8 => {
+            v20 = Some(String::from(""));
+            v21 = Some(0i64);
+            let __pm0 = (*aipl_read(&v21)).clone(); let __pm1 = (*aipl_read(&v20)).clone(); v22 = Some(__pm0); v23 = Some(__pm1); pc = 10;
+        }
+        9 => {
+             pc = 20;
+        }
+        10 => {
+            v24 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v25 = Some(((*aipl_read(&v24)).clone()).len() as i64);
+            v26 = Some(((*aipl_read(&v22)).clone()) < ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        11 => {
+            v27 = Some(0i64);
+            v28 = Some(((*aipl_read(&v22)).clone()) > ((*aipl_read(&v27)).clone()));
+            if (*aipl_read(&v28)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        12 => {
+            v52 = Some(String::from(": "));
+            v53 = Some(format!("{}{}", (*aipl_read(&v23)).clone(), (*aipl_read(&v52)).clone()));
+            v54 = Some(format!("{}", (*aipl_read(&v13)).clone()));
+            v55 = Some(format!("{}{}", (*aipl_read(&v53)).clone(), (*aipl_read(&v54)).clone()));
+            v56 = Some(String::from(" != "));
+            v57 = Some(format!("{}{}", (*aipl_read(&v55)).clone(), (*aipl_read(&v56)).clone()));
+            v58 = Some(format!("{}", (*aipl_read(&v15)).clone()));
+            v59 = Some(format!("{}{}", (*aipl_read(&v57)).clone(), (*aipl_read(&v58)).clone()));
+            return (*aipl_read(&v59)).clone();
+        }
+        13 => {
+            v29 = Some(String::from(", "));
+            v30 = Some(format!("{}{}", (*aipl_read(&v23)).clone(), (*aipl_read(&v29)).clone()));
+            let __pm0 = (*aipl_read(&v30)).clone(); v31 = Some(__pm0); pc = 15;
+        }
+        14 => {
+            let __pm0 = (*aipl_read(&v23)).clone(); v31 = Some(__pm0); pc = 15;
+        }
+        15 => {
+            v32 = Some(((*aipl_read(&v0)).clone()).args.clone());
+            v33 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v34 = Some(0i64);
+            v35 = Some(((*aipl_read(&v22)).clone()) < ((*aipl_read(&v34)).clone()));
+            v36 = Some(((*aipl_read(&v22)).clone()) >= ((*aipl_read(&v33)).clone()));
+            v37 = Some(((*aipl_read(&v35)).clone()) || ((*aipl_read(&v36)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
+            v38 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v22)).clone()) as usize].clone());
+            v39 = Some(format!("{}{}", (*aipl_read(&v31)).clone(), (*aipl_read(&v38)).clone()));
+            v40 = Some(String::from(" = "));
+            v41 = Some(format!("{}{}", (*aipl_read(&v39)).clone(), (*aipl_read(&v40)).clone()));
+            v42 = Some(((*aipl_read(&v11)).clone()).len() as i64);
+            v43 = Some(0i64);
+            v44 = Some(((*aipl_read(&v22)).clone()) < ((*aipl_read(&v43)).clone()));
+            v45 = Some(((*aipl_read(&v22)).clone()) >= ((*aipl_read(&v42)).clone()));
+            v46 = Some(((*aipl_read(&v44)).clone()) || ((*aipl_read(&v45)).clone()));
+            if (*aipl_read(&v46)).clone() {  pc = 18; } else {  pc = 19; }
+        }
+        18 => {
+            aipl_trap("index out of bounds");
+        }
+        19 => {
+            v47 = Some(((*aipl_read(&v11)).clone())[((*aipl_read(&v22)).clone()) as usize].clone());
+            v48 = Some(format!("{}", (*aipl_read(&v47)).clone()));
+            v49 = Some(format!("{}{}", (*aipl_read(&v41)).clone(), (*aipl_read(&v48)).clone()));
+            v50 = Some(1i64);
+            v51 = Some(((*aipl_read(&v22)).clone()).wrapping_add((*aipl_read(&v50)).clone()));
+            let __pm0 = (*aipl_read(&v51)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); v22 = Some(__pm0); v23 = Some(__pm1); pc = 10;
+        }
+        20 => {
+             pc = 3;
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -37733,6 +47231,88 @@ loop {
     }
 }
 }
+fn f_8_verifier_feasible(a_conditions: &Vec<T_8_verifier_ProofCondition>, a_vars: &Vec<String>, a_vals: &Vec<i64>) -> bool {
+let mut v0: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v1: Option<Vec<String>> = None;
+let mut v2: Option<Vec<i64>> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<bool> = None;
+let mut v7: Option<T_8_verifier_ProofCondition> = None;
+let mut v8: Option<T_3_ast_Expr> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<bool> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<bool> = None;
+v0 = Some((*a_conditions).clone());
+v1 = Some((*a_vars).clone());
+v2 = Some((*a_vals).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v4 = Some(0i64);
+            let __pm0 = (*aipl_read(&v4)).clone(); v5 = Some(__pm0); pc = 1;
+        }
+        1 => {
+            v6 = Some(((*aipl_read(&v5)).clone()) < ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v6)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v7 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v5)).clone()) as usize].clone());
+            v8 = Some(((*aipl_read(&v7)).clone()).expr.clone());
+            v9 = Some(f_8_verifier_condition_value(aipl_read(&v8), aipl_read(&v1), aipl_read(&v2)));
+            v10 = Some(0i64);
+            v11 = Some(((*aipl_read(&v9)).clone()) < ((*aipl_read(&v10)).clone()));
+            if (*aipl_read(&v11)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v18 = Some(1i64);
+            v19 = Some(((*aipl_read(&v5)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
+            let __pm0 = (*aipl_read(&v19)).clone(); v5 = Some(__pm0); pc = 1;
+        }
+        4 => {
+            v20 = Some(true);
+            return (*aipl_read(&v20)).clone();
+        }
+        5 => {
+            v12 = Some(false);
+            return (*aipl_read(&v12)).clone();
+        }
+        6 => {
+             pc = 7;
+        }
+        7 => {
+            v13 = Some(1i64);
+            v14 = Some(((*aipl_read(&v9)).clone()) == ((*aipl_read(&v13)).clone()));
+            v15 = Some(((*aipl_read(&v7)).clone()).taken);
+            v16 = Some(((*aipl_read(&v14)).clone()) != ((*aipl_read(&v15)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 8; } else {  pc = 9; }
+        }
+        8 => {
+            v17 = Some(false);
+            return (*aipl_read(&v17)).clone();
+        }
+        9 => {
+             pc = 10;
+        }
+        10 => {
+             pc = 3;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
 fn f_8_verifier_find_func(a_project: &T_3_ast_Project, a_key: &String) -> T_3_ast_Func {
 let mut v0: Option<T_3_ast_Project> = None;
 let mut v1: Option<String> = None;
@@ -37790,6 +47370,355 @@ loop {
              pc = 7;
         }
         7 => {
+             pc = 3;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_8_verifier_input_tuples(a_n: i64) -> Vec<Vec<i64>> {
+let mut v0: Option<i64> = None;
+let mut v1: Option<i64> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<i64> = None;
+let mut v6: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<Vec<i64>> = None;
+let mut v21: Option<Vec<Vec<i64>>> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<Vec<i64>> = None;
+let mut v25: Option<Vec<Vec<i64>>> = None;
+let mut v26: Option<i64> = None;
+let mut v27: Option<bool> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<i64> = None;
+let mut v30: Option<i64> = None;
+let mut v31: Option<Vec<Vec<i64>>> = None;
+let mut v32: Option<bool> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<Vec<i64>> = None;
+let mut v35: Option<Vec<Vec<i64>>> = None;
+let mut v36: Option<i64> = None;
+let mut v37: Option<i64> = None;
+let mut v38: Option<i64> = None;
+let mut v39: Option<bool> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<i64> = None;
+let mut v43: Option<Vec<Vec<i64>>> = None;
+let mut v44: Option<bool> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<i64> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<Vec<Vec<i64>>> = None;
+let mut v50: Option<bool> = None;
+let mut v51: Option<i64> = None;
+let mut v52: Option<Vec<i64>> = None;
+let mut v53: Option<Vec<Vec<i64>>> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<i64> = None;
+let mut v61: Option<i64> = None;
+let mut v62: Option<Vec<Vec<i64>>> = None;
+let mut v63: Option<i64> = None;
+let mut v64: Option<bool> = None;
+let mut v65: Option<Vec<i64>> = None;
+let mut v66: Option<i64> = None;
+let mut v67: Option<i64> = None;
+let mut v68: Option<i64> = None;
+let mut v69: Option<Vec<i64>> = None;
+let mut v70: Option<bool> = None;
+let mut v71: Option<i64> = None;
+let mut v72: Option<i64> = None;
+let mut v73: Option<i64> = None;
+let mut v74: Option<i64> = None;
+let mut v75: Option<Vec<i64>> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<i64> = None;
+let mut v78: Option<Vec<Vec<i64>>> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<i64> = None;
+v0 = Some(a_n);
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v1 = Some(0i64);
+            v2 = Some(1i64);
+            v3 = Some(0i64);
+            v4 = Some(1i64);
+            v5 = Some(((*aipl_read(&v3)).clone()).wrapping_sub((*aipl_read(&v4)).clone()));
+            v6 = Some(2i64);
+            v7 = Some(0i64);
+            v8 = Some(2i64);
+            v9 = Some(((*aipl_read(&v7)).clone()).wrapping_sub((*aipl_read(&v8)).clone()));
+            v10 = Some(9223372036854775807i64);
+            v11 = Some(0i64);
+            v12 = Some(9223372036854775807i64);
+            v13 = Some(((*aipl_read(&v11)).clone()).wrapping_sub((*aipl_read(&v12)).clone()));
+            v14 = Some(1i64);
+            v15 = Some(((*aipl_read(&v13)).clone()).wrapping_sub((*aipl_read(&v14)).clone()));
+            v16 = Some(9223372036854775806i64);
+            v17 = Some(0i64);
+            v18 = Some(9223372036854775807i64);
+            v19 = Some(((*aipl_read(&v17)).clone()).wrapping_sub((*aipl_read(&v18)).clone()));
+            v20 = Some(vec![(*aipl_read(&v1)).clone(), (*aipl_read(&v2)).clone(), (*aipl_read(&v5)).clone(), (*aipl_read(&v6)).clone(), (*aipl_read(&v9)).clone(), (*aipl_read(&v10)).clone(), (*aipl_read(&v15)).clone(), (*aipl_read(&v16)).clone(), (*aipl_read(&v19)).clone()]);
+            v21 = Some(vec![]);
+            v22 = Some(0i64);
+            v23 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v22)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 1; } else {  pc = 2; }
+        }
+        1 => {
+            v24 = Some(vec![]);
+            v25 = Some({ let mut tmp = (*aipl_read(&v21)).clone(); tmp.push((*aipl_read(&v24)).clone()); tmp });
+            return (*aipl_read(&v25)).clone();
+        }
+        2 => {
+             pc = 3;
+        }
+        3 => {
+            v26 = Some(1i64);
+            v27 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v26)).clone()));
+            if (*aipl_read(&v27)).clone() {  pc = 4; } else {  pc = 5; }
+        }
+        4 => {
+            v28 = Some(((*aipl_read(&v20)).clone()).len() as i64);
+            v29 = Some(0i64);
+            let __pm0 = (*aipl_read(&v29)).clone(); let __pm1 = (*aipl_read(&v21)).clone(); v30 = Some(__pm0); v31 = Some(__pm1); pc = 6;
+        }
+        5 => {
+             pc = 10;
+        }
+        6 => {
+            v32 = Some(((*aipl_read(&v30)).clone()) < ((*aipl_read(&v28)).clone()));
+            if (*aipl_read(&v32)).clone() {  pc = 7; } else {  pc = 9; }
+        }
+        7 => {
+            v33 = Some(((*aipl_read(&v20)).clone())[((*aipl_read(&v30)).clone()) as usize].clone());
+            v34 = Some(vec![(*aipl_read(&v33)).clone()]);
+            v35 = Some({ let mut tmp = (*aipl_read(&v31)).clone(); tmp.push((*aipl_read(&v34)).clone()); tmp });
+             pc = 8;
+        }
+        8 => {
+            v36 = Some(1i64);
+            v37 = Some(((*aipl_read(&v30)).clone()).wrapping_add((*aipl_read(&v36)).clone()));
+            let __pm0 = (*aipl_read(&v37)).clone(); let __pm1 = (*aipl_read(&v35)).clone(); v30 = Some(__pm0); v31 = Some(__pm1); pc = 6;
+        }
+        9 => {
+            return (*aipl_read(&v31)).clone();
+        }
+        10 => {
+            v38 = Some(2i64);
+            v39 = Some(((*aipl_read(&v0)).clone()) == ((*aipl_read(&v38)).clone()));
+            if (*aipl_read(&v39)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        11 => {
+            v40 = Some(((*aipl_read(&v20)).clone()).len() as i64);
+            v41 = Some(0i64);
+            let __pm0 = (*aipl_read(&v41)).clone(); let __pm1 = (*aipl_read(&v21)).clone(); v42 = Some(__pm0); v43 = Some(__pm1); pc = 13;
+        }
+        12 => {
+             pc = 21;
+        }
+        13 => {
+            v44 = Some(((*aipl_read(&v42)).clone()) < ((*aipl_read(&v40)).clone()));
+            if (*aipl_read(&v44)).clone() {  pc = 14; } else {  pc = 16; }
+        }
+        14 => {
+            v45 = Some(((*aipl_read(&v20)).clone())[((*aipl_read(&v42)).clone()) as usize].clone());
+            v46 = Some(((*aipl_read(&v20)).clone()).len() as i64);
+            v47 = Some(0i64);
+            let __pm0 = (*aipl_read(&v47)).clone(); let __pm1 = (*aipl_read(&v43)).clone(); v48 = Some(__pm0); v49 = Some(__pm1); pc = 17;
+        }
+        15 => {
+            v56 = Some(1i64);
+            v57 = Some(((*aipl_read(&v42)).clone()).wrapping_add((*aipl_read(&v56)).clone()));
+            let __pm0 = (*aipl_read(&v57)).clone(); let __pm1 = (*aipl_read(&v49)).clone(); v42 = Some(__pm0); v43 = Some(__pm1); pc = 13;
+        }
+        16 => {
+            return (*aipl_read(&v43)).clone();
+        }
+        17 => {
+            v50 = Some(((*aipl_read(&v48)).clone()) < ((*aipl_read(&v46)).clone()));
+            if (*aipl_read(&v50)).clone() {  pc = 18; } else {  pc = 20; }
+        }
+        18 => {
+            v51 = Some(((*aipl_read(&v20)).clone())[((*aipl_read(&v48)).clone()) as usize].clone());
+            v52 = Some(vec![(*aipl_read(&v45)).clone(), (*aipl_read(&v51)).clone()]);
+            v53 = Some({ let mut tmp = (*aipl_read(&v49)).clone(); tmp.push((*aipl_read(&v52)).clone()); tmp });
+             pc = 19;
+        }
+        19 => {
+            v54 = Some(1i64);
+            v55 = Some(((*aipl_read(&v48)).clone()).wrapping_add((*aipl_read(&v54)).clone()));
+            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v53)).clone(); v48 = Some(__pm0); v49 = Some(__pm1); pc = 17;
+        }
+        20 => {
+             pc = 15;
+        }
+        21 => {
+            v58 = Some(2685821657736338717i64);
+            v59 = Some(0i64);
+            let __pm0 = (*aipl_read(&v59)).clone(); let __pm1 = (*aipl_read(&v58)).clone(); let __pm2 = (*aipl_read(&v21)).clone(); v60 = Some(__pm0); v61 = Some(__pm1); v62 = Some(__pm2); pc = 22;
+        }
+        22 => {
+            v63 = Some(64i64);
+            v64 = Some(((*aipl_read(&v60)).clone()) < ((*aipl_read(&v63)).clone()));
+            if (*aipl_read(&v64)).clone() {  pc = 23; } else {  pc = 24; }
+        }
+        23 => {
+            v65 = Some(vec![]);
+            v66 = Some(0i64);
+            let __pm0 = (*aipl_read(&v66)).clone(); let __pm1 = (*aipl_read(&v61)).clone(); let __pm2 = (*aipl_read(&v65)).clone(); v67 = Some(__pm0); v68 = Some(__pm1); v69 = Some(__pm2); pc = 25;
+        }
+        24 => {
+            return (*aipl_read(&v62)).clone();
+        }
+        25 => {
+            v70 = Some(((*aipl_read(&v67)).clone()) < ((*aipl_read(&v0)).clone()));
+            if (*aipl_read(&v70)).clone() {  pc = 26; } else {  pc = 27; }
+        }
+        26 => {
+            v71 = Some(6364136223846793005i64);
+            v72 = Some(((*aipl_read(&v68)).clone()).wrapping_mul((*aipl_read(&v71)).clone()));
+            v73 = Some(1442695040888963407i64);
+            v74 = Some(((*aipl_read(&v72)).clone()).wrapping_add((*aipl_read(&v73)).clone()));
+            v75 = Some({ let mut tmp = (*aipl_read(&v69)).clone(); tmp.push((*aipl_read(&v74)).clone()); tmp });
+            v76 = Some(1i64);
+            v77 = Some(((*aipl_read(&v67)).clone()).wrapping_add((*aipl_read(&v76)).clone()));
+            let __pm0 = (*aipl_read(&v77)).clone(); let __pm1 = (*aipl_read(&v74)).clone(); let __pm2 = (*aipl_read(&v75)).clone(); v67 = Some(__pm0); v68 = Some(__pm1); v69 = Some(__pm2); pc = 25;
+        }
+        27 => {
+            v78 = Some({ let mut tmp = (*aipl_read(&v62)).clone(); tmp.push((*aipl_read(&v69)).clone()); tmp });
+            v79 = Some(1i64);
+            v80 = Some(((*aipl_read(&v60)).clone()).wrapping_add((*aipl_read(&v79)).clone()));
+            let __pm0 = (*aipl_read(&v80)).clone(); let __pm1 = (*aipl_read(&v68)).clone(); let __pm2 = (*aipl_read(&v78)).clone(); v60 = Some(__pm0); v61 = Some(__pm1); v62 = Some(__pm2); pc = 22;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_8_verifier_int_parameters(a_sigs: &Vec<T_8_semantic_SigEntry>, a_target: &String) -> bool {
+let mut v0: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v1: Option<String> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<bool> = None;
+let mut v6: Option<T_8_semantic_SigEntry> = None;
+let mut v7: Option<String> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<Vec<T_3_ast_Ty>> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<T_3_ast_Ty> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<i64> = None;
+let mut v18: Option<i64> = None;
+let mut v19: Option<T_3_ast_Ty> = None;
+let mut v20: Option<bool> = None;
+let mut v21: Option<bool> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<bool> = None;
+v0 = Some((*a_sigs).clone());
+v1 = Some((*a_target).clone());
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v2 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v3 = Some(0i64);
+            let __pm0 = (*aipl_read(&v3)).clone(); v4 = Some(__pm0); pc = 1;
+        }
+        1 => {
+            v5 = Some(((*aipl_read(&v4)).clone()) < ((*aipl_read(&v2)).clone()));
+            if (*aipl_read(&v5)).clone() {  pc = 2; } else {  pc = 4; }
+        }
+        2 => {
+            v6 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v4)).clone()) as usize].clone());
+            v7 = Some(((*aipl_read(&v6)).clone()).name.clone());
+            v8 = Some(((*aipl_read(&v7)).clone()) == ((*aipl_read(&v1)).clone()));
+            if (*aipl_read(&v8)).clone() {  pc = 5; } else {  pc = 6; }
+        }
+        3 => {
+            v22 = Some(1i64);
+            v23 = Some(((*aipl_read(&v4)).clone()).wrapping_add((*aipl_read(&v22)).clone()));
+            let __pm0 = (*aipl_read(&v23)).clone(); v4 = Some(__pm0); pc = 1;
+        }
+        4 => {
+            v24 = Some(false);
+            return (*aipl_read(&v24)).clone();
+        }
+        5 => {
+            v9 = Some(((*aipl_read(&v6)).clone()).params.clone());
+            v10 = Some(((*aipl_read(&v9)).clone()).len() as i64);
+            v11 = Some(0i64);
+            let __pm0 = (*aipl_read(&v11)).clone(); v12 = Some(__pm0); pc = 7;
+        }
+        6 => {
+             pc = 16;
+        }
+        7 => {
+            v13 = Some(((*aipl_read(&v12)).clone()) < ((*aipl_read(&v10)).clone()));
+            if (*aipl_read(&v13)).clone() {  pc = 8; } else {  pc = 10; }
+        }
+        8 => {
+            v14 = Some(((*aipl_read(&v9)).clone())[((*aipl_read(&v12)).clone()) as usize].clone());
+            match (*aipl_read(&v14)).clone() {T_3_ast_Ty::tint => {  pc = 11; } _ => {  pc = 12; } }
+        }
+        9 => {
+            v17 = Some(1i64);
+            v18 = Some(((*aipl_read(&v12)).clone()).wrapping_add((*aipl_read(&v17)).clone()));
+            let __pm0 = (*aipl_read(&v18)).clone(); v12 = Some(__pm0); pc = 7;
+        }
+        10 => {
+            v19 = Some(((*aipl_read(&v6)).clone()).ret.clone());
+            match (*aipl_read(&v19)).clone() {T_3_ast_Ty::tint => {  pc = 14; } _ => {  pc = 15; } }
+        }
+        11 => {
+            v15 = Some(0i64);
+             pc = 13;
+        }
+        12 => {
+            v16 = Some(false);
+            return (*aipl_read(&v16)).clone();
+        }
+        13 => {
+             pc = 9;
+        }
+        14 => {
+            v20 = Some(true);
+            return (*aipl_read(&v20)).clone();
+        }
+        15 => {
+            v21 = Some(false);
+            return (*aipl_read(&v21)).clone();
+        }
+        16 => {
              pc = 3;
         }
         _ => aipl_trap("invalid pc"),
@@ -37974,28 +47903,593 @@ loop {
     }
 }
 }
-fn f_8_verifier_is_unknown_marker(a_e: &T_3_ast_Expr) -> bool {
-let mut v0: Option<T_3_ast_Expr> = None;
-let mut v1: Option<String> = None;
-let mut v2: Option<String> = None;
-let mut v3: Option<bool> = None;
-let mut v4: Option<bool> = None;
-v0 = Some((*a_e).clone());
+fn f_8_verifier_opaque() -> T_3_ast_Expr {
+let mut v0: Option<String> = None;
+let mut v1: Option<Vec<T_3_ast_Expr>> = None;
+let mut v2: Option<T_3_ast_Expr> = None;
 let mut pc: usize = 0;
 loop {
     match pc {
         0 => {
-            match (*aipl_read(&v0)).clone() {T_3_ast_Expr::evar(..) => {  pc = 1; } _ => {  pc = 2; } }
+            v0 = Some(String::from(""));
+            v1 = Some(vec![]);
+            v2 = Some(T_3_ast_Expr::ecall((*aipl_read(&v0)).clone(), (*aipl_read(&v1)).clone()));
+            return (*aipl_read(&v2)).clone();
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_8_verifier_proof_block(a_body: &Vec<T_3_ast_Stmt>, a_initial: &T_8_verifier_ProofPath, a_depth: i64) -> Vec<T_8_verifier_ProofPath> {
+let mut v0: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v1: Option<T_8_verifier_ProofPath> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<i64> = None;
+let mut v4: Option<bool> = None;
+let mut v5: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v6: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v7: Option<Vec<T_3_ast_Expr>> = None;
+let mut v8: Option<bool> = None;
+let mut v9: Option<T_8_verifier_ProofPath> = None;
+let mut v10: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v11: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v12: Option<i64> = None;
+let mut v13: Option<i64> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v16: Option<bool> = None;
+let mut v17: Option<T_3_ast_Stmt> = None;
+let mut v18: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<i64> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<T_8_verifier_ProofPath> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<Vec<T_3_ast_Expr>> = None;
+let mut v27: Option<i64> = None;
+let mut v28: Option<i64> = None;
+let mut v29: Option<bool> = None;
+let mut v30: Option<bool> = None;
+let mut v31: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v32: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<T_8_verifier_ProofPath> = None;
+let mut v39: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v40: Option<i64> = None;
+let mut v41: Option<i64> = None;
+let mut v42: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<bool> = None;
+let mut v48: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v49: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v50: Option<Vec<T_3_ast_Expr>> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<T_8_verifier_ProofPath> = None;
+let mut v53: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<i64> = None;
+let mut v59: Option<i64> = None;
+let mut v60: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v61: Option<bool> = None;
+let mut v62: Option<T_8_verifier_ProofPath> = None;
+let mut v63: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v64: Option<i64> = None;
+let mut v65: Option<i64> = None;
+let mut v66: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v67: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v68: Option<i64> = None;
+let mut v69: Option<bool> = None;
+let mut v70: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v71: Option<i64> = None;
+let mut v72: Option<i64> = None;
+let mut v73: Option<bool> = None;
+let mut v74: Option<bool> = None;
+let mut v75: Option<bool> = None;
+let mut v76: Option<T_8_verifier_BindPair> = None;
+let mut v77: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v81: Option<Vec<T_3_ast_Expr>> = None;
+let mut v82: Option<bool> = None;
+let mut v83: Option<T_8_verifier_ProofPath> = None;
+let mut v84: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v85: Option<i64> = None;
+let mut v86: Option<i64> = None;
+v0 = Some((*a_body).clone());
+v1 = Some((*a_initial).clone());
+v2 = Some(a_depth);
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            v3 = Some(64i64);
+            v4 = Some(((*aipl_read(&v2)).clone()) > ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v4)).clone() {  pc = 1; } else {  pc = 2; }
         }
         1 => {
-            v1 = Some(match aipl_read(&v0) { T_3_ast_Expr::evar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v2 = Some(String::from("__unknown__"));
-            v3 = Some(((*aipl_read(&v1)).clone()) == ((*aipl_read(&v2)).clone()));
-            return (*aipl_read(&v3)).clone();
+            v5 = Some(((*aipl_read(&v1)).clone()).conditions.clone());
+            v6 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v7 = Some(vec![]);
+            v8 = Some(true);
+            v9 = Some(T_8_verifier_ProofPath { conditions: (*aipl_read(&v5)).clone(), binds: (*aipl_read(&v6)).clone(), returns: (*aipl_read(&v7)).clone(), unknown: (*aipl_read(&v8)).clone() });
+            v10 = Some(vec![(*aipl_read(&v9)).clone()]);
+            return (*aipl_read(&v10)).clone();
         }
         2 => {
-            v4 = Some(false);
-            return (*aipl_read(&v4)).clone();
+             pc = 3;
+        }
+        3 => {
+            v11 = Some(vec![(*aipl_read(&v1)).clone()]);
+            v12 = Some(((*aipl_read(&v0)).clone()).len() as i64);
+            v13 = Some(0i64);
+            let __pm0 = (*aipl_read(&v13)).clone(); let __pm1 = (*aipl_read(&v11)).clone(); v14 = Some(__pm0); v15 = Some(__pm1); pc = 4;
+        }
+        4 => {
+            v16 = Some(((*aipl_read(&v14)).clone()) < ((*aipl_read(&v12)).clone()));
+            if (*aipl_read(&v16)).clone() {  pc = 5; } else {  pc = 7; }
+        }
+        5 => {
+            v17 = Some(((*aipl_read(&v0)).clone())[((*aipl_read(&v14)).clone()) as usize].clone());
+            v18 = Some(vec![]);
+            v19 = Some(((*aipl_read(&v15)).clone()).len() as i64);
+            v20 = Some(0i64);
+            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 8;
+        }
+        6 => {
+            v54 = Some(1i64);
+            v55 = Some(((*aipl_read(&v14)).clone()).wrapping_add((*aipl_read(&v54)).clone()));
+            let __pm0 = (*aipl_read(&v55)).clone(); let __pm1 = (*aipl_read(&v22)).clone(); v14 = Some(__pm0); v15 = Some(__pm1); pc = 4;
+        }
+        7 => {
+            v56 = Some(vec![]);
+            v57 = Some(((*aipl_read(&v15)).clone()).len() as i64);
+            v58 = Some(0i64);
+            let __pm0 = (*aipl_read(&v58)).clone(); let __pm1 = (*aipl_read(&v56)).clone(); v59 = Some(__pm0); v60 = Some(__pm1); pc = 25;
+        }
+        8 => {
+            v23 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v19)).clone()));
+            if (*aipl_read(&v23)).clone() {  pc = 9; } else {  pc = 11; }
+        }
+        9 => {
+            v24 = Some(((*aipl_read(&v15)).clone())[((*aipl_read(&v21)).clone()) as usize].clone());
+            v25 = Some(((*aipl_read(&v24)).clone()).unknown);
+            if (*aipl_read(&v25)).clone() {  pc = 14; } else {  pc = 12; }
+        }
+        10 => {
+            v43 = Some(1i64);
+            v44 = Some(((*aipl_read(&v21)).clone()).wrapping_add((*aipl_read(&v43)).clone()));
+            let __pm0 = (*aipl_read(&v44)).clone(); let __pm1 = (*aipl_read(&v42)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 8;
+        }
+        11 => {
+            v45 = Some(((*aipl_read(&v22)).clone()).len() as i64);
+            v46 = Some(10000i64);
+            v47 = Some(((*aipl_read(&v45)).clone()) > ((*aipl_read(&v46)).clone()));
+            if (*aipl_read(&v47)).clone() {  pc = 22; } else {  pc = 23; }
+        }
+        12 => {
+            v26 = Some(((*aipl_read(&v24)).clone()).returns.clone());
+            v27 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v28 = Some(0i64);
+            v29 = Some(((*aipl_read(&v27)).clone()) > ((*aipl_read(&v28)).clone()));
+            let __pm0 = (*aipl_read(&v29)).clone(); v30 = Some(__pm0); pc = 13;
+        }
+        13 => {
+            if (*aipl_read(&v30)).clone() {  pc = 15; } else {  pc = 16; }
+        }
+        14 => {
+            let __pm0 = (*aipl_read(&v25)).clone(); v30 = Some(__pm0); pc = 13;
+        }
+        15 => {
+            v31 = Some({ let mut tmp = (*aipl_read(&v22)).clone(); tmp.push((*aipl_read(&v24)).clone()); tmp });
+            let __pm0 = (*aipl_read(&v31)).clone(); v42 = Some(__pm0); pc = 21;
+        }
+        16 => {
+            v32 = Some(f_8_verifier_proof_stmt(aipl_read(&v17), aipl_read(&v24), (*aipl_read(&v2)).clone()));
+            v33 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v34 = Some(0i64);
+            let __pm0 = (*aipl_read(&v34)).clone(); let __pm1 = (*aipl_read(&v22)).clone(); v35 = Some(__pm0); v36 = Some(__pm1); pc = 17;
+        }
+        17 => {
+            v37 = Some(((*aipl_read(&v35)).clone()) < ((*aipl_read(&v33)).clone()));
+            if (*aipl_read(&v37)).clone() {  pc = 18; } else {  pc = 20; }
+        }
+        18 => {
+            v38 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v35)).clone()) as usize].clone());
+            v39 = Some({ let mut tmp = (*aipl_read(&v36)).clone(); tmp.push((*aipl_read(&v38)).clone()); tmp });
+             pc = 19;
+        }
+        19 => {
+            v40 = Some(1i64);
+            v41 = Some(((*aipl_read(&v35)).clone()).wrapping_add((*aipl_read(&v40)).clone()));
+            let __pm0 = (*aipl_read(&v41)).clone(); let __pm1 = (*aipl_read(&v39)).clone(); v35 = Some(__pm0); v36 = Some(__pm1); pc = 17;
+        }
+        20 => {
+            let __pm0 = (*aipl_read(&v36)).clone(); v42 = Some(__pm0); pc = 21;
+        }
+        21 => {
+             pc = 10;
+        }
+        22 => {
+            v48 = Some(((*aipl_read(&v1)).clone()).conditions.clone());
+            v49 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v50 = Some(vec![]);
+            v51 = Some(true);
+            v52 = Some(T_8_verifier_ProofPath { conditions: (*aipl_read(&v48)).clone(), binds: (*aipl_read(&v49)).clone(), returns: (*aipl_read(&v50)).clone(), unknown: (*aipl_read(&v51)).clone() });
+            v53 = Some(vec![(*aipl_read(&v52)).clone()]);
+            return (*aipl_read(&v53)).clone();
+        }
+        23 => {
+             pc = 24;
+        }
+        24 => {
+             pc = 6;
+        }
+        25 => {
+            v61 = Some(((*aipl_read(&v59)).clone()) < ((*aipl_read(&v57)).clone()));
+            if (*aipl_read(&v61)).clone() {  pc = 26; } else {  pc = 28; }
+        }
+        26 => {
+            v62 = Some(((*aipl_read(&v15)).clone())[((*aipl_read(&v59)).clone()) as usize].clone());
+            v63 = Some(vec![]);
+            v64 = Some(0i64);
+            let __pm0 = (*aipl_read(&v64)).clone(); let __pm1 = (*aipl_read(&v63)).clone(); v65 = Some(__pm0); v66 = Some(__pm1); pc = 29;
+        }
+        27 => {
+            v85 = Some(1i64);
+            v86 = Some(((*aipl_read(&v59)).clone()).wrapping_add((*aipl_read(&v85)).clone()));
+            let __pm0 = (*aipl_read(&v86)).clone(); let __pm1 = (*aipl_read(&v84)).clone(); v59 = Some(__pm0); v60 = Some(__pm1); pc = 25;
+        }
+        28 => {
+            return (*aipl_read(&v60)).clone();
+        }
+        29 => {
+            v67 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v68 = Some(((*aipl_read(&v67)).clone()).len() as i64);
+            v69 = Some(((*aipl_read(&v65)).clone()) < ((*aipl_read(&v68)).clone()));
+            if (*aipl_read(&v69)).clone() {  pc = 30; } else {  pc = 31; }
+        }
+        30 => {
+            v70 = Some(((*aipl_read(&v62)).clone()).binds.clone());
+            v71 = Some(((*aipl_read(&v70)).clone()).len() as i64);
+            v72 = Some(0i64);
+            v73 = Some(((*aipl_read(&v65)).clone()) < ((*aipl_read(&v72)).clone()));
+            v74 = Some(((*aipl_read(&v65)).clone()) >= ((*aipl_read(&v71)).clone()));
+            v75 = Some(((*aipl_read(&v73)).clone()) || ((*aipl_read(&v74)).clone()));
+            if (*aipl_read(&v75)).clone() {  pc = 32; } else {  pc = 33; }
+        }
+        31 => {
+            v80 = Some(((*aipl_read(&v62)).clone()).conditions.clone());
+            v81 = Some(((*aipl_read(&v62)).clone()).returns.clone());
+            v82 = Some(((*aipl_read(&v62)).clone()).unknown);
+            v83 = Some(T_8_verifier_ProofPath { conditions: (*aipl_read(&v80)).clone(), binds: (*aipl_read(&v66)).clone(), returns: (*aipl_read(&v81)).clone(), unknown: (*aipl_read(&v82)).clone() });
+            v84 = Some({ let mut tmp = (*aipl_read(&v60)).clone(); tmp.push((*aipl_read(&v83)).clone()); tmp });
+             pc = 27;
+        }
+        32 => {
+            aipl_trap("index out of bounds");
+        }
+        33 => {
+            v76 = Some(((*aipl_read(&v70)).clone())[((*aipl_read(&v65)).clone()) as usize].clone());
+            v77 = Some({ let mut tmp = (*aipl_read(&v66)).clone(); tmp.push((*aipl_read(&v76)).clone()); tmp });
+            v78 = Some(1i64);
+            v79 = Some(((*aipl_read(&v65)).clone()).wrapping_add((*aipl_read(&v78)).clone()));
+            let __pm0 = (*aipl_read(&v79)).clone(); let __pm1 = (*aipl_read(&v77)).clone(); v65 = Some(__pm0); v66 = Some(__pm1); pc = 29;
+        }
+        _ => aipl_trap("invalid pc"),
+    }
+}
+}
+fn f_8_verifier_proof_stmt(a_s: &T_3_ast_Stmt, a_path: &T_8_verifier_ProofPath, a_depth: i64) -> Vec<T_8_verifier_ProofPath> {
+let mut v0: Option<T_3_ast_Stmt> = None;
+let mut v1: Option<T_8_verifier_ProofPath> = None;
+let mut v2: Option<i64> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<T_3_ast_Ty> = None;
+let mut v5: Option<Vec<T_3_ast_Expr>> = None;
+let mut v6: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<i64> = None;
+let mut v10: Option<bool> = None;
+let mut v11: Option<bool> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<T_3_ast_Expr> = None;
+let mut v14: Option<T_3_ast_Expr> = None;
+let mut v15: Option<T_8_verifier_BindPair> = None;
+let mut v16: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v17: Option<T_8_verifier_ProofPath> = None;
+let mut v18: Option<String> = None;
+let mut v19: Option<Vec<T_3_ast_Expr>> = None;
+let mut v20: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<i64> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<bool> = None;
+let mut v26: Option<bool> = None;
+let mut v27: Option<T_3_ast_Expr> = None;
+let mut v28: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v29: Option<T_3_ast_Expr> = None;
+let mut v30: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v31: Option<T_8_verifier_ProofPath> = None;
+let mut v32: Option<Vec<T_3_ast_Expr>> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<i64> = None;
+let mut v35: Option<i64> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<bool> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<T_3_ast_Expr> = None;
+let mut v40: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v41: Option<T_3_ast_Expr> = None;
+let mut v42: Option<Vec<T_3_ast_Expr>> = None;
+let mut v43: Option<T_8_verifier_ProofPath> = None;
+let mut v44: Option<Vec<T_3_ast_Expr>> = None;
+let mut v45: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v46: Option<Vec<T_3_ast_Stmt>> = None;
+let mut v47: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<bool> = None;
+let mut v53: Option<bool> = None;
+let mut v54: Option<T_3_ast_Expr> = None;
+let mut v55: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v56: Option<T_3_ast_Expr> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<T_8_verifier_ProofCondition> = None;
+let mut v59: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v60: Option<T_8_verifier_ProofPath> = None;
+let mut v61: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v62: Option<i64> = None;
+let mut v63: Option<i64> = None;
+let mut v64: Option<i64> = None;
+let mut v65: Option<bool> = None;
+let mut v66: Option<bool> = None;
+let mut v67: Option<bool> = None;
+let mut v68: Option<T_3_ast_Expr> = None;
+let mut v69: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v70: Option<T_3_ast_Expr> = None;
+let mut v71: Option<bool> = None;
+let mut v72: Option<T_8_verifier_ProofCondition> = None;
+let mut v73: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v74: Option<T_8_verifier_ProofPath> = None;
+let mut v75: Option<i64> = None;
+let mut v76: Option<i64> = None;
+let mut v77: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v78: Option<i64> = None;
+let mut v79: Option<i64> = None;
+let mut v80: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v81: Option<i64> = None;
+let mut v82: Option<i64> = None;
+let mut v83: Option<i64> = None;
+let mut v84: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v85: Option<bool> = None;
+let mut v86: Option<T_8_verifier_ProofPath> = None;
+let mut v87: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v88: Option<i64> = None;
+let mut v89: Option<i64> = None;
+let mut v90: Option<String> = None;
+let mut v91: Option<Vec<T_3_ast_Expr>> = None;
+let mut v92: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v93: Option<T_3_ast_Expr> = None;
+let mut v94: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v95: Option<T_8_verifier_ProofPath> = None;
+let mut v96: Option<String> = None;
+let mut v97: Option<String> = None;
+let mut v98: Option<Vec<T_3_ast_Expr>> = None;
+let mut v99: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v100: Option<T_3_ast_Expr> = None;
+let mut v101: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v102: Option<T_8_verifier_ProofPath> = None;
+let mut v103: Option<String> = None;
+let mut v104: Option<Vec<T_3_ast_Expr>> = None;
+let mut v105: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v106: Option<T_3_ast_Expr> = None;
+let mut v107: Option<Vec<T_8_verifier_BindPair>> = None;
+let mut v108: Option<T_8_verifier_ProofPath> = None;
+let mut v109: Option<bool> = None;
+let mut v110: Option<T_8_verifier_ProofPath> = None;
+let mut v111: Option<T_8_verifier_ProofPath> = None;
+let mut v112: Option<Vec<T_8_verifier_ProofPath>> = None;
+v0 = Some((*a_s).clone());
+v1 = Some((*a_path).clone());
+v2 = Some(a_depth);
+let mut pc: usize = 0;
+loop {
+    match pc {
+        0 => {
+            match (*aipl_read(&v0)).clone() {T_3_ast_Stmt::slet(..) => {  pc = 1; } T_3_ast_Stmt::ssetvar(..) => {  pc = 2; } T_3_ast_Stmt::sreturn(..) => {  pc = 3; } T_3_ast_Stmt::sif(..) => {  pc = 4; } T_3_ast_Stmt::ssetindex(..) => {  pc = 5; } T_3_ast_Stmt::ssetfield(..) => {  pc = 6; } T_3_ast_Stmt::spush(..) => {  pc = 7; } _ => {  pc = 8; } }
+        }
+        1 => {
+            v3 = Some(match aipl_read(&v0) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v4 = Some(match aipl_read(&v0) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v5 = Some(match aipl_read(&v0) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v6 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v7 = Some(0i64);
+            v8 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v9 = Some(0i64);
+            v10 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v9)).clone()));
+            v11 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v8)).clone()));
+            v12 = Some(((*aipl_read(&v10)).clone()) || ((*aipl_read(&v11)).clone()));
+            if (*aipl_read(&v12)).clone() {  pc = 9; } else {  pc = 10; }
+        }
+        2 => {
+            v18 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v19 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v20 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v21 = Some(0i64);
+            v22 = Some(((*aipl_read(&v19)).clone()).len() as i64);
+            v23 = Some(0i64);
+            v24 = Some(((*aipl_read(&v21)).clone()) < ((*aipl_read(&v23)).clone()));
+            v25 = Some(((*aipl_read(&v21)).clone()) >= ((*aipl_read(&v22)).clone()));
+            v26 = Some(((*aipl_read(&v24)).clone()) || ((*aipl_read(&v25)).clone()));
+            if (*aipl_read(&v26)).clone() {  pc = 11; } else {  pc = 12; }
+        }
+        3 => {
+            v32 = Some(match aipl_read(&v0) { T_3_ast_Stmt::sreturn(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v33 = Some(0i64);
+            v34 = Some(((*aipl_read(&v32)).clone()).len() as i64);
+            v35 = Some(0i64);
+            v36 = Some(((*aipl_read(&v33)).clone()) < ((*aipl_read(&v35)).clone()));
+            v37 = Some(((*aipl_read(&v33)).clone()) >= ((*aipl_read(&v34)).clone()));
+            v38 = Some(((*aipl_read(&v36)).clone()) || ((*aipl_read(&v37)).clone()));
+            if (*aipl_read(&v38)).clone() {  pc = 13; } else {  pc = 14; }
+        }
+        4 => {
+            v44 = Some(match aipl_read(&v0) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v45 = Some(match aipl_read(&v0) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v46 = Some(match aipl_read(&v0) { T_3_ast_Stmt::sif(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v47 = Some(((*aipl_read(&v1)).clone()).conditions.clone());
+            v48 = Some(0i64);
+            v49 = Some(((*aipl_read(&v44)).clone()).len() as i64);
+            v50 = Some(0i64);
+            v51 = Some(((*aipl_read(&v48)).clone()) < ((*aipl_read(&v50)).clone()));
+            v52 = Some(((*aipl_read(&v48)).clone()) >= ((*aipl_read(&v49)).clone()));
+            v53 = Some(((*aipl_read(&v51)).clone()) || ((*aipl_read(&v52)).clone()));
+            if (*aipl_read(&v53)).clone() {  pc = 15; } else {  pc = 16; }
+        }
+        5 => {
+            v90 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetindex(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v91 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetindex(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v92 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v93 = Some(f_8_verifier_opaque());
+            v94 = Some(f_8_verifier_bind_set(aipl_read(&v92), aipl_read(&v90), aipl_read(&v93)));
+            v95 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.binds = (*aipl_read(&v94)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v95)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        6 => {
+            v96 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v97 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v98 = Some(match aipl_read(&v0) { T_3_ast_Stmt::ssetfield(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
+            v99 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v100 = Some(f_8_verifier_opaque());
+            v101 = Some(f_8_verifier_bind_set(aipl_read(&v99), aipl_read(&v96), aipl_read(&v100)));
+            v102 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.binds = (*aipl_read(&v101)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v102)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        7 => {
+            v103 = Some(match aipl_read(&v0) { T_3_ast_Stmt::spush(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v104 = Some(match aipl_read(&v0) { T_3_ast_Stmt::spush(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v105 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v106 = Some(f_8_verifier_opaque());
+            v107 = Some(f_8_verifier_bind_set(aipl_read(&v105), aipl_read(&v103), aipl_read(&v106)));
+            v108 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.binds = (*aipl_read(&v107)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v108)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        8 => {
+            v109 = Some(true);
+            v110 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.unknown = (*aipl_read(&v109)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v110)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        9 => {
+            aipl_trap("index out of bounds");
+        }
+        10 => {
+            v13 = Some(((*aipl_read(&v5)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v14 = Some(f_8_verifier_subst(aipl_read(&v13), aipl_read(&v6)));
+            v15 = Some(T_8_verifier_BindPair { name: (*aipl_read(&v3)).clone(), expr: (*aipl_read(&v14)).clone() });
+            v16 = Some({ let mut tmp = (*aipl_read(&v6)).clone(); tmp.push((*aipl_read(&v15)).clone()); tmp });
+            v17 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.binds = (*aipl_read(&v16)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v17)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        11 => {
+            aipl_trap("index out of bounds");
+        }
+        12 => {
+            v27 = Some(((*aipl_read(&v19)).clone())[((*aipl_read(&v21)).clone()) as usize].clone());
+            v28 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v29 = Some(f_8_verifier_subst(aipl_read(&v27), aipl_read(&v28)));
+            v30 = Some(f_8_verifier_bind_set(aipl_read(&v20), aipl_read(&v18), aipl_read(&v29)));
+            v31 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.binds = (*aipl_read(&v30)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v31)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        13 => {
+            aipl_trap("index out of bounds");
+        }
+        14 => {
+            v39 = Some(((*aipl_read(&v32)).clone())[((*aipl_read(&v33)).clone()) as usize].clone());
+            v40 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v41 = Some(f_8_verifier_subst(aipl_read(&v39), aipl_read(&v40)));
+            v42 = Some(vec![(*aipl_read(&v41)).clone()]);
+            v43 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.returns = (*aipl_read(&v42)).clone(); tmp });
+            let __pm0 = (*aipl_read(&v43)).clone(); v111 = Some(__pm0); pc = 23;
+        }
+        15 => {
+            aipl_trap("index out of bounds");
+        }
+        16 => {
+            v54 = Some(((*aipl_read(&v44)).clone())[((*aipl_read(&v48)).clone()) as usize].clone());
+            v55 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v56 = Some(f_8_verifier_subst(aipl_read(&v54), aipl_read(&v55)));
+            v57 = Some(true);
+            v58 = Some(T_8_verifier_ProofCondition { expr: (*aipl_read(&v56)).clone(), taken: (*aipl_read(&v57)).clone() });
+            v59 = Some({ let mut tmp = (*aipl_read(&v47)).clone(); tmp.push((*aipl_read(&v58)).clone()); tmp });
+            v60 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.conditions = (*aipl_read(&v59)).clone(); tmp });
+            v61 = Some(((*aipl_read(&v1)).clone()).conditions.clone());
+            v62 = Some(0i64);
+            v63 = Some(((*aipl_read(&v44)).clone()).len() as i64);
+            v64 = Some(0i64);
+            v65 = Some(((*aipl_read(&v62)).clone()) < ((*aipl_read(&v64)).clone()));
+            v66 = Some(((*aipl_read(&v62)).clone()) >= ((*aipl_read(&v63)).clone()));
+            v67 = Some(((*aipl_read(&v65)).clone()) || ((*aipl_read(&v66)).clone()));
+            if (*aipl_read(&v67)).clone() {  pc = 17; } else {  pc = 18; }
+        }
+        17 => {
+            aipl_trap("index out of bounds");
+        }
+        18 => {
+            v68 = Some(((*aipl_read(&v44)).clone())[((*aipl_read(&v62)).clone()) as usize].clone());
+            v69 = Some(((*aipl_read(&v1)).clone()).binds.clone());
+            v70 = Some(f_8_verifier_subst(aipl_read(&v68), aipl_read(&v69)));
+            v71 = Some(false);
+            v72 = Some(T_8_verifier_ProofCondition { expr: (*aipl_read(&v70)).clone(), taken: (*aipl_read(&v71)).clone() });
+            v73 = Some({ let mut tmp = (*aipl_read(&v61)).clone(); tmp.push((*aipl_read(&v72)).clone()); tmp });
+            v74 = Some({ let mut tmp = (*aipl_read(&v1)).clone(); tmp.conditions = (*aipl_read(&v73)).clone(); tmp });
+            v75 = Some(1i64);
+            v76 = Some(((*aipl_read(&v2)).clone()).wrapping_add((*aipl_read(&v75)).clone()));
+            v77 = Some(f_8_verifier_proof_block(aipl_read(&v45), aipl_read(&v60), (*aipl_read(&v76)).clone()));
+            v78 = Some(1i64);
+            v79 = Some(((*aipl_read(&v2)).clone()).wrapping_add((*aipl_read(&v78)).clone()));
+            v80 = Some(f_8_verifier_proof_block(aipl_read(&v46), aipl_read(&v74), (*aipl_read(&v79)).clone()));
+            v81 = Some(((*aipl_read(&v80)).clone()).len() as i64);
+            v82 = Some(0i64);
+            let __pm0 = (*aipl_read(&v82)).clone(); let __pm1 = (*aipl_read(&v77)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 19;
+        }
+        19 => {
+            v85 = Some(((*aipl_read(&v83)).clone()) < ((*aipl_read(&v81)).clone()));
+            if (*aipl_read(&v85)).clone() {  pc = 20; } else {  pc = 22; }
+        }
+        20 => {
+            v86 = Some(((*aipl_read(&v80)).clone())[((*aipl_read(&v83)).clone()) as usize].clone());
+            v87 = Some({ let mut tmp = (*aipl_read(&v84)).clone(); tmp.push((*aipl_read(&v86)).clone()); tmp });
+             pc = 21;
+        }
+        21 => {
+            v88 = Some(1i64);
+            v89 = Some(((*aipl_read(&v83)).clone()).wrapping_add((*aipl_read(&v88)).clone()));
+            let __pm0 = (*aipl_read(&v89)).clone(); let __pm1 = (*aipl_read(&v87)).clone(); v83 = Some(__pm0); v84 = Some(__pm1); pc = 19;
+        }
+        22 => {
+            return (*aipl_read(&v84)).clone();
+        }
+        23 => {
+            v112 = Some(vec![(*aipl_read(&v111)).clone()]);
+            return (*aipl_read(&v112)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }
@@ -38112,26 +48606,26 @@ let mut v3: Option<String> = None;
 let mut v4: Option<i64> = None;
 let mut v5: Option<i64> = None;
 let mut v6: Option<i64> = None;
-let mut v7: Option<bool> = None;
-let mut v8: Option<T_8_verifier_BindPair> = None;
-let mut v9: Option<String> = None;
-let mut v10: Option<bool> = None;
-let mut v11: Option<T_3_ast_Expr> = None;
-let mut v12: Option<i64> = None;
-let mut v13: Option<i64> = None;
-let mut v14: Option<String> = None;
-let mut v15: Option<Vec<T_3_ast_Expr>> = None;
-let mut v16: Option<Vec<T_3_ast_Expr>> = None;
-let mut v17: Option<i64> = None;
+let mut v7: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<bool> = None;
+let mut v10: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<bool> = None;
+let mut v14: Option<bool> = None;
+let mut v15: Option<T_8_verifier_BindPair> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<bool> = None;
 let mut v18: Option<i64> = None;
 let mut v19: Option<i64> = None;
 let mut v20: Option<bool> = None;
 let mut v21: Option<bool> = None;
 let mut v22: Option<bool> = None;
-let mut v23: Option<T_3_ast_Expr> = None;
+let mut v23: Option<T_8_verifier_BindPair> = None;
 let mut v24: Option<T_3_ast_Expr> = None;
-let mut v25: Option<Vec<T_3_ast_Expr>> = None;
-let mut v26: Option<T_3_ast_Expr> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<i64> = None;
 let mut v27: Option<String> = None;
 let mut v28: Option<Vec<T_3_ast_Expr>> = None;
 let mut v29: Option<Vec<T_3_ast_Expr>> = None;
@@ -38144,16 +48638,29 @@ let mut v35: Option<bool> = None;
 let mut v36: Option<T_3_ast_Expr> = None;
 let mut v37: Option<T_3_ast_Expr> = None;
 let mut v38: Option<Vec<T_3_ast_Expr>> = None;
-let mut v39: Option<i64> = None;
-let mut v40: Option<i64> = None;
-let mut v41: Option<i64> = None;
-let mut v42: Option<bool> = None;
-let mut v43: Option<bool> = None;
-let mut v44: Option<bool> = None;
-let mut v45: Option<T_3_ast_Expr> = None;
-let mut v46: Option<T_3_ast_Expr> = None;
-let mut v47: Option<Vec<T_3_ast_Expr>> = None;
-let mut v48: Option<T_3_ast_Expr> = None;
+let mut v39: Option<T_3_ast_Expr> = None;
+let mut v40: Option<String> = None;
+let mut v41: Option<Vec<T_3_ast_Expr>> = None;
+let mut v42: Option<Vec<T_3_ast_Expr>> = None;
+let mut v43: Option<i64> = None;
+let mut v44: Option<i64> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<bool> = None;
+let mut v47: Option<bool> = None;
+let mut v48: Option<bool> = None;
+let mut v49: Option<T_3_ast_Expr> = None;
+let mut v50: Option<T_3_ast_Expr> = None;
+let mut v51: Option<Vec<T_3_ast_Expr>> = None;
+let mut v52: Option<i64> = None;
+let mut v53: Option<i64> = None;
+let mut v54: Option<i64> = None;
+let mut v55: Option<bool> = None;
+let mut v56: Option<bool> = None;
+let mut v57: Option<bool> = None;
+let mut v58: Option<T_3_ast_Expr> = None;
+let mut v59: Option<T_3_ast_Expr> = None;
+let mut v60: Option<Vec<T_3_ast_Expr>> = None;
+let mut v61: Option<T_3_ast_Expr> = None;
 v0 = Some((*a_e).clone());
 v1 = Some((*a_binds).clone());
 let mut pc: usize = 0;
@@ -38169,24 +48676,13 @@ loop {
         2 => {
             v3 = Some(match aipl_read(&v0) { T_3_ast_Expr::evar(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
             v4 = Some(((*aipl_read(&v1)).clone()).len() as i64);
-            v5 = Some(0i64);
-            let __pm0 = (*aipl_read(&v5)).clone(); v6 = Some(__pm0); pc = 6;
+            v5 = Some(1i64);
+            v6 = Some(((*aipl_read(&v4)).clone()).wrapping_sub((*aipl_read(&v5)).clone()));
+            let __pm0 = (*aipl_read(&v6)).clone(); v7 = Some(__pm0); pc = 6;
         }
         3 => {
-            v14 = Some(match aipl_read(&v0) { T_3_ast_Expr::eun(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v15 = Some(match aipl_read(&v0) { T_3_ast_Expr::eun(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
-            v16 = Some(vec![]);
-            v17 = Some(0i64);
-            v18 = Some(((*aipl_read(&v15)).clone()).len() as i64);
-            v19 = Some(0i64);
-            v20 = Some(((*aipl_read(&v17)).clone()) < ((*aipl_read(&v19)).clone()));
-            v21 = Some(((*aipl_read(&v17)).clone()) >= ((*aipl_read(&v18)).clone()));
-            v22 = Some(((*aipl_read(&v20)).clone()) || ((*aipl_read(&v21)).clone()));
-            if (*aipl_read(&v22)).clone() {  pc = 13; } else {  pc = 14; }
-        }
-        4 => {
-            v27 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v28 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v27 = Some(match aipl_read(&v0) { T_3_ast_Expr::eun(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v28 = Some(match aipl_read(&v0) { T_3_ast_Expr::eun(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
             v29 = Some(vec![]);
             v30 = Some(0i64);
             v31 = Some(((*aipl_read(&v28)).clone()).len() as i64);
@@ -38194,79 +48690,112 @@ loop {
             v33 = Some(((*aipl_read(&v30)).clone()) < ((*aipl_read(&v32)).clone()));
             v34 = Some(((*aipl_read(&v30)).clone()) >= ((*aipl_read(&v31)).clone()));
             v35 = Some(((*aipl_read(&v33)).clone()) || ((*aipl_read(&v34)).clone()));
-            if (*aipl_read(&v35)).clone() {  pc = 15; } else {  pc = 16; }
+            if (*aipl_read(&v35)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        4 => {
+            v40 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
+            v41 = Some(match aipl_read(&v0) { T_3_ast_Expr::ebin(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
+            v42 = Some(vec![]);
+            v43 = Some(0i64);
+            v44 = Some(((*aipl_read(&v41)).clone()).len() as i64);
+            v45 = Some(0i64);
+            v46 = Some(((*aipl_read(&v43)).clone()) < ((*aipl_read(&v45)).clone()));
+            v47 = Some(((*aipl_read(&v43)).clone()) >= ((*aipl_read(&v44)).clone()));
+            v48 = Some(((*aipl_read(&v46)).clone()) || ((*aipl_read(&v47)).clone()));
+            if (*aipl_read(&v48)).clone() {  pc = 18; } else {  pc = 19; }
         }
         5 => {
             return (*aipl_read(&v0)).clone();
         }
         6 => {
-            v7 = Some(((*aipl_read(&v6)).clone()) < ((*aipl_read(&v4)).clone()));
-            if (*aipl_read(&v7)).clone() {  pc = 7; } else {  pc = 9; }
+            v8 = Some(0i64);
+            v9 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v8)).clone()));
+            if (*aipl_read(&v9)).clone() {  pc = 7; } else {  pc = 8; }
         }
         7 => {
-            v8 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v6)).clone()) as usize].clone());
-            v9 = Some(((*aipl_read(&v8)).clone()).name.clone());
-            v10 = Some(((*aipl_read(&v9)).clone()) == ((*aipl_read(&v3)).clone()));
-            if (*aipl_read(&v10)).clone() {  pc = 10; } else {  pc = 11; }
+            v10 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v11 = Some(0i64);
+            v12 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v11)).clone()));
+            v13 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v10)).clone()));
+            v14 = Some(((*aipl_read(&v12)).clone()) || ((*aipl_read(&v13)).clone()));
+            if (*aipl_read(&v14)).clone() {  pc = 9; } else {  pc = 10; }
         }
         8 => {
-            v12 = Some(1i64);
-            v13 = Some(((*aipl_read(&v6)).clone()).wrapping_add((*aipl_read(&v12)).clone()));
-            let __pm0 = (*aipl_read(&v13)).clone(); v6 = Some(__pm0); pc = 6;
-        }
-        9 => {
             return (*aipl_read(&v0)).clone();
         }
+        9 => {
+            aipl_trap("index out of bounds");
+        }
         10 => {
-            v11 = Some(((*aipl_read(&v8)).clone()).expr.clone());
-            return (*aipl_read(&v11)).clone();
+            v15 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v16 = Some(((*aipl_read(&v15)).clone()).name.clone());
+            v17 = Some(((*aipl_read(&v16)).clone()) == ((*aipl_read(&v3)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 11; } else {  pc = 12; }
         }
         11 => {
-             pc = 12;
+            v18 = Some(((*aipl_read(&v1)).clone()).len() as i64);
+            v19 = Some(0i64);
+            v20 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v19)).clone()));
+            v21 = Some(((*aipl_read(&v7)).clone()) >= ((*aipl_read(&v18)).clone()));
+            v22 = Some(((*aipl_read(&v20)).clone()) || ((*aipl_read(&v21)).clone()));
+            if (*aipl_read(&v22)).clone() {  pc = 13; } else {  pc = 14; }
         }
         12 => {
-             pc = 8;
+             pc = 15;
         }
         13 => {
             aipl_trap("index out of bounds");
         }
         14 => {
-            v23 = Some(((*aipl_read(&v15)).clone())[((*aipl_read(&v17)).clone()) as usize].clone());
-            v24 = Some(f_8_verifier_subst(aipl_read(&v23), aipl_read(&v1)));
-            v25 = Some({ let mut tmp = (*aipl_read(&v16)).clone(); tmp.push((*aipl_read(&v24)).clone()); tmp });
-            v26 = Some(T_3_ast_Expr::eun((*aipl_read(&v14)).clone(), (*aipl_read(&v25)).clone()));
-            return (*aipl_read(&v26)).clone();
+            v23 = Some(((*aipl_read(&v1)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
+            v24 = Some(((*aipl_read(&v23)).clone()).expr.clone());
+            return (*aipl_read(&v24)).clone();
         }
         15 => {
-            aipl_trap("index out of bounds");
+            v25 = Some(1i64);
+            v26 = Some(((*aipl_read(&v7)).clone()).wrapping_sub((*aipl_read(&v25)).clone()));
+            let __pm0 = (*aipl_read(&v26)).clone(); v7 = Some(__pm0); pc = 6;
         }
         16 => {
+            aipl_trap("index out of bounds");
+        }
+        17 => {
             v36 = Some(((*aipl_read(&v28)).clone())[((*aipl_read(&v30)).clone()) as usize].clone());
             v37 = Some(f_8_verifier_subst(aipl_read(&v36), aipl_read(&v1)));
             v38 = Some({ let mut tmp = (*aipl_read(&v29)).clone(); tmp.push((*aipl_read(&v37)).clone()); tmp });
-            v39 = Some(1i64);
-            v40 = Some(((*aipl_read(&v28)).clone()).len() as i64);
-            v41 = Some(0i64);
-            v42 = Some(((*aipl_read(&v39)).clone()) < ((*aipl_read(&v41)).clone()));
-            v43 = Some(((*aipl_read(&v39)).clone()) >= ((*aipl_read(&v40)).clone()));
-            v44 = Some(((*aipl_read(&v42)).clone()) || ((*aipl_read(&v43)).clone()));
-            if (*aipl_read(&v44)).clone() {  pc = 17; } else {  pc = 18; }
-        }
-        17 => {
-            aipl_trap("index out of bounds");
+            v39 = Some(T_3_ast_Expr::eun((*aipl_read(&v27)).clone(), (*aipl_read(&v38)).clone()));
+            return (*aipl_read(&v39)).clone();
         }
         18 => {
-            v45 = Some(((*aipl_read(&v28)).clone())[((*aipl_read(&v39)).clone()) as usize].clone());
-            v46 = Some(f_8_verifier_subst(aipl_read(&v45), aipl_read(&v1)));
-            v47 = Some({ let mut tmp = (*aipl_read(&v38)).clone(); tmp.push((*aipl_read(&v46)).clone()); tmp });
-            v48 = Some(T_3_ast_Expr::ebin((*aipl_read(&v27)).clone(), (*aipl_read(&v47)).clone()));
-            return (*aipl_read(&v48)).clone();
+            aipl_trap("index out of bounds");
+        }
+        19 => {
+            v49 = Some(((*aipl_read(&v41)).clone())[((*aipl_read(&v43)).clone()) as usize].clone());
+            v50 = Some(f_8_verifier_subst(aipl_read(&v49), aipl_read(&v1)));
+            v51 = Some({ let mut tmp = (*aipl_read(&v42)).clone(); tmp.push((*aipl_read(&v50)).clone()); tmp });
+            v52 = Some(1i64);
+            v53 = Some(((*aipl_read(&v41)).clone()).len() as i64);
+            v54 = Some(0i64);
+            v55 = Some(((*aipl_read(&v52)).clone()) < ((*aipl_read(&v54)).clone()));
+            v56 = Some(((*aipl_read(&v52)).clone()) >= ((*aipl_read(&v53)).clone()));
+            v57 = Some(((*aipl_read(&v55)).clone()) || ((*aipl_read(&v56)).clone()));
+            if (*aipl_read(&v57)).clone() {  pc = 20; } else {  pc = 21; }
+        }
+        20 => {
+            aipl_trap("index out of bounds");
+        }
+        21 => {
+            v58 = Some(((*aipl_read(&v41)).clone())[((*aipl_read(&v52)).clone()) as usize].clone());
+            v59 = Some(f_8_verifier_subst(aipl_read(&v58), aipl_read(&v1)));
+            v60 = Some({ let mut tmp = (*aipl_read(&v51)).clone(); tmp.push((*aipl_read(&v59)).clone()); tmp });
+            v61 = Some(T_3_ast_Expr::ebin((*aipl_read(&v40)).clone(), (*aipl_read(&v60)).clone()));
+            return (*aipl_read(&v61)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }
 }
 }
-fn f_8_verifier_symbolic_return(a_f: &T_3_ast_Func) -> T_3_ast_Expr {
+fn f_8_verifier_symbolic_paths(a_f: &T_3_ast_Func) -> Vec<T_8_verifier_ProofPath> {
 let mut v0: Option<T_3_ast_Func> = None;
 let mut v1: Option<Vec<T_8_verifier_BindPair>> = None;
 let mut v2: Option<Vec<String>> = None;
@@ -38282,84 +48811,12 @@ let mut v11: Option<Vec<T_8_verifier_BindPair>> = None;
 let mut v12: Option<i64> = None;
 let mut v13: Option<i64> = None;
 let mut v14: Option<Vec<T_3_ast_Stmt>> = None;
-let mut v15: Option<i64> = None;
-let mut v16: Option<i64> = None;
-let mut v17: Option<i64> = None;
-let mut v18: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v19: Option<bool> = None;
-let mut v20: Option<T_3_ast_Stmt> = None;
-let mut v21: Option<String> = None;
-let mut v22: Option<T_3_ast_Ty> = None;
-let mut v23: Option<Vec<T_3_ast_Expr>> = None;
-let mut v24: Option<i64> = None;
-let mut v25: Option<i64> = None;
-let mut v26: Option<i64> = None;
-let mut v27: Option<bool> = None;
-let mut v28: Option<bool> = None;
-let mut v29: Option<bool> = None;
-let mut v30: Option<T_3_ast_Expr> = None;
-let mut v31: Option<T_3_ast_Expr> = None;
-let mut v32: Option<T_8_verifier_BindPair> = None;
-let mut v33: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v34: Option<String> = None;
-let mut v35: Option<Vec<T_3_ast_Expr>> = None;
-let mut v36: Option<i64> = None;
-let mut v37: Option<bool> = None;
-let mut v38: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v39: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v40: Option<bool> = None;
-let mut v41: Option<i64> = None;
-let mut v42: Option<i64> = None;
-let mut v43: Option<bool> = None;
-let mut v44: Option<i64> = None;
-let mut v45: Option<i64> = None;
-let mut v46: Option<bool> = None;
-let mut v47: Option<bool> = None;
-let mut v48: Option<bool> = None;
-let mut v49: Option<T_8_verifier_BindPair> = None;
-let mut v50: Option<String> = None;
-let mut v51: Option<bool> = None;
-let mut v52: Option<i64> = None;
-let mut v53: Option<i64> = None;
-let mut v54: Option<i64> = None;
-let mut v55: Option<bool> = None;
-let mut v56: Option<bool> = None;
-let mut v57: Option<bool> = None;
-let mut v58: Option<T_3_ast_Expr> = None;
-let mut v59: Option<T_3_ast_Expr> = None;
-let mut v60: Option<T_8_verifier_BindPair> = None;
-let mut v61: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v62: Option<bool> = None;
-let mut v63: Option<i64> = None;
-let mut v64: Option<i64> = None;
-let mut v65: Option<bool> = None;
-let mut v66: Option<bool> = None;
-let mut v67: Option<bool> = None;
-let mut v68: Option<T_8_verifier_BindPair> = None;
-let mut v69: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v70: Option<bool> = None;
-let mut v71: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v72: Option<i64> = None;
-let mut v73: Option<i64> = None;
-let mut v74: Option<bool> = None;
-let mut v75: Option<String> = None;
-let mut v76: Option<T_3_ast_Expr> = None;
-let mut v77: Option<Vec<T_3_ast_Expr>> = None;
-let mut v78: Option<i64> = None;
-let mut v79: Option<i64> = None;
-let mut v80: Option<i64> = None;
-let mut v81: Option<bool> = None;
-let mut v82: Option<bool> = None;
-let mut v83: Option<bool> = None;
-let mut v84: Option<T_3_ast_Expr> = None;
-let mut v85: Option<T_3_ast_Expr> = None;
-let mut v86: Option<String> = None;
-let mut v87: Option<T_3_ast_Expr> = None;
-let mut v88: Option<Vec<T_8_verifier_BindPair>> = None;
-let mut v89: Option<i64> = None;
-let mut v90: Option<i64> = None;
-let mut v91: Option<String> = None;
-let mut v92: Option<T_3_ast_Expr> = None;
+let mut v15: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v16: Option<Vec<T_3_ast_Expr>> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<T_8_verifier_ProofPath> = None;
+let mut v19: Option<i64> = None;
+let mut v20: Option<Vec<T_8_verifier_ProofPath>> = None;
 v0 = Some((*a_f).clone());
 let mut pc: usize = 0;
 loop {
@@ -38389,185 +48846,37 @@ loop {
         }
         4 => {
             v14 = Some(((*aipl_read(&v0)).clone()).body.clone());
-            v15 = Some(((*aipl_read(&v14)).clone()).len() as i64);
-            v16 = Some(0i64);
-            let __pm0 = (*aipl_read(&v16)).clone(); let __pm1 = (*aipl_read(&v6)).clone(); v17 = Some(__pm0); v18 = Some(__pm1); pc = 5;
-        }
-        5 => {
-            v19 = Some(((*aipl_read(&v17)).clone()) < ((*aipl_read(&v15)).clone()));
-            if (*aipl_read(&v19)).clone() {  pc = 6; } else {  pc = 8; }
-        }
-        6 => {
-            v20 = Some(((*aipl_read(&v14)).clone())[((*aipl_read(&v17)).clone()) as usize].clone());
-            match (*aipl_read(&v20)).clone() {T_3_ast_Stmt::slet(..) => {  pc = 9; } T_3_ast_Stmt::ssetvar(..) => {  pc = 10; } T_3_ast_Stmt::sreturn(..) => {  pc = 11; } _ => {  pc = 12; } }
-        }
-        7 => {
-            v89 = Some(1i64);
-            v90 = Some(((*aipl_read(&v17)).clone()).wrapping_add((*aipl_read(&v89)).clone()));
-            let __pm0 = (*aipl_read(&v90)).clone(); let __pm1 = (*aipl_read(&v88)).clone(); v17 = Some(__pm0); v18 = Some(__pm1); pc = 5;
-        }
-        8 => {
-            v91 = Some(String::from("__unknown__"));
-            v92 = Some(T_3_ast_Expr::evar((*aipl_read(&v91)).clone()));
-            return (*aipl_read(&v92)).clone();
-        }
-        9 => {
-            v21 = Some(match aipl_read(&v20) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v22 = Some(match aipl_read(&v20) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
-            v23 = Some(match aipl_read(&v20) { T_3_ast_Stmt::slet(__e0, __e1, __e2) => (*__e2).clone(), _ => aipl_trap("ir extract mismatch") });
-            v24 = Some(0i64);
-            v25 = Some(((*aipl_read(&v23)).clone()).len() as i64);
-            v26 = Some(0i64);
-            v27 = Some(((*aipl_read(&v24)).clone()) < ((*aipl_read(&v26)).clone()));
-            v28 = Some(((*aipl_read(&v24)).clone()) >= ((*aipl_read(&v25)).clone()));
-            v29 = Some(((*aipl_read(&v27)).clone()) || ((*aipl_read(&v28)).clone()));
-            if (*aipl_read(&v29)).clone() {  pc = 13; } else {  pc = 14; }
-        }
-        10 => {
-            v34 = Some(match aipl_read(&v20) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v35 = Some(match aipl_read(&v20) { T_3_ast_Stmt::ssetvar(__e0, __e1) => (*__e1).clone(), _ => aipl_trap("ir extract mismatch") });
-            v36 = Some(0i64);
-            v37 = Some(false);
-            v38 = Some(vec![]);
-            let __pm0 = (*aipl_read(&v38)).clone(); let __pm1 = (*aipl_read(&v37)).clone(); let __pm2 = (*aipl_read(&v36)).clone(); v39 = Some(__pm0); v40 = Some(__pm1); v41 = Some(__pm2); pc = 15;
-        }
-        11 => {
-            v77 = Some(match aipl_read(&v20) { T_3_ast_Stmt::sreturn(__e0) => (*__e0).clone(), _ => aipl_trap("ir extract mismatch") });
-            v78 = Some(0i64);
-            v79 = Some(((*aipl_read(&v77)).clone()).len() as i64);
-            v80 = Some(0i64);
-            v81 = Some(((*aipl_read(&v78)).clone()) < ((*aipl_read(&v80)).clone()));
-            v82 = Some(((*aipl_read(&v78)).clone()) >= ((*aipl_read(&v79)).clone()));
-            v83 = Some(((*aipl_read(&v81)).clone()) || ((*aipl_read(&v82)).clone()));
-            if (*aipl_read(&v83)).clone() {  pc = 30; } else {  pc = 31; }
-        }
-        12 => {
-            v86 = Some(String::from("__unknown__"));
-            v87 = Some(T_3_ast_Expr::evar((*aipl_read(&v86)).clone()));
-            return (*aipl_read(&v87)).clone();
-        }
-        13 => {
-            aipl_trap("index out of bounds");
-        }
-        14 => {
-            v30 = Some(((*aipl_read(&v23)).clone())[((*aipl_read(&v24)).clone()) as usize].clone());
-            v31 = Some(f_8_verifier_subst(aipl_read(&v30), aipl_read(&v18)));
-            v32 = Some(T_8_verifier_BindPair { name: (*aipl_read(&v21)).clone(), expr: (*aipl_read(&v31)).clone() });
-            v33 = Some({ let mut tmp = (*aipl_read(&v18)).clone(); tmp.push((*aipl_read(&v32)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v33)).clone(); v88 = Some(__pm0); pc = 32;
-        }
-        15 => {
-            v42 = Some(((*aipl_read(&v18)).clone()).len() as i64);
-            v43 = Some(((*aipl_read(&v41)).clone()) < ((*aipl_read(&v42)).clone()));
-            if (*aipl_read(&v43)).clone() {  pc = 16; } else {  pc = 17; }
-        }
-        16 => {
-            v44 = Some(((*aipl_read(&v18)).clone()).len() as i64);
-            v45 = Some(0i64);
-            v46 = Some(((*aipl_read(&v41)).clone()) < ((*aipl_read(&v45)).clone()));
-            v47 = Some(((*aipl_read(&v41)).clone()) >= ((*aipl_read(&v44)).clone()));
-            v48 = Some(((*aipl_read(&v46)).clone()) || ((*aipl_read(&v47)).clone()));
-            if (*aipl_read(&v48)).clone() {  pc = 18; } else {  pc = 19; }
-        }
-        17 => {
-            v74 = Some(!((*aipl_read(&v40)).clone()));
-            if (*aipl_read(&v74)).clone() {  pc = 27; } else {  pc = 28; }
-        }
-        18 => {
-            aipl_trap("index out of bounds");
-        }
-        19 => {
-            v49 = Some(((*aipl_read(&v18)).clone())[((*aipl_read(&v41)).clone()) as usize].clone());
-            v50 = Some(((*aipl_read(&v49)).clone()).name.clone());
-            v51 = Some(((*aipl_read(&v50)).clone()) == ((*aipl_read(&v34)).clone()));
-            if (*aipl_read(&v51)).clone() {  pc = 20; } else {  pc = 21; }
-        }
-        20 => {
-            v52 = Some(0i64);
-            v53 = Some(((*aipl_read(&v35)).clone()).len() as i64);
-            v54 = Some(0i64);
-            v55 = Some(((*aipl_read(&v52)).clone()) < ((*aipl_read(&v54)).clone()));
-            v56 = Some(((*aipl_read(&v52)).clone()) >= ((*aipl_read(&v53)).clone()));
-            v57 = Some(((*aipl_read(&v55)).clone()) || ((*aipl_read(&v56)).clone()));
-            if (*aipl_read(&v57)).clone() {  pc = 22; } else {  pc = 23; }
-        }
-        21 => {
-            v63 = Some(((*aipl_read(&v18)).clone()).len() as i64);
-            v64 = Some(0i64);
-            v65 = Some(((*aipl_read(&v41)).clone()) < ((*aipl_read(&v64)).clone()));
-            v66 = Some(((*aipl_read(&v41)).clone()) >= ((*aipl_read(&v63)).clone()));
-            v67 = Some(((*aipl_read(&v65)).clone()) || ((*aipl_read(&v66)).clone()));
-            if (*aipl_read(&v67)).clone() {  pc = 24; } else {  pc = 25; }
-        }
-        22 => {
-            aipl_trap("index out of bounds");
-        }
-        23 => {
-            v58 = Some(((*aipl_read(&v35)).clone())[((*aipl_read(&v52)).clone()) as usize].clone());
-            v59 = Some(f_8_verifier_subst(aipl_read(&v58), aipl_read(&v18)));
-            v60 = Some(T_8_verifier_BindPair { name: (*aipl_read(&v34)).clone(), expr: (*aipl_read(&v59)).clone() });
-            v61 = Some({ let mut tmp = (*aipl_read(&v39)).clone(); tmp.push((*aipl_read(&v60)).clone()); tmp });
-            v62 = Some(true);
-            let __pm0 = (*aipl_read(&v62)).clone(); let __pm1 = (*aipl_read(&v61)).clone(); v70 = Some(__pm0); v71 = Some(__pm1); pc = 26;
-        }
-        24 => {
-            aipl_trap("index out of bounds");
-        }
-        25 => {
-            v68 = Some(((*aipl_read(&v18)).clone())[((*aipl_read(&v41)).clone()) as usize].clone());
-            v69 = Some({ let mut tmp = (*aipl_read(&v39)).clone(); tmp.push((*aipl_read(&v68)).clone()); tmp });
-            let __pm0 = (*aipl_read(&v40)).clone(); let __pm1 = (*aipl_read(&v69)).clone(); v70 = Some(__pm0); v71 = Some(__pm1); pc = 26;
-        }
-        26 => {
-            v72 = Some(1i64);
-            v73 = Some(((*aipl_read(&v41)).clone()).wrapping_add((*aipl_read(&v72)).clone()));
-            let __pm0 = (*aipl_read(&v71)).clone(); let __pm1 = (*aipl_read(&v70)).clone(); let __pm2 = (*aipl_read(&v73)).clone(); v39 = Some(__pm0); v40 = Some(__pm1); v41 = Some(__pm2); pc = 15;
-        }
-        27 => {
-            v75 = Some(String::from("__unknown__"));
-            v76 = Some(T_3_ast_Expr::evar((*aipl_read(&v75)).clone()));
-            return (*aipl_read(&v76)).clone();
-        }
-        28 => {
-             pc = 29;
-        }
-        29 => {
-            let __pm0 = (*aipl_read(&v39)).clone(); v88 = Some(__pm0); pc = 32;
-        }
-        30 => {
-            aipl_trap("index out of bounds");
-        }
-        31 => {
-            v84 = Some(((*aipl_read(&v77)).clone())[((*aipl_read(&v78)).clone()) as usize].clone());
-            v85 = Some(f_8_verifier_subst(aipl_read(&v84), aipl_read(&v18)));
-            return (*aipl_read(&v85)).clone();
-        }
-        32 => {
-             pc = 7;
+            v15 = Some(vec![]);
+            v16 = Some(vec![]);
+            v17 = Some(false);
+            v18 = Some(T_8_verifier_ProofPath { conditions: (*aipl_read(&v15)).clone(), binds: (*aipl_read(&v6)).clone(), returns: (*aipl_read(&v16)).clone(), unknown: (*aipl_read(&v17)).clone() });
+            v19 = Some(0i64);
+            v20 = Some(f_8_verifier_proof_block(aipl_read(&v14), aipl_read(&v18), (*aipl_read(&v19)).clone()));
+            return (*aipl_read(&v20)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }
 }
 }
-fn f_8_verifier_verify(a_project: &T_3_ast_Project) -> T_8_verifier_VerifyOut {
+fn f_8_verifier_verify(a_project: &T_3_ast_Project, a_sigs: &Vec<T_8_semantic_SigEntry>) -> T_8_verifier_VerifyOut {
 let mut v0: Option<T_3_ast_Project> = None;
-let mut v1: Option<Vec<String>> = None;
-let mut v2: Option<i64> = None;
+let mut v1: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v2: Option<Vec<String>> = None;
 let mut v3: Option<i64> = None;
-let mut v4: Option<Vec<T_3_ast_Contract>> = None;
-let mut v5: Option<i64> = None;
+let mut v4: Option<i64> = None;
+let mut v5: Option<Vec<T_3_ast_Contract>> = None;
 let mut v6: Option<i64> = None;
 let mut v7: Option<i64> = None;
-let mut v8: Option<Vec<String>> = None;
-let mut v9: Option<i64> = None;
+let mut v8: Option<i64> = None;
+let mut v9: Option<Vec<String>> = None;
 let mut v10: Option<i64> = None;
-let mut v11: Option<bool> = None;
-let mut v12: Option<T_3_ast_Contract> = None;
-let mut v13: Option<String> = None;
-let mut v14: Option<Vec<String>> = None;
-let mut v15: Option<String> = None;
-let mut v16: Option<bool> = None;
-let mut v17: Option<i64> = None;
+let mut v11: Option<i64> = None;
+let mut v12: Option<bool> = None;
+let mut v13: Option<T_3_ast_Contract> = None;
+let mut v14: Option<String> = None;
+let mut v15: Option<Vec<String>> = None;
+let mut v16: Option<String> = None;
+let mut v17: Option<bool> = None;
 let mut v18: Option<i64> = None;
 let mut v19: Option<i64> = None;
 let mut v20: Option<i64> = None;
@@ -38575,66 +48884,68 @@ let mut v21: Option<i64> = None;
 let mut v22: Option<i64> = None;
 let mut v23: Option<i64> = None;
 let mut v24: Option<i64> = None;
-let mut v25: Option<Vec<T_3_ast_Contract>> = None;
-let mut v26: Option<i64> = None;
-let mut v27: Option<String> = None;
+let mut v25: Option<i64> = None;
+let mut v26: Option<Vec<T_3_ast_Contract>> = None;
+let mut v27: Option<i64> = None;
 let mut v28: Option<String> = None;
 let mut v29: Option<String> = None;
-let mut v30: Option<Vec<String>> = None;
-let mut v31: Option<i64> = None;
-let mut v32: Option<bool> = None;
-let mut v33: Option<T_8_verifier_VerifyOut> = None;
+let mut v30: Option<String> = None;
+let mut v31: Option<Vec<String>> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<bool> = None;
+let mut v34: Option<T_8_verifier_VerifyOut> = None;
 v0 = Some((*a_project).clone());
+v1 = Some((*a_sigs).clone());
 let mut pc: usize = 0;
 loop {
     match pc {
         0 => {
-            v1 = Some(vec![]);
-            v2 = Some(0i64);
+            v2 = Some(vec![]);
             v3 = Some(0i64);
-            v4 = Some(((*aipl_read(&v0)).clone()).contracts.clone());
-            v5 = Some(((*aipl_read(&v4)).clone()).len() as i64);
-            v6 = Some(0i64);
-            let __pm0 = (*aipl_read(&v6)).clone(); let __pm1 = (*aipl_read(&v1)).clone(); let __pm2 = (*aipl_read(&v2)).clone(); let __pm3 = (*aipl_read(&v3)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); pc = 1;
+            v4 = Some(0i64);
+            v5 = Some(((*aipl_read(&v0)).clone()).contracts.clone());
+            v6 = Some(((*aipl_read(&v5)).clone()).len() as i64);
+            v7 = Some(0i64);
+            let __pm0 = (*aipl_read(&v7)).clone(); let __pm1 = (*aipl_read(&v2)).clone(); let __pm2 = (*aipl_read(&v4)).clone(); let __pm3 = (*aipl_read(&v3)).clone(); v8 = Some(__pm0); v9 = Some(__pm1); v10 = Some(__pm2); v11 = Some(__pm3); pc = 1;
         }
         1 => {
-            v11 = Some(((*aipl_read(&v7)).clone()) < ((*aipl_read(&v5)).clone()));
-            if (*aipl_read(&v11)).clone() {  pc = 2; } else {  pc = 4; }
+            v12 = Some(((*aipl_read(&v8)).clone()) < ((*aipl_read(&v6)).clone()));
+            if (*aipl_read(&v12)).clone() {  pc = 2; } else {  pc = 4; }
         }
         2 => {
-            v12 = Some(((*aipl_read(&v4)).clone())[((*aipl_read(&v7)).clone()) as usize].clone());
-            v13 = Some(f_8_verifier_verify_one(aipl_read(&v0), aipl_read(&v12)));
-            v14 = Some({ let mut tmp = (*aipl_read(&v8)).clone(); tmp.push((*aipl_read(&v13)).clone()); tmp });
-            v15 = Some(String::from("PROVEN"));
-            v16 = Some(f_8_verifier_starts_with(aipl_read(&v13), aipl_read(&v15)));
-            if (*aipl_read(&v16)).clone() {  pc = 5; } else {  pc = 6; }
+            v13 = Some(((*aipl_read(&v5)).clone())[((*aipl_read(&v8)).clone()) as usize].clone());
+            v14 = Some(f_8_verifier_verify_one(aipl_read(&v0), aipl_read(&v13), aipl_read(&v1)));
+            v15 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.push((*aipl_read(&v14)).clone()); tmp });
+            v16 = Some(String::from("PROVEN"));
+            v17 = Some(f_8_verifier_starts_with(aipl_read(&v14), aipl_read(&v16)));
+            if (*aipl_read(&v17)).clone() {  pc = 5; } else {  pc = 6; }
         }
         3 => {
-            v23 = Some(1i64);
-            v24 = Some(((*aipl_read(&v7)).clone()).wrapping_add((*aipl_read(&v23)).clone()));
-            let __pm0 = (*aipl_read(&v24)).clone(); let __pm1 = (*aipl_read(&v14)).clone(); let __pm2 = (*aipl_read(&v22)).clone(); let __pm3 = (*aipl_read(&v21)).clone(); v7 = Some(__pm0); v8 = Some(__pm1); v9 = Some(__pm2); v10 = Some(__pm3); pc = 1;
+            v24 = Some(1i64);
+            v25 = Some(((*aipl_read(&v8)).clone()).wrapping_add((*aipl_read(&v24)).clone()));
+            let __pm0 = (*aipl_read(&v25)).clone(); let __pm1 = (*aipl_read(&v15)).clone(); let __pm2 = (*aipl_read(&v22)).clone(); let __pm3 = (*aipl_read(&v23)).clone(); v8 = Some(__pm0); v9 = Some(__pm1); v10 = Some(__pm2); v11 = Some(__pm3); pc = 1;
         }
         4 => {
-            v25 = Some(((*aipl_read(&v0)).clone()).contracts.clone());
-            v26 = Some(((*aipl_read(&v25)).clone()).len() as i64);
-            v27 = Some(format!("{}", (*aipl_read(&v26)).clone()));
-            v28 = Some(String::from(" contract(s)"));
-            v29 = Some(format!("{}{}", (*aipl_read(&v27)).clone(), (*aipl_read(&v28)).clone()));
-            v30 = Some({ let mut tmp = (*aipl_read(&v8)).clone(); tmp.push((*aipl_read(&v29)).clone()); tmp });
-            v31 = Some(0i64);
-            v32 = Some(((*aipl_read(&v10)).clone()) == ((*aipl_read(&v31)).clone()));
-            v33 = Some(T_8_verifier_VerifyOut { lines: (*aipl_read(&v30)).clone(), all_proven: (*aipl_read(&v32)).clone() });
-            return (*aipl_read(&v33)).clone();
+            v26 = Some(((*aipl_read(&v0)).clone()).contracts.clone());
+            v27 = Some(((*aipl_read(&v26)).clone()).len() as i64);
+            v28 = Some(format!("{}", (*aipl_read(&v27)).clone()));
+            v29 = Some(String::from(" contract(s)"));
+            v30 = Some(format!("{}{}", (*aipl_read(&v28)).clone(), (*aipl_read(&v29)).clone()));
+            v31 = Some({ let mut tmp = (*aipl_read(&v9)).clone(); tmp.push((*aipl_read(&v30)).clone()); tmp });
+            v32 = Some(0i64);
+            v33 = Some(((*aipl_read(&v10)).clone()) == ((*aipl_read(&v32)).clone()));
+            v34 = Some(T_8_verifier_VerifyOut { lines: (*aipl_read(&v31)).clone(), all_proven: (*aipl_read(&v33)).clone() });
+            return (*aipl_read(&v34)).clone();
         }
         5 => {
-            v17 = Some(1i64);
-            v18 = Some(((*aipl_read(&v9)).clone()).wrapping_add((*aipl_read(&v17)).clone()));
-            let __pm0 = (*aipl_read(&v10)).clone(); let __pm1 = (*aipl_read(&v18)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 7;
+            v18 = Some(1i64);
+            v19 = Some(((*aipl_read(&v11)).clone()).wrapping_add((*aipl_read(&v18)).clone()));
+            let __pm0 = (*aipl_read(&v10)).clone(); let __pm1 = (*aipl_read(&v19)).clone(); v22 = Some(__pm0); v23 = Some(__pm1); pc = 7;
         }
         6 => {
-            v19 = Some(1i64);
-            v20 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v19)).clone()));
-            let __pm0 = (*aipl_read(&v20)).clone(); let __pm1 = (*aipl_read(&v9)).clone(); v21 = Some(__pm0); v22 = Some(__pm1); pc = 7;
+            v20 = Some(1i64);
+            v21 = Some(((*aipl_read(&v10)).clone()).wrapping_add((*aipl_read(&v20)).clone()));
+            let __pm0 = (*aipl_read(&v21)).clone(); let __pm1 = (*aipl_read(&v11)).clone(); v22 = Some(__pm0); v23 = Some(__pm1); pc = 7;
         }
         7 => {
              pc = 3;
@@ -38643,126 +48954,295 @@ loop {
     }
 }
 }
-fn f_8_verifier_verify_one(a_project: &T_3_ast_Project, a_contract: &T_3_ast_Contract) -> String {
+fn f_8_verifier_verify_one(a_project: &T_3_ast_Project, a_contract: &T_3_ast_Contract, a_sigs: &Vec<T_8_semantic_SigEntry>) -> String {
 let mut v0: Option<T_3_ast_Project> = None;
 let mut v1: Option<T_3_ast_Contract> = None;
-let mut v2: Option<String> = None;
-let mut v3: Option<T_3_ast_Func> = None;
-let mut v4: Option<T_3_ast_Expr> = None;
-let mut v5: Option<bool> = None;
+let mut v2: Option<Vec<T_8_semantic_SigEntry>> = None;
+let mut v3: Option<String> = None;
+let mut v4: Option<T_3_ast_Func> = None;
+let mut v5: Option<T_3_ast_Expr> = None;
 let mut v6: Option<bool> = None;
-let mut v7: Option<String> = None;
+let mut v7: Option<bool> = None;
 let mut v8: Option<String> = None;
 let mut v9: Option<String> = None;
 let mut v10: Option<String> = None;
 let mut v11: Option<String> = None;
-let mut v12: Option<T_3_ast_Expr> = None;
-let mut v13: Option<bool> = None;
-let mut v14: Option<String> = None;
-let mut v15: Option<String> = None;
-let mut v16: Option<String> = None;
-let mut v17: Option<String> = None;
-let mut v18: Option<String> = None;
+let mut v12: Option<String> = None;
+let mut v13: Option<Vec<T_8_verifier_ProofPath>> = None;
+let mut v14: Option<i64> = None;
+let mut v15: Option<i64> = None;
+let mut v16: Option<i64> = None;
+let mut v17: Option<bool> = None;
+let mut v18: Option<T_8_verifier_ProofPath> = None;
 let mut v19: Option<bool> = None;
-let mut v20: Option<String> = None;
-let mut v21: Option<String> = None;
-let mut v22: Option<String> = None;
-let mut v23: Option<String> = None;
-let mut v24: Option<String> = None;
-let mut v25: Option<bool> = None;
+let mut v20: Option<Vec<T_3_ast_Expr>> = None;
+let mut v21: Option<i64> = None;
+let mut v22: Option<i64> = None;
+let mut v23: Option<bool> = None;
+let mut v24: Option<bool> = None;
+let mut v25: Option<String> = None;
 let mut v26: Option<String> = None;
 let mut v27: Option<String> = None;
 let mut v28: Option<String> = None;
 let mut v29: Option<String> = None;
-let mut v30: Option<String> = None;
-let mut v31: Option<String> = None;
-let mut v32: Option<String> = None;
-let mut v33: Option<String> = None;
-let mut v34: Option<String> = None;
-let mut v35: Option<String> = None;
-let mut v36: Option<String> = None;
-let mut v37: Option<String> = None;
-let mut v38: Option<String> = None;
+let mut v30: Option<Vec<T_3_ast_Expr>> = None;
+let mut v31: Option<i64> = None;
+let mut v32: Option<i64> = None;
+let mut v33: Option<i64> = None;
+let mut v34: Option<bool> = None;
+let mut v35: Option<bool> = None;
+let mut v36: Option<bool> = None;
+let mut v37: Option<T_3_ast_Expr> = None;
+let mut v38: Option<bool> = None;
+let mut v39: Option<bool> = None;
+let mut v40: Option<String> = None;
+let mut v41: Option<String> = None;
+let mut v42: Option<String> = None;
+let mut v43: Option<String> = None;
+let mut v44: Option<String> = None;
+let mut v45: Option<i64> = None;
+let mut v46: Option<i64> = None;
+let mut v47: Option<bool> = None;
+let mut v48: Option<i64> = None;
+let mut v49: Option<i64> = None;
+let mut v50: Option<i64> = None;
+let mut v51: Option<bool> = None;
+let mut v52: Option<bool> = None;
+let mut v53: Option<T_8_verifier_ProofPath> = None;
+let mut v54: Option<Vec<T_3_ast_Expr>> = None;
+let mut v55: Option<i64> = None;
+let mut v56: Option<i64> = None;
+let mut v57: Option<i64> = None;
+let mut v58: Option<bool> = None;
+let mut v59: Option<bool> = None;
+let mut v60: Option<bool> = None;
+let mut v61: Option<T_3_ast_Expr> = None;
+let mut v62: Option<bool> = None;
+let mut v63: Option<bool> = None;
+let mut v64: Option<String> = None;
+let mut v65: Option<bool> = None;
+let mut v66: Option<Vec<T_8_verifier_ProofCondition>> = None;
+let mut v67: Option<String> = None;
+let mut v68: Option<String> = None;
+let mut v69: Option<bool> = None;
+let mut v70: Option<String> = None;
+let mut v71: Option<String> = None;
+let mut v72: Option<String> = None;
+let mut v73: Option<String> = None;
+let mut v74: Option<String> = None;
+let mut v75: Option<String> = None;
+let mut v76: Option<String> = None;
+let mut v77: Option<String> = None;
+let mut v78: Option<bool> = None;
+let mut v79: Option<bool> = None;
+let mut v80: Option<i64> = None;
+let mut v81: Option<i64> = None;
+let mut v82: Option<String> = None;
+let mut v83: Option<String> = None;
+let mut v84: Option<String> = None;
+let mut v85: Option<String> = None;
+let mut v86: Option<String> = None;
+let mut v87: Option<String> = None;
+let mut v88: Option<String> = None;
+let mut v89: Option<String> = None;
 v0 = Some((*a_project).clone());
 v1 = Some((*a_contract).clone());
+v2 = Some((*a_sigs).clone());
 let mut pc: usize = 0;
 loop {
     match pc {
         0 => {
-            v2 = Some(((*aipl_read(&v1)).clone()).target.clone());
-            v3 = Some(f_8_verifier_find_func(aipl_read(&v0), aipl_read(&v2)));
-            v4 = Some(((*aipl_read(&v1)).clone()).expr.clone());
-            v5 = Some(f_8_verifier_is_fragment(aipl_read(&v4)));
-            v6 = Some(!((*aipl_read(&v5)).clone()));
-            if (*aipl_read(&v6)).clone() {  pc = 1; } else {  pc = 2; }
+            v3 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v4 = Some(f_8_verifier_find_func(aipl_read(&v0), aipl_read(&v3)));
+            v5 = Some(((*aipl_read(&v1)).clone()).expr.clone());
+            v6 = Some(f_8_verifier_is_fragment(aipl_read(&v5)));
+            v7 = Some(!((*aipl_read(&v6)).clone()));
+            if (*aipl_read(&v7)).clone() {  pc = 1; } else {  pc = 2; }
         }
         1 => {
-            v7 = Some(String::from("UNKNOWN: "));
-            v8 = Some(((*aipl_read(&v1)).clone()).target.clone());
-            v9 = Some(format!("{}{}", (*aipl_read(&v7)).clone(), (*aipl_read(&v8)).clone()));
-            v10 = Some(String::from(" (contract outside proof fragment)"));
-            v11 = Some(format!("{}{}", (*aipl_read(&v9)).clone(), (*aipl_read(&v10)).clone()));
-            return (*aipl_read(&v11)).clone();
+            v8 = Some(String::from("UNKNOWN: "));
+            v9 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v10 = Some(format!("{}{}", (*aipl_read(&v8)).clone(), (*aipl_read(&v9)).clone()));
+            v11 = Some(String::from(" (contract outside proof fragment)"));
+            v12 = Some(format!("{}{}", (*aipl_read(&v10)).clone(), (*aipl_read(&v11)).clone()));
+            return (*aipl_read(&v12)).clone();
         }
         2 => {
              pc = 3;
         }
         3 => {
-            v12 = Some(f_8_verifier_symbolic_return(aipl_read(&v3)));
-            v13 = Some(f_8_verifier_is_unknown_marker(aipl_read(&v12)));
-            if (*aipl_read(&v13)).clone() {  pc = 4; } else {  pc = 5; }
+            v13 = Some(f_8_verifier_symbolic_paths(aipl_read(&v4)));
+            v14 = Some(((*aipl_read(&v13)).clone()).len() as i64);
+            v15 = Some(0i64);
+            let __pm0 = (*aipl_read(&v15)).clone(); v16 = Some(__pm0); pc = 4;
         }
         4 => {
-            v14 = Some(String::from("UNKNOWN: "));
-            v15 = Some(((*aipl_read(&v1)).clone()).target.clone());
-            v16 = Some(format!("{}{}", (*aipl_read(&v14)).clone(), (*aipl_read(&v15)).clone()));
-            v17 = Some(String::from(" (outside proof fragment)"));
-            v18 = Some(format!("{}{}", (*aipl_read(&v16)).clone(), (*aipl_read(&v17)).clone()));
-            return (*aipl_read(&v18)).clone();
+            v17 = Some(((*aipl_read(&v16)).clone()) < ((*aipl_read(&v14)).clone()));
+            if (*aipl_read(&v17)).clone() {  pc = 5; } else {  pc = 7; }
         }
         5 => {
-             pc = 6;
+            v18 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v16)).clone()) as usize].clone());
+            v19 = Some(((*aipl_read(&v18)).clone()).unknown);
+            if (*aipl_read(&v19)).clone() {  pc = 10; } else {  pc = 8; }
         }
         6 => {
-            v19 = Some(f_8_verifier_expr_eq(aipl_read(&v12), aipl_read(&v4)));
-            if (*aipl_read(&v19)).clone() {  pc = 7; } else {  pc = 8; }
+            v45 = Some(1i64);
+            v46 = Some(((*aipl_read(&v16)).clone()).wrapping_add((*aipl_read(&v45)).clone()));
+            let __pm0 = (*aipl_read(&v46)).clone(); v16 = Some(__pm0); pc = 4;
         }
         7 => {
-            v20 = Some(String::from("PROVEN: "));
-            v21 = Some(((*aipl_read(&v1)).clone()).target.clone());
-            v22 = Some(format!("{}{}", (*aipl_read(&v20)).clone(), (*aipl_read(&v21)).clone()));
-            return (*aipl_read(&v22)).clone();
+            v47 = Some(false);
+            v48 = Some(((*aipl_read(&v13)).clone()).len() as i64);
+            v49 = Some(0i64);
+            let __pm0 = (*aipl_read(&v49)).clone(); let __pm1 = (*aipl_read(&v47)).clone(); v50 = Some(__pm0); v51 = Some(__pm1); pc = 19;
         }
         8 => {
-             pc = 9;
+            v20 = Some(((*aipl_read(&v18)).clone()).returns.clone());
+            v21 = Some(((*aipl_read(&v20)).clone()).len() as i64);
+            v22 = Some(0i64);
+            v23 = Some(((*aipl_read(&v21)).clone()) == ((*aipl_read(&v22)).clone()));
+            let __pm0 = (*aipl_read(&v23)).clone(); v24 = Some(__pm0); pc = 9;
         }
         9 => {
-            v23 = Some(f_8_verifier_counterexample(aipl_read(&v3), aipl_read(&v12), aipl_read(&v4)));
-            v24 = Some(String::from(""));
-            v25 = Some(((*aipl_read(&v23)).clone()) != ((*aipl_read(&v24)).clone()));
-            if (*aipl_read(&v25)).clone() {  pc = 10; } else {  pc = 11; }
+            if (*aipl_read(&v24)).clone() {  pc = 11; } else {  pc = 12; }
         }
         10 => {
-            v26 = Some(String::from("VIOLATED: "));
-            v27 = Some(((*aipl_read(&v1)).clone()).target.clone());
-            v28 = Some(format!("{}{}", (*aipl_read(&v26)).clone(), (*aipl_read(&v27)).clone()));
-            v29 = Some(String::from(" (counterexample: "));
-            v30 = Some(format!("{}{}", (*aipl_read(&v28)).clone(), (*aipl_read(&v29)).clone()));
-            v31 = Some(format!("{}{}", (*aipl_read(&v30)).clone(), (*aipl_read(&v23)).clone()));
-            v32 = Some(String::from(")"));
-            v33 = Some(format!("{}{}", (*aipl_read(&v31)).clone(), (*aipl_read(&v32)).clone()));
-            return (*aipl_read(&v33)).clone();
+            let __pm0 = (*aipl_read(&v19)).clone(); v24 = Some(__pm0); pc = 9;
         }
         11 => {
-             pc = 12;
+            v25 = Some(String::from("UNKNOWN: "));
+            v26 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v27 = Some(format!("{}{}", (*aipl_read(&v25)).clone(), (*aipl_read(&v26)).clone()));
+            v28 = Some(String::from(" (outside proof fragment)"));
+            v29 = Some(format!("{}{}", (*aipl_read(&v27)).clone(), (*aipl_read(&v28)).clone()));
+            return (*aipl_read(&v29)).clone();
         }
         12 => {
-            v34 = Some(String::from("UNKNOWN: "));
-            v35 = Some(((*aipl_read(&v1)).clone()).target.clone());
-            v36 = Some(format!("{}{}", (*aipl_read(&v34)).clone(), (*aipl_read(&v35)).clone()));
-            v37 = Some(String::from(" (structurally different, no counterexample)"));
-            v38 = Some(format!("{}{}", (*aipl_read(&v36)).clone(), (*aipl_read(&v37)).clone()));
-            return (*aipl_read(&v38)).clone();
+             pc = 13;
+        }
+        13 => {
+            v30 = Some(((*aipl_read(&v18)).clone()).returns.clone());
+            v31 = Some(0i64);
+            v32 = Some(((*aipl_read(&v30)).clone()).len() as i64);
+            v33 = Some(0i64);
+            v34 = Some(((*aipl_read(&v31)).clone()) < ((*aipl_read(&v33)).clone()));
+            v35 = Some(((*aipl_read(&v31)).clone()) >= ((*aipl_read(&v32)).clone()));
+            v36 = Some(((*aipl_read(&v34)).clone()) || ((*aipl_read(&v35)).clone()));
+            if (*aipl_read(&v36)).clone() {  pc = 14; } else {  pc = 15; }
+        }
+        14 => {
+            aipl_trap("index out of bounds");
+        }
+        15 => {
+            v37 = Some(((*aipl_read(&v30)).clone())[((*aipl_read(&v31)).clone()) as usize].clone());
+            v38 = Some(f_8_verifier_is_fragment(aipl_read(&v37)));
+            v39 = Some(!((*aipl_read(&v38)).clone()));
+            if (*aipl_read(&v39)).clone() {  pc = 16; } else {  pc = 17; }
+        }
+        16 => {
+            v40 = Some(String::from("UNKNOWN: "));
+            v41 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v42 = Some(format!("{}{}", (*aipl_read(&v40)).clone(), (*aipl_read(&v41)).clone()));
+            v43 = Some(String::from(" (return outside proof fragment)"));
+            v44 = Some(format!("{}{}", (*aipl_read(&v42)).clone(), (*aipl_read(&v43)).clone()));
+            return (*aipl_read(&v44)).clone();
+        }
+        17 => {
+             pc = 18;
+        }
+        18 => {
+             pc = 6;
+        }
+        19 => {
+            v52 = Some(((*aipl_read(&v50)).clone()) < ((*aipl_read(&v48)).clone()));
+            if (*aipl_read(&v52)).clone() {  pc = 20; } else {  pc = 22; }
+        }
+        20 => {
+            v53 = Some(((*aipl_read(&v13)).clone())[((*aipl_read(&v50)).clone()) as usize].clone());
+            v54 = Some(((*aipl_read(&v53)).clone()).returns.clone());
+            v55 = Some(0i64);
+            v56 = Some(((*aipl_read(&v54)).clone()).len() as i64);
+            v57 = Some(0i64);
+            v58 = Some(((*aipl_read(&v55)).clone()) < ((*aipl_read(&v57)).clone()));
+            v59 = Some(((*aipl_read(&v55)).clone()) >= ((*aipl_read(&v56)).clone()));
+            v60 = Some(((*aipl_read(&v58)).clone()) || ((*aipl_read(&v59)).clone()));
+            if (*aipl_read(&v60)).clone() {  pc = 23; } else {  pc = 24; }
+        }
+        21 => {
+            v80 = Some(1i64);
+            v81 = Some(((*aipl_read(&v50)).clone()).wrapping_add((*aipl_read(&v80)).clone()));
+            let __pm0 = (*aipl_read(&v81)).clone(); let __pm1 = (*aipl_read(&v79)).clone(); v50 = Some(__pm0); v51 = Some(__pm1); pc = 19;
+        }
+        22 => {
+            if (*aipl_read(&v51)).clone() {  pc = 34; } else {  pc = 35; }
+        }
+        23 => {
+            aipl_trap("index out of bounds");
+        }
+        24 => {
+            v61 = Some(((*aipl_read(&v54)).clone())[((*aipl_read(&v55)).clone()) as usize].clone());
+            v62 = Some(f_8_verifier_expr_eq(aipl_read(&v61), aipl_read(&v5)));
+            v63 = Some(!((*aipl_read(&v62)).clone()));
+            if (*aipl_read(&v63)).clone() {  pc = 25; } else {  pc = 26; }
+        }
+        25 => {
+            v64 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v65 = Some(f_8_verifier_int_parameters(aipl_read(&v2), aipl_read(&v64)));
+            if (*aipl_read(&v65)).clone() {  pc = 27; } else {  pc = 28; }
+        }
+        26 => {
+            let __pm0 = (*aipl_read(&v51)).clone(); v79 = Some(__pm0); pc = 33;
+        }
+        27 => {
+            v66 = Some(((*aipl_read(&v53)).clone()).conditions.clone());
+            v67 = Some(f_8_verifier_counterexample(aipl_read(&v4), aipl_read(&v61), aipl_read(&v5), aipl_read(&v66)));
+            v68 = Some(String::from(""));
+            v69 = Some(((*aipl_read(&v67)).clone()) != ((*aipl_read(&v68)).clone()));
+            if (*aipl_read(&v69)).clone() {  pc = 29; } else {  pc = 30; }
+        }
+        28 => {
+             pc = 32;
+        }
+        29 => {
+            v70 = Some(String::from("VIOLATED: "));
+            v71 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v72 = Some(format!("{}{}", (*aipl_read(&v70)).clone(), (*aipl_read(&v71)).clone()));
+            v73 = Some(String::from(" (counterexample: "));
+            v74 = Some(format!("{}{}", (*aipl_read(&v72)).clone(), (*aipl_read(&v73)).clone()));
+            v75 = Some(format!("{}{}", (*aipl_read(&v74)).clone(), (*aipl_read(&v67)).clone()));
+            v76 = Some(String::from(")"));
+            v77 = Some(format!("{}{}", (*aipl_read(&v75)).clone(), (*aipl_read(&v76)).clone()));
+            return (*aipl_read(&v77)).clone();
+        }
+        30 => {
+             pc = 31;
+        }
+        31 => {
+             pc = 32;
+        }
+        32 => {
+            v78 = Some(true);
+            let __pm0 = (*aipl_read(&v78)).clone(); v79 = Some(__pm0); pc = 33;
+        }
+        33 => {
+             pc = 21;
+        }
+        34 => {
+            v82 = Some(String::from("UNKNOWN: "));
+            v83 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v84 = Some(format!("{}{}", (*aipl_read(&v82)).clone(), (*aipl_read(&v83)).clone()));
+            v85 = Some(String::from(" (structurally different, no counterexample)"));
+            v86 = Some(format!("{}{}", (*aipl_read(&v84)).clone(), (*aipl_read(&v85)).clone()));
+            return (*aipl_read(&v86)).clone();
+        }
+        35 => {
+             pc = 36;
+        }
+        36 => {
+            v87 = Some(String::from("PROVEN: "));
+            v88 = Some(((*aipl_read(&v1)).clone()).target.clone());
+            v89 = Some(format!("{}{}", (*aipl_read(&v87)).clone(), (*aipl_read(&v88)).clone()));
+            return (*aipl_read(&v89)).clone();
         }
         _ => aipl_trap("invalid pc"),
     }

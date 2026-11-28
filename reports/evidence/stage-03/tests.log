@@ -1,0 +1,282 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s
+     Running unittests src/lib.rs (target/debug/deps/aiplc-4a486fc692c0b473)
+
+running 22 tests
+test diag::tests::extracts_function_location ... ok
+test diag::tests::extracts_path_location ... ok
+test diag::tests::json_shape ... ok
+test diag::tests::no_location_for_plain_message ... ok
+test lexer::tests::lexes_simple_program ... ok
+test lexer::tests::rejects_odd_indentation ... ok
+test lexer::tests::rejects_out_of_range_literal ... ok
+test lexer::tests::rejects_tab_indentation ... ok
+test lexer::tests::rejects_unterminated_string ... ok
+test lexer::tests::string_escapes ... ok
+test lexer::tests::two_char_symbols ... ok
+test lexer::tests::string_with_hash_and_spaces ... ok
+test parser::tests::assignments ... ok
+test parser::tests::precedence_with_new_ops ... ok
+test parser::tests::option_result_constructors ... ok
+test parser::tests::qualified_call ... ok
+test parser::tests::rejects_short_assignment ... ok
+test parser::tests::string_and_bool ... ok
+test parser::tests::struct_and_variant_literals ... ok
+test parser::tests::typed_let ... ok
+test types::tests::unify_var_with_container_of_itself_is_rejected ... ok
+test types::tests::unify_var_with_itself_is_noop ... ok
+
+test result: ok. 22 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/aiplc-7bcec04b667d9b37)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/builtins.rs (target/debug/deps/builtins-34d3398a2dc72ab2)
+
+running 6 tests
+test new_builtins_are_core_only ... ok
+test args_returns_process_arguments ... ok
+test run_process_missing_program_is_defined ... ok
+test list_dir_returns_sorted_names ... ok
+test run_process_captures_output ... ok
+test list_dir_missing_is_error_value ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.31s
+
+     Running tests/c1corpus.rs (target/debug/deps/c1corpus-9d8904f11c76a549)
+
+running 17 tests
+test corpus_type_error_rejected ... ok
+test corpus_memory_error_rejected ... ok
+test corpus_cli_wrong_arity_rejected ... ok
+test corpus_contract_violated ... ok
+test corpus_contract_unknown_blocks ... ok
+test corpus_contract_proven ... ok
+test corpus_positive_arithmetic ... ok
+test corpus_unicode_string_literals ... ok
+test corpus_wrapping_boundary ... ok
+test corpus_multimodule_dependency ... ok
+test corpus_array_index_assignment_order ... ok
+test corpus_structs_variants_match ... ok
+test corpus_same_type_names_in_distinct_modules ... ok
+test corpus_control_flow ... ok
+test corpus_io_and_file ... ok
+test corpus_runtime_traps ... ok
+test corpus_scoped_shadowing_preserves_outer_values ... ok
+
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.73s
+
+     Running tests/c1ir.rs (target/debug/deps/c1ir-c59e77a1fda72810)
+
+running 21 tests
+test ir_block_shadow_restores_outer_binding ... ok
+test ir_if_return_paths ... ok
+test ir_io_result_types ... ok
+test ir_arithmetic_calls_and_contracts ... ok
+test ir_array_of_unit_variants ... ok
+test ir_for_unconditional_continue ... ok
+test ir_contextual_array_variants ... ok
+test ir_shadow_after_outer_assignment ... ok
+test ir_if_multiple_phi ... ok
+test ir_contract_order_is_canonical ... ok
+test ir_local_named_type_is_canonical ... ok
+test ir_unicode_and_control_literals ... ok
+test ir_multimodule_dependencies ... ok
+test ir_for_break_continue ... ok
+test ir_lazy_logic_and_traps ... ok
+test ir_option_result_context ... ok
+test ir_loop_and_match_bindings_restore_outer ... ok
+test ir_struct_updates ... ok
+test ir_variant_match ... ok
+test ir_strings_and_arrays ... ok
+test ir_while_break_continue ... ok
+
+test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/c1verify.rs (target/debug/deps/c1verify-7438a8d9e242995f)
+
+running 11 tests
+test opaque_unused_value_does_not_prevent_proof ... ok
+test identical_branch_returns_are_proven ... ok
+test branch_assignments_preserve_outer_scope ... ok
+test zero_parameter_violation_blocks_build ... ok
+test reachable_branch_violation_has_a_witness ... ok
+test infeasible_branch_inputs_are_not_counterexamples ... ok
+test loops_remain_unknown ... ok
+test non_integer_parameters_do_not_get_integer_witnesses ... ok
+test unsupported_return_does_not_fabricate_counterexample ... ok
+test three_parameters_do_not_trap_in_counterexample_search ... ok
+test commuted_expression_remains_unknown ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s
+
+     Running tests/deps.rs (target/debug/deps/deps-20ca45d2ec0d41e4)
+
+running 7 tests
+test missing_dependency_denies_type_access ... ok
+test unknown_dependency_rejected ... ok
+test self_dependency_rejected ... ok
+test missing_dependency_denies_cross_module_call ... ok
+test bare_dependency_grants_all_modules ... ok
+test math_dependency_still_scoped ... ok
+test declared_dependency_allows_cross_module_call ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/differential.rs (target/debug/deps/differential-5004e207788ec5c1)
+
+running 13 tests
+test diff_division_by_zero_trap ... ok
+test diff_demo_arithmetic ... ok
+test diff_boundary_wrapping ... ok
+test diff_recursion ... ok
+test diff_nested_loops_breaks ... ok
+test diff_index_out_of_bounds_trap ... ok
+test diff_control_flow ... ok
+test diff_lazy_logic_no_trap ... ok
+test diff_set_and_fieldset_values ... ok
+test diff_match_extract_bindings ... ok
+test diff_structs_variants_match ... ok
+test diff_strings_arrays ... ok
+test diff_option_result_io ... ok
+
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s
+
+     Running tests/integration.rs (target/debug/deps/integration-779bd987eecd4d18)
+
+running 31 tests
+test demo_check_ok ... ok
+test false_contract_is_violated_and_blocks_build ... ok
+test empty_manifests_are_allowed ... ok
+test rejects_duplicate_parameter ... ok
+test rejects_duplicate_function ... ok
+test rejects_cross_module_call_from_module ... ok
+test demo_verify_proven ... ok
+test rejects_contract_variable_outside_params ... ok
+test rejects_calls_in_contracts ... ok
+test rejects_math_without_dependency ... ok
+test rejects_out_of_range_literal ... ok
+test contract_on_function_with_calls_is_unknown ... ok
+test rejects_return_in_main ... ok
+test rejects_unknown_contract_target ... ok
+test rejects_missing_main ... ok
+test rejects_duplicate_variable ... ok
+test rejects_unknown_function ... ok
+test rejects_undeclared_variable ... ok
+test rejects_short_assignment ... ok
+test rejects_unreachable_statement ... ok
+test rejects_unclosed_indent_nesting ... ok
+test rejects_unknown_dependency_target ... ok
+test rejects_missing_return ... ok
+test rejects_reserved_module_math ... ok
+test rejects_print_outside_core ... ok
+test rejects_invalid_identifier_characters ... ok
+test rejects_unsupported_dependency ... ok
+test rejects_wrong_argument_count ... ok
+test unprovable_contract_is_unknown_and_blocks_build ... ok
+test demo_build_and_run_prints_30 ... ok
+test boundary_arithmetic_wraps ... ok
+
+test result: ok. 31 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+     Running tests/ir.rs (target/debug/deps/ir-e1affaf40252d08a)
+
+running 23 tests
+test ir_lowers_div_with_trap ... ok
+test ir_lowers_index_with_bounds_check ... ok
+test ir_lowers_if_join_phi ... ok
+test unit::rejects_duplicate_definition ... ok
+test ir_lowers_for_as_indexed_loop ... ok
+test ir_lowers_lazy_logic_with_phi ... ok
+test ir_version_header_and_check ... ok
+test ir_records_effects ... ok
+test unit::rejects_io_in_pure_function ... ok
+test unit::rejects_non_exhaustive_match ... ok
+test ir_lowers_while_header_phi_and_backedge ... ok
+test unit::rejects_wrong_binop_types ... ok
+test ir_deterministic_across_runs ... ok
+test unit::rejects_phi_from_non_predecessor ... ok
+test ir_match_uses_match_term_and_extract ... ok
+test unit::rejects_return_type_mismatch ... ok
+test unit::rejects_wrong_ir_version ... ok
+test unit::rejects_use_of_undefined ... ok
+test unit::rejects_use_before_def_in_block ... ok
+test unit::rejects_unreachable_block ... ok
+test unit::valid_ir_passes ... ok
+test ir_multiple_phi_values_are_deterministic_across_processes ... ok
+test ir_array_of_qualified_unit_constructors ... ok
+
+test result: ok. 23 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/stage1.rs (target/debug/deps/stage1-064aad5855d738ff)
+
+running 33 tests
+test break_outside_loop_rejected ... ok
+test cannot_push_to_parameter ... ok
+test cannot_assign_to_parameter ... ok
+test cannot_mutate_parameter_field ... ok
+test ambiguous_parameter_type_rejected ... ok
+test match_duplicate_branch_rejected ... ok
+test match_non_exhaustive_rejected ... ok
+test match_on_inline_constructor_rejected ... ok
+test match_on_scalar_rejected ... ok
+test recursive_type_without_array_rejected ... ok
+test match_wildcard_must_be_last ... ok
+test io_in_module_rejected ... ok
+test option_result_match ... ok
+test byte_int_conversions ... ok
+test lazy_logic_does_not_trap ... ok
+test wrong_argument_type ... ok
+test nested_blocks_and_shadowing ... ok
+test wrong_type_if_condition ... ok
+test recursion_works ... ok
+test wrong_type_int_vs_string ... ok
+test index_out_of_bounds_traps_with_exit_3 ... ok
+test empty_array_literal_with_type_works ... ok
+test break_loop ... ok
+test division_by_zero_traps_with_exit_3 ... ok
+test match_infers_scrutinee_from_ctors ... ok
+test recursive_type_with_array_accepted ... ok
+test control_flow_and_logic ... ok
+test string_index_out_of_bounds_traps ... ok
+test structs_variants_match ... ok
+test type_inference_chain ... ok
+test strings_arrays_push_index ... ok
+test utf8_string_is_byte_indexed ... ok
+test file_io_roundtrip ... ok
+
+test result: ok. 33 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
+
+     Running tests/trial.rs (target/debug/deps/trial-2fb89cced4b9b932)
+
+running 6 tests
+test trial_lexer_valid_input ... ok
+test trial_lexer_invalid_input_is_defined_error ... ok
+test trial_lexer_unterminated_string ... ok
+test trial_parser_valid_input ... ok
+test trial_parser_invalid_input_is_defined_error ... ok
+test trial_parser_calls_and_parens ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.32s
+
+     Running tests/verify_ir.rs (target/debug/deps/verify_ir-84027ee7acc0fad7)
+
+running 7 tests
+test proven_straight_line_via_ir ... ok
+test proven_through_both_branches ... ok
+test unknown_on_match_in_proof ... ok
+test violated_on_one_branch ... ok
+test unknown_on_loop_in_proof ... ok
+test unknown_on_commuted_branch_not_violated ... ok
+test unreachable_counterexample_is_not_a_violation ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+   Doc-tests aiplc
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -1,0 +1,3 @@
+VIOLATED: calc.add (counterexample: a = 0, b = 1: 1 != -1)
+1 contract(s)
+AIPL_ERROR[E0803]: not all contracts are PROVEN

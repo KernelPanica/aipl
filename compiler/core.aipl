@@ -5,10 +5,12 @@ use semantic
 use codegen
 use verifier
 use diagnostics
+use ir
 main:
     array<string> argv = args()
     if len(argv) != 3:
         print("usage: aiplc-c1 <check|verify|emit|build> <project-dir>")
+        exit(1)
     else:
         string cmd = argv[1]
         string dir = argv[2]
@@ -49,18 +51,24 @@ main:
                         else:
                             if cmd == "check":
                                 print("OK: syntax and semantic checks")
+                            if cmd == "ir":
+                                ir.Project lowered = ir.lower(p.project, so.sigs)
+                                if lowered.err != "":
+                                    print(diagnostics.format_error(lowered.err))
+                                    exit(1)
+                                print(ir.serialize(lowered))
                             if cmd == "emit":
                                 string rust = codegen.generate(p.project, so.sigs)
                                 print(rust)
                             if cmd == "verify":
-                                verifier.VerifyOut vo = verifier.verify(p.project)
+                                verifier.VerifyOut vo = verifier.verify(p.project, so.sigs)
                                 for line in vo.lines:
                                     print(line)
                                 if not vo.all_proven:
                                     print(diagnostics.format_error("not all contracts are PROVEN"))
                                     exit(1)
                             if cmd == "build":
-                                verifier.VerifyOut vo = verifier.verify(p.project)
+                                verifier.VerifyOut vo = verifier.verify(p.project, so.sigs)
                                 for line in vo.lines:
                                     print(line)
                                 if not vo.all_proven:
@@ -77,7 +85,7 @@ main:
                                             print(diagnostics.format_error(msg))
                                             exit(1)
                                         ok(zero):
-                                            array<string> rustc_args = ["--edition=2021", "--crate-name", "aipl_app", "-O", out_dir + "/generated.rs", "-o", out_dir + "/app"]
+                                            array<string> rustc_args = ["--edition=2021", "--crate-name", "aipl_app", "-O", "--remap-path-prefix=" + out_dir + "/generated.rs=aipl_generated.rs", out_dir + "/generated.rs", "-o", out_dir + "/app"]
                                             array<string> res = run_process("rustc", rustc_args, "")
                                             if res[0] == "0":
                                                 print("Built " + out_dir + "/app")
@@ -85,6 +93,6 @@ main:
                                                 print(diagnostics.format_error("native compilation failed"))
                                                 print(res[2])
                                                 exit(1)
-                            if cmd != "check" and cmd != "emit" and cmd != "verify" and cmd != "build":
+                            if cmd != "check" and cmd != "ir" and cmd != "emit" and cmd != "verify" and cmd != "build":
                                 print(diagnostics.format_error("unknown command " + cmd))
                                 exit(1)

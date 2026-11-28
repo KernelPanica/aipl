@@ -70,7 +70,7 @@ function rust_ty(t):
         tbyte:
             return "u8"
         tarray(inner):
-            return "Vec<" + rust_ty(inner[0]) + ">"
+            return "AiplArray<" + rust_ty(inner[0]) + ">"
         tnamed(n):
             return short_name(n)
         toption(inner):
@@ -82,7 +82,9 @@ function rust_ty(t):
 
 function short_name(canonical):
     array<string> parts = split_dot(canonical)
-    return parts[len(parts) - 1]
+    if len(parts) == 2:
+        return "T_" + to_string(len(parts[0])) + "_" + parts[0] + "_" + parts[1]
+    return canonical
 
 function split_dot(s):
     array<string> out = []
@@ -118,6 +120,61 @@ function rust_str(s):
                         out = out + char(c)
         i = i + 1
     return out + "\""
+
+function flatten_dotted(e):
+    match e:
+        evar(n):
+            return n
+        efield(f, base):
+            string d = flatten_dotted(base[0])
+            if d == "":
+                return ""
+            return d + "." + f
+        _:
+            return ""
+
+function efield_ctor_code(project, module, base, f):
+    string dotted = flatten_dotted(base)
+    if dotted == "":
+        return ""
+    string qualified = dotted + "." + f
+    array<string> parts = split_last(qualified)
+    if len(parts) != 2:
+        return ""
+    string t = parts[0]
+    string c = parts[1]
+    string canonical = t
+    if not ast.str_contains(t, "."):
+        canonical = module + "." + t
+    ast.VariantD vd = variant_of(project, canonical)
+    if vd.name == "":
+        return ""
+    for cd in vd.ctors:
+        if cd.name == c:
+            if len(cd.payloads) == 0:
+                return short_name(canonical) + "::" + rust_ctor(c)
+    return ""
+
+function split_last(s):
+    array<string> out = []
+    int i = len(s) - 1
+    while i >= 0:
+        if int(s[i]) == 46:
+            string a = ""
+            int j = 0
+            while j < i:
+                a = a + char(s[j])
+                j = j + 1
+            string b = ""
+            j = i + 1
+            while j < len(s):
+                b = b + char(s[j])
+                j = j + 1
+            push(out, a)
+            push(out, b)
+            return out
+        i = i - 1
+    return out
 
 function rust_ctor(name):
     if name == "as" or name == "break" or name == "const" or name == "continue" or name == "crate" or name == "else" or name == "enum" or name == "extern" or name == "false" or name == "fn" or name == "for" or name == "if" or name == "impl" or name == "in" or name == "let" or name == "loop" or name == "match" or name == "mod" or name == "move" or name == "mut" or name == "pub" or name == "ref" or name == "return" or name == "self" or name == "static" or name == "struct" or name == "super" or name == "trait" or name == "true" or name == "type" or name == "unsafe" or name == "use" or name == "where" or name == "while" or name == "async" or name == "await" or name == "dyn" or name == "box" or name == "try":
@@ -279,6 +336,16 @@ function expr_place(project, sigs, env, e):
         evar(n):
             return rust_name(n)
         efield(f, xs):
+            bool is_var = false
+            match xs[0]:
+                evar(n):
+                    is_var = env_has(env, n)
+                _:
+                    is_var = false
+            if not is_var:
+                string hit = efield_ctor_code(project, env.module, xs[0], f)
+                if hit != "":
+                    return hit
             return expr_place(project, sigs, env, xs[0]) + "." + f
         _:
             return expr_value(project, sigs, env, e)
@@ -306,7 +373,7 @@ function expr_owned(project, sigs, env, e):
                 return "true"
             return "false"
         estr(s):
-            return "String::from(" + rust_str(s) + ")"
+            return "String::from(" + literal_rust_str(s) + ")"
         evar(n):
             return expr_value(project, sigs, env, e)
         eun(op, xs):
@@ -355,6 +422,16 @@ function expr_owned(project, sigs, env, e):
                 return "aipl_index_str(" + b + ".as_str(), " + i + ")"
             return "aipl_index_vec(&" + b + ", " + i + ")"
         efield(f, xs):
+            bool is_var = false
+            match xs[0]:
+                evar(n):
+                    is_var = env_has(env, n)
+                _:
+                    is_var = false
+            if not is_var:
+                string hit = efield_ctor_code(project, env.module, xs[0], f)
+                if hit != "":
+                    return hit
             string b = expr_place(project, sigs, env, xs[0])
             ast.Ty t = expr_ty(project, sigs, env, e)
             if ty_kind(t) == 0:
@@ -368,7 +445,7 @@ function expr_owned(project, sigs, env, e):
                     inner = inner + ", "
                 inner = inner + expr_value(project, sigs, env, items[k])
                 k = k + 1
-            return "vec![" + inner + "]"
+            return "AiplArray::from(vec![" + inner + "])"
         estruct(name, fields):
             string c = name
             if not ast.str_contains(name, "."):
@@ -403,9 +480,9 @@ function call_rust(project, sigs, env, name, args):
     if name == "write_file":
         return "aipl_write_file(&" + expr_value(project, sigs, env, args[0]) + ", &" + expr_value(project, sigs, env, args[1]) + ")"
     if name == "list_dir":
-        return "aipl_list_dir(&" + expr_value(project, sigs, env, args[0]) + ")"
+        return "aipl_list_dir(&" + expr_value(project, sigs, env, args[0]) + ").map(AiplArray::from)"
     if name == "run_process":
-        return "aipl_run_process(&" + expr_value(project, sigs, env, args[0]) + ", &" + expr_value(project, sigs, env, args[1]) + ", &" + expr_value(project, sigs, env, args[2]) + ")"
+        return "AiplArray::from(aipl_run_process(&" + expr_value(project, sigs, env, args[0]) + ", &" + expr_value(project, sigs, env, args[1]) + ", &" + expr_value(project, sigs, env, args[2]) + "))"
     if name == "len":
         return "(" + expr_place(project, sigs, env, args[0]) + ").len() as i64"
     if name == "print":
@@ -419,11 +496,11 @@ function call_rust(project, sigs, env, name, args):
     if name == "char":
         return "String::from((" + rendered + " as u8) as char)"
     if name == "range":
-        return "aipl_range(" + rendered + ")"
+        return "AiplArray::from(aipl_range(" + rendered + "))"
     if name == "read_file":
         return "aipl_read_file(&" + rendered + ")"
     if name == "args":
-        return "aipl_args()"
+        return "AiplArray::from(aipl_args())"
     if name == "exit":
         return "std::process::exit(" + rendered + " as i32)"
     # функция или конструктор варианта: сначала функция
@@ -432,7 +509,7 @@ function call_rust(project, sigs, env, name, args):
             return user_call(project, sigs, env, name, args)
         array<string> parts = split_dot(name)
         if len(parts) == 2:
-            return short_name(parts[0]) + "::" + rust_ctor(parts[1]) + "(" + rendered + ")"
+            return short_name(env.module + "." + parts[0]) + "::" + rust_ctor(parts[1]) + "(" + rendered + ")"
         if len(parts) == 3:
             return short_name(parts[0] + "." + parts[1]) + "::" + rust_ctor(parts[2]) + "(" + rendered + ")"
     return user_call(project, sigs, env, env.module + "." + name, args)
@@ -473,12 +550,13 @@ function gen_stmt(project, sigs, env, s):
     match s:
         slet(n, t, value):
             string v = expr_value(project, sigs, env, value[0])
-            GenEnv e2 = env_add(env, n, t)
-            return GenStm { code: "let mut " + rust_name(n) + ": " + rust_ty(t) + " = " + v + ";\n", env: e2 }
+            parser.TyP ct = parser.canonicalize_ty(t, env.module, project)
+            GenEnv e2 = env_add(env, n, ct.ty)
+            return GenStm { code: "let mut " + rust_name(n) + ": " + rust_ty(ct.ty) + " = " + v + ";\n", env: e2 }
         ssetvar(n, value):
             return GenStm { code: rust_name(n) + " = " + expr_value(project, sigs, env, value[0]) + ";\n", env: env }
         ssetindex(n, xs):
-            return GenStm { code: "{ let __i: i64 = " + expr_value(project, sigs, env, xs[1]) + "; if __i < 0 || __i as usize >= " + rust_name(n) + ".len() { aipl_trap(\"index out of bounds\"); } " + rust_name(n) + "[__i as usize] = " + expr_value(project, sigs, env, xs[0]) + "; }\n", env: env }
+            return GenStm { code: "{ let __i: i64 = " + expr_value(project, sigs, env, xs[0]) + "; if __i < 0 || __i as usize >= " + rust_name(n) + ".len() { aipl_trap(\"index out of bounds\"); } " + "let __value = " + expr_value(project, sigs, env, xs[1]) + "; " + rust_name(n) + "[__i as usize] = __value; }\n", env: env }
         ssetfield(n, f, value):
             return GenStm { code: rust_name(n) + "." + f + " = " + expr_value(project, sigs, env, value[0]) + ";\n", env: env }
         sreturn(value):
@@ -486,7 +564,7 @@ function gen_stmt(project, sigs, env, s):
         sprint(value):
             return GenStm { code: "println!(\"{}\", " + expr_value(project, sigs, env, value[0]) + ");\n", env: env }
         spush(n, value):
-            return GenStm { code: rust_name(n) + ".push(" + expr_value(project, sigs, env, value[0]) + ");\n", env: env }
+            return GenStm { code: "{ let __value = " + expr_value(project, sigs, env, value[0]) + "; " + rust_name(n) + ".push(__value); }\n", env: env }
         sif(c, then_b, else_b):
             string out = "if " + expr_value(project, sigs, env, c[0]) + " {\n"
             out = out + block_rust(project, sigs, env, then_b)
@@ -645,7 +723,7 @@ function main_rust(project, sigs, stmts):
     return "fn main() {\n" + body + "}\n"
 
 function prelude():
-    return "#![forbid(unsafe_code)]\n#![allow(unused_mut, dead_code, unused_variables, unused_parens, unused_assignments, non_camel_case_types)]\nfn aipl_trap(msg: &str) -> ! {\n    eprintln!(\"AIPL_RUNTIME_ERROR: {msg}\");\n    std::process::exit(3);\n}\nfn aipl_div(a: i64, b: i64) -> i64 {\n    if b == 0 { aipl_trap(\"division by zero\"); }\n    a.wrapping_div(b)\n}\nfn aipl_mod(a: i64, b: i64) -> i64 {\n    if b == 0 { aipl_trap(\"remainder by zero\"); }\n    a.wrapping_rem(b)\n}\nfn aipl_range(a: i64, b: i64) -> Vec<i64> {\n    let mut v = Vec::new();\n    let mut i = a;\n    while i < b { v.push(i); i = i.wrapping_add(1); }\n    v\n}\nfn aipl_index_vec<T: Clone>(v: &[T], i: i64) -> T {\n    if i < 0 || i as usize >= v.len() { aipl_trap(\"index out of bounds\"); }\n    v[i as usize].clone()\n}\nfn aipl_index_str(s: &str, i: i64) -> u8 {\n    if i < 0 || i as usize >= s.len() { aipl_trap(\"index out of bounds\"); }\n    s.as_bytes()[i as usize]\n}\nfn aipl_read_file(path: &str) -> Result<String, String> {\n    std::fs::read_to_string(path).map_err(|e| e.to_string())\n}\nfn aipl_write_file(path: &str, content: &str) -> Result<i64, String> {\n    std::fs::write(path, content).map(|_| 0).map_err(|e| e.to_string())\n}\nfn aipl_args() -> Vec<String> {\n    std::env::args().collect()\n}\nfn aipl_list_dir(path: &str) -> Result<Vec<String>, String> {\n    let mut entries = Vec::new();\n    for e in std::fs::read_dir(path).map_err(|e| e.to_string())? {\n        let e = e.map_err(|e| e.to_string())?;\n        entries.push(e.file_name().to_string_lossy().into_owned());\n    }\n    entries.sort();\n    Ok(entries)\n}\nfn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> Vec<String> {\n    use std::io::Write;\n    let child = std::process::Command::new(program).args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn();\n    let mut child = match child { Ok(c) => c, Err(e) => return vec![\"-1\".into(), String::new(), e.to_string()] };\n    if let Some(mut pipe) = child.stdin.take() { let _ = pipe.write_all(stdin_text.as_bytes()); }\n    match child.wait_with_output() { Ok(o) => vec![o.status.code().unwrap_or(-1).to_string(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned()], Err(e) => vec![\"-1\".into(), String::new(), e.to_string()] }\n}\n"
+    return "#![forbid(unsafe_code)]\n#![allow(unused_mut, dead_code, unused_variables, unused_parens, unused_assignments, non_camel_case_types)]\n#[derive(Clone, Debug, PartialEq)]\nstruct AiplArray<T>(std::rc::Rc<Vec<T>>);\nimpl<T> From<Vec<T>> for AiplArray<T> { fn from(v: Vec<T>) -> Self { Self(std::rc::Rc::new(v)) } }\nimpl<T> std::ops::Deref for AiplArray<T> { type Target = Vec<T>; fn deref(&self) -> &Vec<T> { &self.0 } }\nimpl<T: Clone> std::ops::DerefMut for AiplArray<T> { fn deref_mut(&mut self) -> &mut Vec<T> { std::rc::Rc::make_mut(&mut self.0) } }\nimpl<T: Clone> IntoIterator for AiplArray<T> { type Item = T; type IntoIter = std::vec::IntoIter<T>; fn into_iter(self) -> Self::IntoIter { match std::rc::Rc::try_unwrap(self.0) { Ok(v) => v, Err(v) => (*v).clone() }.into_iter() } }\nfn aipl_trap(msg: &str) -> ! {\n    eprintln!(\"AIPL_RUNTIME_ERROR: {msg}\");\n    std::process::exit(3);\n}\nfn aipl_div(a: i64, b: i64) -> i64 {\n    if b == 0 { aipl_trap(\"division by zero\"); }\n    a.wrapping_div(b)\n}\nfn aipl_mod(a: i64, b: i64) -> i64 {\n    if b == 0 { aipl_trap(\"remainder by zero\"); }\n    a.wrapping_rem(b)\n}\nfn aipl_range(a: i64, b: i64) -> Vec<i64> {\n    let mut v = Vec::new();\n    let mut i = a;\n    while i < b { v.push(i); i = i.wrapping_add(1); }\n    v\n}\nfn aipl_index_vec<T: Clone>(v: &[T], i: i64) -> T {\n    if i < 0 || i as usize >= v.len() { aipl_trap(\"index out of bounds\"); }\n    v[i as usize].clone()\n}\nfn aipl_index_str(s: &str, i: i64) -> u8 {\n    if i < 0 || i as usize >= s.len() { aipl_trap(\"index out of bounds\"); }\n    s.as_bytes()[i as usize]\n}\nfn aipl_read_file(path: &str) -> Result<String, String> {\n    std::fs::read_to_string(path).map_err(|e| e.to_string())\n}\nfn aipl_write_file(path: &str, content: &str) -> Result<i64, String> {\n    std::fs::write(path, content).map(|_| 0).map_err(|e| e.to_string())\n}\nfn aipl_args() -> Vec<String> {\n    std::env::args().collect()\n}\nfn aipl_list_dir(path: &str) -> Result<Vec<String>, String> {\n    let mut entries = Vec::new();\n    for e in std::fs::read_dir(path).map_err(|e| e.to_string())? {\n        let e = e.map_err(|e| e.to_string())?;\n        entries.push(e.file_name().to_string_lossy().into_owned());\n    }\n    entries.sort();\n    Ok(entries)\n}\nfn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> Vec<String> {\n    use std::io::Write;\n    let child = std::process::Command::new(program).args(args).stdin(std::process::Stdio::piped()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::piped()).spawn();\n    let mut child = match child { Ok(c) => c, Err(e) => return vec![\"-1\".into(), String::new(), e.to_string()] };\n    if let Some(mut pipe) = child.stdin.take() { let _ = pipe.write_all(stdin_text.as_bytes()); }\n    match child.wait_with_output() { Ok(o) => vec![o.status.code().unwrap_or(-1).to_string(), String::from_utf8_lossy(&o.stdout).into_owned(), String::from_utf8_lossy(&o.stderr).into_owned()], Err(e) => vec![\"-1\".into(), String::new(), e.to_string()] }\n}\n"
 
 function generate(project, sigs):
     string out = prelude()
@@ -665,4 +743,75 @@ function generate(project, sigs):
         out = out + func_rust(project, sigs, f, params, ret)
         k = k + 1
     out = out + main_rust(project, sigs, project.main_body)
+    return out
+
+function env_has(env, name):
+    for v in env.vars:
+        if v.name == name:
+            return true
+    return false
+
+# Lexer literal payloads encode each original UTF-8 byte as a Latin-1 scalar.
+# Decode that internal representation before rendering a Rust string literal.
+function literal_rust_str(s):
+    array<int> bytes = []
+    int i = 0
+    while i < len(s):
+        int c = int(s[i])
+        if c < 128:
+            push(bytes, c)
+            i = i + 1
+        else:
+            push(bytes, (c - 192) * 64 + int(s[i + 1]) - 128)
+            i = i + 2
+    string out = "\""
+    i = 0
+    while i < len(bytes):
+        int cp = bytes[i]
+        int count = 0
+        if cp >= 240:
+            cp = cp - 240
+            count = 3
+        else:
+            if cp >= 224:
+                cp = cp - 224
+                count = 2
+            else:
+                if cp >= 192:
+                    cp = cp - 192
+                    count = 1
+        i = i + 1
+        while count > 0:
+            cp = cp * 64 + bytes[i] - 128
+            i = i + 1
+            count = count - 1
+        out = out + escaped_codepoint(cp)
+    return out + "\""
+
+function escaped_codepoint(cp):
+    if cp == 34:
+        return "\\\""
+    if cp == 92:
+        return "\\\\"
+    if cp == 10:
+        return "\\n"
+    if cp == 9:
+        return "\\t"
+    if cp == 13:
+        return "\\r"
+    if cp == 0:
+        return "\\0"
+    if cp >= 32 and cp <= 126:
+        return char(cp)
+    return "\\u{" + hex_text(cp) + "}"
+
+function hex_text(value):
+    int n = value
+    string out = ""
+    string digits = "0123456789abcdef"
+    while n > 0:
+        out = char(digits[n % 16]) + out
+        n = n / 16
+    if out == "":
+        return "0"
     return out

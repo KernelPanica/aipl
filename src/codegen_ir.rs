@@ -20,19 +20,19 @@ fn aipl_read_file(path: &str) -> Result<String, String> {
 fn aipl_write_file(path: &str, content: &str) -> Result<i64, String> {
     std::fs::write(path, content).map(|_| 0).map_err(|e| e.to_string())
 }
-fn aipl_args() -> Vec<String> {
-    std::env::args().collect()
+fn aipl_args() -> std::rc::Rc<Vec<String>> {
+    std::rc::Rc::new(std::env::args().collect())
 }
-fn aipl_list_dir(path: &str) -> Result<Vec<String>, String> {
+fn aipl_list_dir(path: &str) -> Result<std::rc::Rc<Vec<String>>, String> {
     let mut entries = Vec::new();
     for e in std::fs::read_dir(path).map_err(|e| e.to_string())? {
         let e = e.map_err(|e| e.to_string())?;
         entries.push(e.file_name().to_string_lossy().into_owned());
     }
     entries.sort();
-    Ok(entries)
+    Ok(std::rc::Rc::new(entries))
 }
-fn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> Vec<String> {
+fn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> std::rc::Rc<Vec<String>> {
     use std::io::Write;
     let child = std::process::Command::new(program)
         .args(args)
@@ -42,18 +42,18 @@ fn aipl_run_process(program: &str, args: &[String], stdin_text: &str) -> Vec<Str
         .spawn();
     let mut child = match child {
         Ok(c) => c,
-        Err(e) => return vec!["-1".into(), String::new(), e.to_string()],
+        Err(e) => return std::rc::Rc::new(vec!["-1".into(), String::new(), e.to_string()]),
     };
     if let Some(mut pipe) = child.stdin.take() {
         let _ = pipe.write_all(stdin_text.as_bytes());
     }
     match child.wait_with_output() {
-        Ok(o) => vec![
+        Ok(o) => std::rc::Rc::new(vec![
             o.status.code().unwrap_or(-1).to_string(),
             String::from_utf8_lossy(&o.stdout).into_owned(),
             String::from_utf8_lossy(&o.stderr).into_owned(),
-        ],
-        Err(e) => vec!["-1".into(), String::new(), e.to_string()],
+        ]),
+        Err(e) => std::rc::Rc::new(vec!["-1".into(), String::new(), e.to_string()]),
     }
 }
 "#;
@@ -90,7 +90,7 @@ fn rust_ty(t: &Ty) -> String {
         Ty::Bool => "bool".into(),
         Ty::Str => "String".into(),
         Ty::Byte => "u8".into(),
-        Ty::Array(x) => format!("Vec<{}>", rust_ty(x)),
+        Ty::Array(x) => format!("std::rc::Rc<Vec<{}>>", rust_ty(x)),
         Ty::Named(n) => ty_name(n),
         Ty::Option_(x) => format!("Option<{}>", rust_ty(x)),
         Ty::Result_(a, e) => format!("Result<{}, {}>", rust_ty(a), rust_ty(e)),
@@ -102,12 +102,7 @@ fn var(v: ValueId) -> String {
     format!("v{v}")
 }
 
-fn read(v: ValueId) -> String {
-    format!("(*aipl_read(&{})).clone()", var(v))
-}
-
-fn binop(op: BinOp, a: ValueId, b: ValueId, str_add: bool) -> String {
-    let (x, y) = (read(a), read(b));
+fn binop(op: BinOp, x: String, y: String, str_add: bool) -> String {
     match op {
         BinOp::Add => {
             if str_add {
@@ -138,6 +133,27 @@ struct FnGen<'a> {
 }
 
 impl<'a> FnGen<'a> {
+    // Immutable composite parameters already belong to the caller. SSA reads
+    // borrow them directly; operations that require ownership clone explicitly.
+    fn borrowed_param(&self, v: ValueId) -> Option<&str> {
+        self.f
+            .param_values
+            .iter()
+            .position(|id| *id == v)
+            .and_then(|i| (!self.f.params[i].1.is_scalar()).then_some(self.f.params[i].0.as_str()))
+    }
+
+    fn borrow(&self, v: ValueId) -> String {
+        match self.borrowed_param(v) {
+            Some(name) => format!("a_{name}"),
+            None => format!("aipl_read(&{})", var(v)),
+        }
+    }
+
+    fn read(&self, v: ValueId) -> String {
+        format!("(*{}).clone()", self.borrow(v))
+    }
+
     fn instr(&self, i: &IrInstr) -> String {
         match i {
             IrInstr::Const { dst, val, .. } => {
@@ -151,12 +167,29 @@ impl<'a> FnGen<'a> {
             }
             IrInstr::Bin { dst, op, a, b } => {
                 let str_add = *op == BinOp::Add && self.f.value_types[a] == Ty::Str;
-                format!("{} = Some({});", var(*dst), binop(*op, *a, *b, str_add))
+                format!(
+                    "{} = Some({});",
+                    var(*dst),
+                    binop(
+                        *op,
+                        if str_add || matches!(op, BinOp::Eq | BinOp::Ne) {
+                            self.borrow(*a)
+                        } else {
+                            self.read(*a)
+                        },
+                        if str_add || matches!(op, BinOp::Eq | BinOp::Ne) {
+                            self.borrow(*b)
+                        } else {
+                            self.read(*b)
+                        },
+                        str_add
+                    )
+                )
             }
             IrInstr::Un { dst, op, a } => {
                 let code = match op {
-                    UnOp::Neg => format!("({}).wrapping_neg()", read(*a)),
-                    UnOp::Not => format!("!({})", read(*a)),
+                    UnOp::Neg => format!("({}).wrapping_neg()", self.read(*a)),
+                    UnOp::Not => format!("!({})", self.read(*a)),
                 };
                 format!("{} = Some({code});", var(*dst))
             }
@@ -164,9 +197,11 @@ impl<'a> FnGen<'a> {
                 dst, func, args, ..
             } => {
                 let rendered: Vec<String> = match func.as_str() {
-                    "char" | "to_string" | "int" | "byte" | "math.abs" | "read_file"
-                    | "write_file" | "range" | "args" | "list_dir" | "run_process" | "exit" => {
-                        args.iter().map(|a| read(*a)).collect()
+                    "to_string" | "read_file" | "write_file" | "list_dir" | "run_process" => {
+                        args.iter().map(|a| self.borrow(*a)).collect()
+                    }
+                    "char" | "int" | "byte" | "math.abs" | "range" | "args" | "exit" => {
+                        args.iter().map(|a| self.read(*a)).collect()
                     }
                     _ => {
                         let target = self.ir.funcs.get(func).expect("validated call");
@@ -174,9 +209,9 @@ impl<'a> FnGen<'a> {
                             .enumerate()
                             .map(|(i, a)| {
                                 if !target.params[i].1.is_scalar() {
-                                    format!("aipl_read(&{})", var(*a))
+                                    self.borrow(*a)
                                 } else {
-                                    read(*a)
+                                    self.read(*a)
                                 }
                             })
                             .collect()
@@ -188,17 +223,17 @@ impl<'a> FnGen<'a> {
                     "int" => format!("({}) as i64", rendered[0]),
                     "byte" => format!("({}) as u8", rendered[0]),
                     "range" => format!(
-                        "{{ let mut v: Vec<i64> = Vec::new(); let mut i: i64 = {}; while i < {} {{ v.push(i); i = i.wrapping_add(1); }} v }}",
+                        "{{ let mut v: Vec<i64> = Vec::new(); let mut i: i64 = {}; while i < {} {{ v.push(i); i = i.wrapping_add(1); }} std::rc::Rc::new(v) }}",
                         rendered[0], rendered[1]
                     ),
-                    "read_file" => format!("aipl_read_file(&{})", rendered[0]),
-                    "write_file" => format!("aipl_write_file(&{}, &{})", rendered[0], rendered[1]),
+                    "read_file" => format!("aipl_read_file({})", rendered[0]),
+                    "write_file" => format!("aipl_write_file({}, {})", rendered[0], rendered[1]),
                     "math.abs" => format!("({}).wrapping_abs()", rendered[0]),
                     "args" => "aipl_args()".to_string(),
                     "exit" => format!("std::process::exit({} as i32)", rendered[0]),
-                    "list_dir" => format!("aipl_list_dir(&{})", rendered[0]),
+                    "list_dir" => format!("aipl_list_dir({})", rendered[0]),
                     "run_process" => format!(
-                        "aipl_run_process(&{}, &{}, &{})",
+                        "aipl_run_process({}, {}, {})",
                         rendered[0], rendered[1], rendered[2]
                     ),
                     _ => format!("{}({})", fn_name(func), rendered.join(", ")),
@@ -206,20 +241,24 @@ impl<'a> FnGen<'a> {
                 format!("{} = Some({code});", var(*dst))
             }
             IrInstr::Len { dst, arg } => {
-                format!("{} = Some(({}).len() as i64);", var(*dst), read(*arg))
+                format!(
+                    "{} = Some(({}).len() as i64);",
+                    var(*dst),
+                    self.borrow(*arg)
+                )
             }
             IrInstr::ArrayLit { dst, items, .. } => {
                 let inner = items
                     .iter()
-                    .map(|i| read(*i))
+                    .map(|i| self.read(*i))
                     .collect::<Vec<_>>()
                     .join(", ");
-                format!("{} = Some(vec![{inner}]);", var(*dst))
+                format!("{} = Some(std::rc::Rc::new(vec![{inner}]));", var(*dst))
             }
             IrInstr::StructLit { dst, ty, fields } => {
                 let inner = fields
                     .iter()
-                    .map(|(n, v)| format!("{n}: {}", read(*v)))
+                    .map(|(n, v)| format!("{n}: {}", self.read(*v)))
                     .collect::<Vec<_>>()
                     .join(", ");
                 format!("{} = Some({} {{ {inner} }});", var(*dst), ty_name(ty))
@@ -230,7 +269,11 @@ impl<'a> FnGen<'a> {
                 ctor,
                 args,
             } => {
-                let inner = args.iter().map(|a| read(*a)).collect::<Vec<_>>().join(", ");
+                let inner = args
+                    .iter()
+                    .map(|a| self.read(*a))
+                    .collect::<Vec<_>>()
+                    .join(", ");
                 let code = match ty.as_str() {
                     "option" => {
                         if ctor == "some" {
@@ -258,8 +301,16 @@ impl<'a> FnGen<'a> {
             }
             IrInstr::Index { dst, base, idx } => {
                 let code = match &self.f.value_types[base] {
-                    Ty::Str => format!("({}).as_bytes()[({}) as usize]", read(*base), read(*idx)),
-                    Ty::Array(_) => format!("({})[({}) as usize].clone()", read(*base), read(*idx)),
+                    Ty::Str => format!(
+                        "({}).as_bytes()[({}) as usize]",
+                        self.borrow(*base),
+                        self.read(*idx)
+                    ),
+                    Ty::Array(_) => format!(
+                        "({})[({}) as usize].clone()",
+                        self.borrow(*base),
+                        self.read(*idx)
+                    ),
                     _ => unreachable!("validated index"),
                 };
                 format!("{} = Some({code});", var(*dst))
@@ -267,9 +318,9 @@ impl<'a> FnGen<'a> {
             IrInstr::Field { dst, base, name } => {
                 let ty = &self.f.value_types[dst];
                 let code = if ty.is_scalar() {
-                    format!("({}).{name}", read(*base))
+                    format!("({}).{name}", self.borrow(*base))
                 } else {
-                    format!("({}).{name}.clone()", read(*base))
+                    format!("({}).{name}.clone()", self.borrow(*base))
                 };
                 format!("{} = Some({code});", var(*dst))
             }
@@ -280,11 +331,11 @@ impl<'a> FnGen<'a> {
                 val,
             } => {
                 format!(
-                    "{} = Some({{ let mut tmp = {}; tmp[({}) as usize] = {}; tmp }});",
+                    "{} = Some({{ let mut tmp = {}; std::rc::Rc::make_mut(&mut tmp)[({}) as usize] = {}; tmp }});",
                     var(*dst),
-                    read(*base),
-                    read(*idx),
-                    read(*val)
+                    self.read(*base),
+                    self.read(*idx),
+                    self.read(*val)
                 )
             }
             IrInstr::FieldSet {
@@ -296,16 +347,16 @@ impl<'a> FnGen<'a> {
                 format!(
                     "{} = Some({{ let mut tmp = {}; tmp.{name} = {}; tmp }});",
                     var(*dst),
-                    read(*base),
-                    read(*val)
+                    self.read(*base),
+                    self.read(*val)
                 )
             }
             IrInstr::PushVal { dst, base, val } => {
                 format!(
-                    "{} = Some({{ let mut tmp = {}; tmp.push({}); tmp }});",
+                    "{} = Some({{ let mut tmp = {}; std::rc::Rc::make_mut(&mut tmp).push({}); tmp }});",
                     var(*dst),
-                    read(*base),
-                    read(*val)
+                    self.read(*base),
+                    self.read(*val)
                 )
             }
             IrInstr::Extract {
@@ -347,13 +398,13 @@ impl<'a> FnGen<'a> {
                 let binds_s = binds.join(", ");
                 let sel = format!("__e{idx}");
                 format!(
-                    "{} = Some(match aipl_read(&{}) {{ {} => (*{sel}).clone(), _ => aipl_trap(\"ir extract mismatch\") }});",
+                    "{} = Some(match {} {{ {} => (*{sel}).clone(), _ => aipl_trap(\"ir extract mismatch\") }});",
                     var(*dst),
-                    var(*scrut),
+                    self.borrow(*scrut),
                     pattern(&binds_s)
                 )
             }
-            IrInstr::Print { arg } => format!("println!(\"{{}}\", {});", read(*arg)),
+            IrInstr::Print { arg } => format!("println!(\"{{}}\", {});", self.borrow(*arg)),
         }
     }
 
@@ -370,7 +421,7 @@ impl<'a> FnGen<'a> {
                 .iter()
                 .find(|(b, _)| *b == from)
                 .expect("validated phi incoming");
-            temps.push(format!("let __pm{i} = {};", read(*v)));
+            temps.push(format!("let __pm{i} = {};", self.read(*v)));
         }
         for (i, phi) in block.phis.iter().enumerate() {
             temps.push(format!("{} = Some(__pm{i});", var(phi.dst)));
@@ -394,7 +445,7 @@ impl<'a> FnGen<'a> {
                 let em = self.phi_moves(bid, *else_b);
                 format!(
                     "if {} {{ {tm} pc = {then_b}; }} else {{ {em} pc = {else_b}; }}",
-                    read(*cond)
+                    self.read(*cond)
                 )
             }
             IrTerm::Match {
@@ -403,7 +454,7 @@ impl<'a> FnGen<'a> {
                 default,
             } => {
                 let st = &self.f.value_types[scrut];
-                let mut out = format!("match {} {{", read(*scrut));
+                let mut out = format!("match {} {{", self.borrow(*scrut));
                 for (ctor, to) in arms {
                     let binds = self.ctor_binds(st, ctor);
                     let moves = self.phi_moves(bid, *to);
@@ -416,7 +467,7 @@ impl<'a> FnGen<'a> {
                 out += "}";
                 out
             }
-            IrTerm::Return(v) => format!("return {};", read(*v)),
+            IrTerm::Return(v) => format!("return {};", self.read(*v)),
             IrTerm::Trap(msg) => format!("aipl_trap({msg:?});"),
         }
     }
@@ -522,15 +573,17 @@ fn gen_fn(key: &str, f: &IrFunc, ir: &IrProject, p: &Project) -> String {
     let mut out = format!("fn {}({args}) -> {} {{\n", fn_name(key), rust_ty(&f.ret));
     // объявления SSA-значений
     for (v, t) in &f.value_types {
+        if g.borrowed_param(*v).is_some() {
+            continue;
+        }
         out += &format!("let mut {}: Option<{}> = None;\n", var(*v), rust_ty(t));
     }
     for (i, pv) in f.param_values.iter().enumerate() {
         let (_, t) = &f.params[i];
-        let init = if t.is_scalar() {
-            format!("a_{}", f.params[i].0)
-        } else {
-            format!("(*a_{}).clone()", f.params[i].0)
-        };
+        if !t.is_scalar() {
+            continue;
+        }
+        let init = format!("a_{}", f.params[i].0);
         out += &format!("{} = Some({init});\n", var(*pv));
     }
     out += "let mut pc: usize = 0;\nloop {\n    match pc {\n";

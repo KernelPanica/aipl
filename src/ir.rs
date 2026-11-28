@@ -267,9 +267,28 @@ fn const_s(val: &IrConst) -> String {
     match val {
         IrConst::Int(n) => format!("int {n}"),
         IrConst::Bool(b) => format!("bool {b}"),
-        IrConst::Str(s) => format!("string {s:?}"),
+        IrConst::Str(s) => format!("string {}", string_literal(s)),
         IrConst::Byte(b) => format!("byte {b}"),
     }
+}
+
+/// ASCII canonical spelling, independent of the host's Unicode display.
+fn string_literal(s: &str) -> String {
+    let mut out = String::from("\"");
+    for ch in s.chars() {
+        match ch {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\n' => out.push_str("\\n"),
+            '\t' => out.push_str("\\t"),
+            '\r' => out.push_str("\\r"),
+            '\0' => out.push_str("\\0"),
+            ' '..='~' => out.push(ch),
+            other => out.push_str(&format!("\\u{{{:x}}}", other as u32)),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn vs(v: ValueId) -> String {

@@ -2,13 +2,13 @@ use crate::ast::{BinOp, Project, Target, UnOp, E, R, S};
 use crate::ir::*;
 use crate::semantic::Sigs;
 use crate::types::Ty;
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet};
 
 struct LoopCtx {
     header: BlockId,
     exit: BlockId,
-    continues: Vec<(BlockId, HashMap<String, ValueId>)>,
-    breaks: Vec<(BlockId, HashMap<String, ValueId>)>,
+    continues: Vec<(BlockId, BTreeMap<String, ValueId>)>,
+    breaks: Vec<(BlockId, BTreeMap<String, ValueId>)>,
 }
 
 pub struct Lowerer<'a> {
@@ -16,8 +16,8 @@ pub struct Lowerer<'a> {
     sigs: &'a Sigs,
     blocks: Vec<IrBlock>,
     next_value: ValueId,
-    vars: HashMap<String, ValueId>,
-    vtys: HashMap<String, Ty>,
+    vars: BTreeMap<String, ValueId>,
+    vtys: BTreeMap<String, Ty>,
     value_types: BTreeMap<ValueId, Ty>,
     cur: Option<BlockId>,
     loops: Vec<LoopCtx>,
@@ -31,8 +31,8 @@ impl<'a> Lowerer<'a> {
             sigs,
             blocks: Vec::new(),
             next_value: 0,
-            vars: HashMap::new(),
-            vtys: HashMap::new(),
+            vars: BTreeMap::new(),
+            vtys: BTreeMap::new(),
             value_types: BTreeMap::new(),
             cur: None,
             loops: Vec::new(),
@@ -150,17 +150,29 @@ impl<'a> Lowerer<'a> {
                 Ty::Array(t) => (*t).clone(),
                 _ => unreachable!("checked index"),
             },
-            E::Field(base, f) => match self.ty(base, module) {
-                Ty::Named(canonical) => {
-                    if let Some(decl) = self.p.structs.get(&canonical) {
-                        if let Some((_, t)) = decl.fields.iter().find(|(n, _)| n == f) {
-                            return Ty::from_ast(t);
+            E::Field(base, f) => {
+                let base_is_var = matches!(base.as_ref(), E::Var(n) if self.vars.contains_key(n));
+                if !base_is_var {
+                    if let Some(dotted) = flatten(e) {
+                        if let Some((canonical, _, payloads)) = self.variant_ctor(module, &dotted) {
+                            if payloads.is_empty() {
+                                return Ty::Named(canonical);
+                            }
                         }
                     }
-                    Ty::Named(canonical)
                 }
-                _ => unreachable!("checked field"),
-            },
+                match self.ty(base, module) {
+                    Ty::Named(canonical) => {
+                        if let Some(decl) = self.p.structs.get(&canonical) {
+                            if let Some((_, t)) = decl.fields.iter().find(|(n, _)| n == f) {
+                                return Ty::from_ast(t);
+                            }
+                        }
+                        Ty::Named(canonical)
+                    }
+                    _ => unreachable!("checked field"),
+                }
+            }
             E::ArrayLit(items) => Ty::Array(Box::new(
                 items
                     .first()
@@ -374,16 +386,20 @@ impl<'a> Lowerer<'a> {
                 },
                 hint.clone(),
             )),
-            E::ArrayLit(items) if items.is_empty() => {
+            E::ArrayLit(items) => {
                 let elem = match hint {
                     Ty::Array(x) => (**x).clone(),
                     _ => return Err("array literal requires array type".into()),
                 };
+                let values = items
+                    .iter()
+                    .map(|item| self.expr_hint(item, module, &elem))
+                    .collect::<R<Vec<_>>>()?;
                 Ok(self.emit_dst(
                     IrInstr::ArrayLit {
                         dst: 0,
                         elem: elem.clone(),
-                        items: vec![],
+                        items: values,
                     },
                     hint.clone(),
                 ))
@@ -674,11 +690,61 @@ impl<'a> Lowerer<'a> {
     // ---------- операторы ----------
 
     fn stmts(&mut self, stmts: &[S], module: &str) -> R<()> {
+        // A declaration shadows a binding only for this lexical block.
+        // Assignments to names that were not declared here must survive.
+        let mut shadows = Vec::new();
+        let loop_sides: Vec<_> = self
+            .loops
+            .iter()
+            .map(|ctx| (ctx.breaks.len(), ctx.continues.len()))
+            .collect();
         for s in stmts {
             if self.cur.is_none() {
                 return Err("unreachable statement in ir lowering".into());
             }
+            if let S::Let(name, _, _) = s {
+                shadows.push((
+                    name.clone(),
+                    self.vars.get(name).copied(),
+                    self.vtys.get(name).cloned(),
+                ));
+            }
             self.stmt(s, module)?;
+        }
+        for (name, value, ty) in shadows {
+            for (ctx, (breaks, continues)) in self.loops.iter_mut().zip(&loop_sides) {
+                for (_, vars) in ctx
+                    .breaks
+                    .iter_mut()
+                    .skip(*breaks)
+                    .chain(ctx.continues.iter_mut().skip(*continues))
+                {
+                    match value {
+                        Some(value) => {
+                            vars.insert(name.clone(), value);
+                        }
+                        None => {
+                            vars.remove(&name);
+                        }
+                    }
+                }
+            }
+            match value {
+                Some(value) => {
+                    self.vars.insert(name.clone(), value);
+                }
+                None => {
+                    self.vars.remove(&name);
+                }
+            }
+            match ty {
+                Some(ty) => {
+                    self.vtys.insert(name, ty);
+                }
+                None => {
+                    self.vtys.remove(&name);
+                }
+            }
         }
         Ok(())
     }
@@ -856,11 +922,11 @@ impl<'a> Lowerer<'a> {
     /// Phi-слияние версий переменных на объединении путей.
     fn merge_vars(
         &mut self,
-        before: &HashMap<String, ValueId>,
-        sides: &[(BlockId, &HashMap<String, ValueId>)],
+        before: &BTreeMap<String, ValueId>,
+        sides: &[(BlockId, &BTreeMap<String, ValueId>)],
     ) {
         let join = self.cur.expect("join live");
-        let mut merged = HashMap::new();
+        let mut merged = BTreeMap::new();
         for name in before.keys() {
             let first = sides[0].1[name];
             if sides.iter().all(|(_, m)| m[name] == first) {
@@ -879,7 +945,7 @@ impl<'a> Lowerer<'a> {
         self.vars = merged;
     }
 
-    fn collect_outer_assigned(&self, stmts: &[S], out: &mut HashSet<String>) {
+    fn collect_outer_assigned(&self, stmts: &[S], out: &mut BTreeSet<String>) {
         for s in stmts {
             match s {
                 S::Set(Target::Var(n), _) if self.vars.contains_key(n) => {
@@ -909,7 +975,7 @@ impl<'a> Lowerer<'a> {
     }
 
     fn while_loop(&mut self, c: &E, body: &[S], module: &str) -> R<()> {
-        let mut assigned = HashSet::new();
+        let mut assigned = BTreeSet::new();
         self.collect_outer_assigned(body, &mut assigned);
         let pre = self.cur.expect("preheader live");
         let header = self.new_block();
@@ -976,12 +1042,12 @@ impl<'a> Lowerer<'a> {
         if ctx.breaks.is_empty() {
             self.vars = header_vars;
         } else {
-            let mut sides: Vec<(BlockId, &HashMap<String, ValueId>)> =
+            let mut sides: Vec<(BlockId, &BTreeMap<String, ValueId>)> =
                 vec![(branch_from, &header_vars)];
             for (b, snap) in ctx.breaks.iter() {
                 sides.push((*b, snap));
             }
-            let before: HashMap<String, ValueId> =
+            let before: BTreeMap<String, ValueId> =
                 header_vars.iter().map(|(k, v)| (k.clone(), *v)).collect();
             // учесть переменные, появившиеся в break-снимках (не должно быть новых)
             self.merge_loop_exit(&before, &sides);
@@ -991,11 +1057,11 @@ impl<'a> Lowerer<'a> {
 
     fn merge_loop_exit(
         &mut self,
-        before: &HashMap<String, ValueId>,
-        sides: &[(BlockId, &HashMap<String, ValueId>)],
+        before: &BTreeMap<String, ValueId>,
+        sides: &[(BlockId, &BTreeMap<String, ValueId>)],
     ) {
         let join = self.cur.expect("exit live");
-        let mut merged = HashMap::new();
+        let mut merged = BTreeMap::new();
         for name in before.keys() {
             let first = sides[0].1[name];
             if sides.iter().all(|(_, m)| m[name] == first) {
@@ -1029,12 +1095,11 @@ impl<'a> Lowerer<'a> {
             },
             Ty::Int,
         );
-        let mut assigned = HashSet::new();
+        let mut assigned = BTreeSet::new();
         self.collect_outer_assigned(body, &mut assigned);
         let pre = self.cur.expect("preheader live");
         let header = self.new_block();
         let body_b = self.new_block();
-        let incr = self.new_block();
         let exit = self.new_block();
         self.jump_to(header);
         // phi индекса и внешних переменных
@@ -1081,6 +1146,7 @@ impl<'a> Lowerer<'a> {
         });
         self.cur = Some(body_b);
         // переменная цикла
+        let old_binder_type = self.vtys.get(n).cloned();
         let xv = self.emit_dst(
             IrInstr::Index {
                 dst: 0,
@@ -1092,11 +1158,24 @@ impl<'a> Lowerer<'a> {
         self.vars.insert(n.to_string(), xv);
         self.vtys.insert(n.to_string(), elem);
         self.stmts(body, module)?;
+        restore_binding(&mut self.vars, &header_vars, n);
+        match old_binder_type {
+            Some(ty) => {
+                self.vtys.insert(n.to_string(), ty);
+            }
+            None => {
+                self.vtys.remove(n);
+            }
+        }
         let body_vars = self.vars.clone();
         let latch = self.cur;
-        let ctx = self.loops.pop().expect("loop ctx");
+        let mut ctx = self.loops.pop().expect("loop ctx");
+        for (_, vars) in ctx.breaks.iter_mut().chain(ctx.continues.iter_mut()) {
+            restore_binding(vars, &header_vars, n);
+        }
         // инкремент и обратное ребро
         if let Some(latch) = latch {
+            let incr = self.new_block();
             self.cur = Some(latch);
             self.jump_to(incr);
             self.cur = Some(incr);
@@ -1163,11 +1242,12 @@ impl<'a> Lowerer<'a> {
         if ctx.breaks.is_empty() {
             self.vars = header_vars;
         } else {
-            let mut sides: Vec<(BlockId, &HashMap<String, ValueId>)> = vec![(header, &header_vars)];
+            let mut sides: Vec<(BlockId, &BTreeMap<String, ValueId>)> =
+                vec![(header, &header_vars)];
             for (b, snap) in ctx.breaks.iter() {
                 sides.push((*b, snap));
             }
-            let before: HashMap<String, ValueId> =
+            let before: BTreeMap<String, ValueId> =
                 header_vars.iter().map(|(k, v)| (k.clone(), *v)).collect();
             self.merge_loop_exit(&before, &sides);
         }
@@ -1178,6 +1258,7 @@ impl<'a> Lowerer<'a> {
         let sv = self.expr(scrut, module)?;
         let st = self.ty(scrut, module);
         let before = self.vars.clone();
+        let before_types = self.vtys.clone();
         let mut term_arms: Vec<(String, BlockId)> = Vec::new();
         let mut default_b: Option<BlockId> = None;
         let mut arm_blocks: Vec<(BlockId, crate::ast::Arm)> = Vec::new();
@@ -1195,10 +1276,16 @@ impl<'a> Lowerer<'a> {
             arms: term_arms,
             default: default_b,
         });
-        let mut alive_sides: Vec<(BlockId, HashMap<String, ValueId>)> = Vec::new();
+        let mut alive_sides: Vec<(BlockId, BTreeMap<String, ValueId>)> = Vec::new();
         for (b, arm) in arm_blocks {
             self.cur = Some(b);
             self.vars = before.clone();
+            self.vtys = before_types.clone();
+            let loop_sides: Vec<_> = self
+                .loops
+                .iter()
+                .map(|ctx| (ctx.breaks.len(), ctx.continues.len()))
+                .collect();
             if arm.ctor != "_" {
                 let payloads = self.ctor_payloads(&st, &arm.ctor);
                 for (i, bind) in arm.bindings.iter().enumerate() {
@@ -1220,6 +1307,20 @@ impl<'a> Lowerer<'a> {
                 }
             }
             self.stmts(&arm.body, module)?;
+            for bind in &arm.bindings {
+                restore_binding(&mut self.vars, &before, bind);
+                for (ctx, (breaks, continues)) in self.loops.iter_mut().zip(&loop_sides) {
+                    for (_, vars) in ctx
+                        .breaks
+                        .iter_mut()
+                        .skip(*breaks)
+                        .chain(ctx.continues.iter_mut().skip(*continues))
+                    {
+                        restore_binding(vars, &before, bind);
+                    }
+                }
+            }
+            self.vtys = before_types.clone();
             if let Some(from) = self.cur {
                 alive_sides.push((from, self.vars.clone()));
             }
@@ -1238,7 +1339,7 @@ impl<'a> Lowerer<'a> {
             }
             _ => {
                 let join = self.new_block();
-                let refs: Vec<(BlockId, &HashMap<String, ValueId>)> =
+                let refs: Vec<(BlockId, &BTreeMap<String, ValueId>)> =
                     alive_sides.iter().map(|(b, m)| (*b, m)).collect();
                 for (b, _) in &refs {
                     self.cur = Some(*b);
@@ -1280,6 +1381,21 @@ fn canon(name: &str, module: &str) -> String {
         name.to_string()
     } else {
         format!("{module}.{name}")
+    }
+}
+
+fn restore_binding(
+    vars: &mut BTreeMap<String, ValueId>,
+    before: &BTreeMap<String, ValueId>,
+    name: &str,
+) {
+    match before.get(name) {
+        Some(value) => {
+            vars.insert(name.to_string(), *value);
+        }
+        None => {
+            vars.remove(name);
+        }
     }
 }
 

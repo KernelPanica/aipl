@@ -1,0 +1,6 @@
+   Compiling aiplc v0.1.0 (/tmp/aipl-bootstrap-attempt4/run2/source)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.82s
+     Running tests/c1corpus.rs (target/debug/deps/c1corpus-9d8904f11c76a549)
+     Running tests/c1cow.rs (target/debug/deps/c1cow-c1d1aa5fa528bcfa)
+     Running tests/c1ir.rs (target/debug/deps/c1ir-c59e77a1fda72810)
+     Running tests/c1verify.rs (target/debug/deps/c1verify-7438a8d9e242995f)

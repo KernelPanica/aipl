@@ -109,3 +109,18 @@ fn proven_straight_line_via_ir() {
         aiplc::verify_ir::Verdict::Proven
     );
 }
+
+#[test]
+fn unreachable_counterexample_is_not_a_violation() {
+    let dir = project_with(
+        "function f(a, b, c):\n    if a == 0:\n        return 0\n    else:\n        return a\n",
+        "require calc.f: result == a\n",
+    );
+    assert!(
+        matches!(
+            verdict_of(&dir, "calc.f"),
+            aiplc::verify_ir::Verdict::Unknown(_)
+        ),
+        "a witness must follow a feasible branch"
+    );
+}

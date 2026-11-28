@@ -1,0 +1,86 @@
+{
+  "app": "3984fbbb53322a91bf050ae7dda26bcc8ac8e4bb7805533405d5cb602b048644",
+  "base_commit": "fa3df109b6da1f5147a6e5f769dd910e839c7536",
+  "c0_binary": "b1c03cf01a9ded45dde8d3a01ea08d9eb6736982e85ec25252f005d3434552bd",
+  "c0_sources": {
+    "src/ast.rs": "86a0440ed2538399a635d060e4bba83863b1f244c9ac3493e34daf7b8311a05d",
+    "src/cli.rs": "65dd0acf548060fd57976eebb8f6a59e2962c9dc0c52f072bd8374a58a729221",
+    "src/codegen_ir.rs": "b7530f8bfcbcab357df12ad173317d513a3fc66d9fcac421641b246fc807c680",
+    "src/diag.rs": "d3b9cb179187a8928a0245a2f4d628ec29fb80f2c42792074cdc5d99b89b0389",
+    "src/ir.rs": "4d42f620dc1c023890e5e203bb15fad1210269e0c7348183f218cee23e32f184",
+    "src/ireval.rs": "0cc8537fe3c9d29619fc718a38cbb072714664c7d1db58e3c003effebc39905f",
+    "src/irvalidate.rs": "d30a57fcaf806f1a60bb194848ec90ddf1dc9b925be535af045d2ca62ed82eb9",
+    "src/lexer.rs": "b9218be8a6a7a7cf8c7a48cceba7637f93445496da784b65d31f0681c1b3804e",
+    "src/lib.rs": "0c226c259b7f94af5b1c1340df59f26ef5d338faf8779faea6583af55653bdca",
+    "src/lower.rs": "dc02498a5af825001d8dee7ca24dc9ae3cdbe854ee5c1490cbd6115a4c6758b7",
+    "src/main.rs": "77f0317c4e6e2fc63a4ae98a61ade309a0a2bd0735637ac89e24e1bc5d275607",
+    "src/parser.rs": "35acb0c21bdc4c8f989c5c16fe99497d41996d315027fc725541f18350571c9b",
+    "src/semantic.rs": "306617f04d00c4894014b5ea5c17455fa01475d5e5d3808495b8cce76eed228d",
+    "src/types.rs": "8dba872c46e285f975d243a788623ef5e2040ecc5f5b0231c2336a4174499961",
+    "src/verify_ir.rs": "6816e108ff8e67433a32df7338d42860798d04db1f1b3121ac4e716ac8fc0e04"
+  },
+  "commands": [
+    {
+      "argv": [
+        "cargo",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "exit": 0
+    },
+    {
+      "argv": [
+        "/home/kernelpanica/Projects/aipl/target/release/aiplc",
+        "build",
+        "/home/kernelpanica/Projects/aipl/target/stage03-final/compiler"
+      ],
+      "exit": 0
+    }
+  ],
+  "generated.rs": "57d2ca07bfd8b192e3bee0991d56ffc1c825fa9cf4330345e3d538e6e0005957",
+  "logs": {
+    "bootstrap-unit.log": "2a94872aa78e9be75ad7e90a06dc9ef1d329530e30a93df4fc885323d8c890e3",
+    "c0-build.log": "1f5980fedf1fc905a9e7cfe863545fd4c9f187f0ce7acdd2194ad62f1a27e7db",
+    "c1-build.log.gz": "0a49f9d0f6fe2ad85c012c73f84e686fba116b34537729df0f3932a902576d0a",
+    "clippy.log": "55eac8fbb14f5392c84cfb3bfe61480444e171a7f98edc903d7bebabc1388690",
+    "fmt.log": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests.log": "9d85c1db67d021de1f3ba02578e2b0d73f7972eae60c9c33e2f1446ce97600c1"
+  },
+  "sources": {
+    "ast.aipl": "9b0ab11d6583438f3bf1cb70a7e1fbcee3a9964847131067e2665488c3e323d4",
+    "codegen.aipl": "cb0f378c25b4ea5e95bf9a5a70c01788848c2c9a2f9110aa574caef8fc97f6e3",
+    "core.aipl": "000982e6e002d964fef18dec030daa912b467f2331f3532c37951cc0ccb370c9",
+    "dependencies.aipl": "7c696a47f632e69e14acc490d8553583503dea27097382d1be738fc50ca839e6",
+    "diagnostics.aipl": "51b4e31d4b9ff0ba0bbb9716b2035a091200405b5fcc057599f1804bc6465b70",
+    "ir.aipl": "d06d5742b5629c3c0d7f1251f79bff6384ccf4efcb6c54d42b23e71ec5686a3f",
+    "lexer.aipl": "5f9f0142461bb9b87be082272ea87b8d3fb01f419b2a6bee67f8f694ed30d4a0",
+    "parser.aipl": "dfbeca54ac33be8b38950a8f658d8c551a73f815b738e582c1b67a8f94c5a99a",
+    "requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "semantic.aipl": "ef8465921d709af81efa334a12eadcff28b15f3402a6f13689a247597a6d8475",
+    "types.aipl": "ffb1fac1b0d3b070b6754f65f956f8b95c6f608c009b72c6d37026ff23f3907c",
+    "verifier.aipl": "ea0f1afe7a66026ee6ce4e0f37b43c6e8d488a11c385ed4d5738927613e9ac98"
+  },
+  "verification": [
+    {
+      "command": "AIPL_C1_BIN=/home/kernelpanica/Projects/aipl/target/stage03-final/compiler/build/app cargo test --locked --offline --no-fail-fast",
+      "exit": 0,
+      "tests_passed": 197
+    },
+    {
+      "command": "cargo fmt --check",
+      "exit": 0
+    },
+    {
+      "command": "cargo clippy --offline --all-targets -- -D warnings",
+      "exit": 0
+    },
+    {
+      "command": "python3 -m unittest discover -s scripts -p 'test_*.py' -v",
+      "exit": 0,
+      "tests_passed": 5
+    }
+  ],
+  "working_tree_dirty": true
+}

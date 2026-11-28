@@ -11,8 +11,10 @@ fn c0() -> PathBuf {
     PathBuf::from(env!("CARGO_BIN_EXE_aiplc"))
 }
 
+mod support;
+
 fn c1() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("compiler/build/app")
+    support::c1()
 }
 
 fn project(files: &[(&str, &str)]) -> PathBuf {
@@ -46,7 +48,7 @@ fn combined(out: &Output) -> String {
 }
 
 /// Принятие/отклонение и коды ошибок C0 vs C1 на одном проекте.
-fn compare_check(files: &[(&str, &str)]) {
+fn compare_check(files: &[(&str, &str)], expected: i32) {
     let dir = project(files);
     let c0_out = run(&c0(), &dir, "check");
     let c1_out = run(&c1(), &dir, "check");
@@ -56,6 +58,18 @@ fn compare_check(files: &[(&str, &str)]) {
         "accept/reject mismatch on {:?}: c0={} c1={}",
         files,
         combined(&c0_out),
+        combined(&c1_out)
+    );
+    assert_eq!(
+        c0_out.status.code(),
+        Some(expected),
+        "unexpected C0 status: {}",
+        combined(&c0_out)
+    );
+    assert_eq!(
+        c1_out.status.code(),
+        Some(expected),
+        "unexpected C1 status: {}",
         combined(&c1_out)
     );
     // нормализованная диагностика: код класса ошибки
@@ -71,6 +85,10 @@ fn compare_check(files: &[(&str, &str)]) {
 
 /// Поведение бинарников, собранных C0 и C1, совпадает.
 fn compare_build_run(files: &[(&str, &str)]) {
+    compare_build_run_status(files, 0);
+}
+
+fn compare_build_run_status(files: &[(&str, &str)], expected: i32) -> Vec<u8> {
     let dir0 = project(files);
     let dir1 = project(files);
     let c0_build = run(&c0(), &dir0, "build");
@@ -82,9 +100,16 @@ fn compare_build_run(files: &[(&str, &str)]) {
         combined(&c0_build),
         combined(&c1_build)
     );
-    if !c0_build.status.success() {
-        return;
-    }
+    assert!(
+        c0_build.status.success(),
+        "C0 build failed: {}",
+        combined(&c0_build)
+    );
+    assert!(
+        c1_build.status.success(),
+        "C1 build failed: {}",
+        combined(&c1_build)
+    );
     let app0 = dir0.join("build/app");
     let app1 = dir1.join("build/app");
     let r0 = Command::new(&app0)
@@ -97,10 +122,18 @@ fn compare_build_run(files: &[(&str, &str)]) {
         .expect("run c1 app");
     assert_eq!(r0.status.code(), r1.status.code(), "exit code mismatch");
     assert_eq!(
+        r0.status.code(),
+        Some(expected),
+        "unexpected runtime status: {}",
+        combined(&r0)
+    );
+    assert_eq!(r0.stderr, r1.stderr, "runtime stderr mismatch");
+    assert_eq!(
         String::from_utf8_lossy(&r0.stdout),
         String::from_utf8_lossy(&r1.stdout),
         "stdout mismatch between C0-built and C1-built binaries"
     );
+    r0.stdout
 }
 
 fn manifests() -> Vec<(&'static str, &'static str)> {
@@ -119,7 +152,7 @@ fn corpus_positive_arithmetic() {
         ),
     ];
     f.extend(manifests());
-    compare_check(&f);
+    compare_check(&f, 0);
     compare_build_run(&f);
 }
 
@@ -133,7 +166,7 @@ fn corpus_wrapping_boundary() {
         ("dependencies.aipl", "dependency math\n"),
         ("requirements.aipl", ""),
     ];
-    compare_check(&f);
+    compare_check(&f, 0);
     compare_build_run(&f);
 }
 
@@ -145,7 +178,7 @@ fn corpus_contract_proven() {
         ("dependencies.aipl", ""),
         ("requirements.aipl", "require calc.add: result == a + b\n"),
     ];
-    compare_check(&f);
+    compare_check(&f, 0);
     compare_build_run(&f);
 }
 
@@ -157,7 +190,8 @@ fn corpus_contract_violated() {
         ("dependencies.aipl", ""),
         ("requirements.aipl", "require calc.add: result == a - b\n"),
     ];
-    compare_check(&f);
+    compare_check(&f, 0);
+    compare_contract_rejection(&f, "VIOLATED");
 }
 
 #[test]
@@ -168,14 +202,15 @@ fn corpus_contract_unknown_blocks() {
         ("dependencies.aipl", ""),
         ("requirements.aipl", "require calc.add: result == b + a\n"),
     ];
-    compare_check(&f);
+    compare_check(&f, 0);
+    compare_contract_rejection(&f, "UNKNOWN");
 }
 
 #[test]
 fn corpus_type_error_rejected() {
     let mut f = vec![("core.aipl", "main:\n    int x = \"s\"\n")];
     f.extend(manifests());
-    compare_check(&f);
+    compare_check(&f, 1);
 }
 
 #[test]
@@ -186,7 +221,7 @@ fn corpus_memory_error_rejected() {
         ("dependencies.aipl", ""),
         ("requirements.aipl", ""),
     ];
-    compare_check(&f);
+    compare_check(&f, 1);
 }
 
 #[test]
@@ -203,7 +238,7 @@ fn corpus_structs_variants_match() {
         ("dependencies.aipl", ""),
         ("requirements.aipl", ""),
     ];
-    compare_check(&f);
+    compare_check(&f, 0);
     compare_build_run(&f);
 }
 
@@ -216,7 +251,7 @@ fn corpus_multimodule_dependency() {
         ("dependencies.aipl", "dependency lexer for [parser.aipl]\n"),
         ("requirements.aipl", ""),
     ];
-    compare_check(&f);
+    compare_check(&f, 0);
     compare_build_run(&f);
 }
 
@@ -226,7 +261,7 @@ fn corpus_control_flow() {
         "core.aipl",
         "main:\n    int total = 0\n    for i in range(0, 5):\n        if i == 2:\n            continue\n        total = total + i\n    print(total)\n    int n = 0\n    while n < 3:\n        n = n + 1\n    print(n)\n")];
     f.extend(manifests());
-    compare_check(&f);
+    compare_check(&f, 0);
     compare_build_run(&f);
 }
 
@@ -237,4 +272,107 @@ fn corpus_io_and_file() {
         "main:\n    result<int, string> w = write_file(\"data.txt\", \"hi\")\n    match w:\n        ok(n):\n            print(n)\n        error(m):\n            print(m)\n    result<string, string> r = read_file(\"data.txt\")\n    match r:\n        ok(c):\n            print(c)\n        error(m):\n            print(m)\n")];
     f.extend(manifests());
     compare_build_run(&f);
+}
+
+fn compare_contract_rejection(files: &[(&str, &str)], verdict: &str) {
+    for bin in [c0(), c1()] {
+        for cmd in ["verify", "build"] {
+            let dir = project(files);
+            let out = run(&bin, &dir, cmd);
+            assert_eq!(
+                out.status.code(),
+                Some(1),
+                "{} {cmd}: {}",
+                bin.display(),
+                combined(&out)
+            );
+            assert!(
+                combined(&out).contains(verdict),
+                "missing {verdict}: {}",
+                combined(&out)
+            );
+            assert!(
+                !dir.join("build/app").exists(),
+                "rejected contract produced executable"
+            );
+        }
+    }
+}
+
+#[test]
+fn corpus_cli_wrong_arity_rejected() {
+    for bin in [c0(), c1()] {
+        for args in [vec![], vec!["check"], vec!["check", ".", "extra"]] {
+            let out = Command::new(&bin).args(args).output().expect("run CLI");
+            assert_eq!(
+                out.status.code(),
+                Some(1),
+                "{}: {}",
+                bin.display(),
+                combined(&out)
+            );
+            assert!(combined(&out).contains("usage:"));
+        }
+    }
+}
+
+#[test]
+fn corpus_runtime_traps() {
+    for body in [
+        "    print(1 / 0)\n",
+        "    array<int> a = []\n    print(a[0])\n",
+    ] {
+        let core = format!("main:\n{body}");
+        compare_build_run_status(
+            &[
+                ("core.aipl", &core),
+                ("dependencies.aipl", ""),
+                ("requirements.aipl", ""),
+            ],
+            3,
+        );
+    }
+}
+
+#[test]
+fn corpus_same_type_names_in_distinct_modules() {
+    let files = [
+        ("dependencies.aipl", ""),
+        ("requirements.aipl", ""),
+        ("core.aipl", "use left\nuse right\nmain:\n    left.Item a = left.make(1)\n    right.Item b = right.make(2)\n    print(a.value + b.value)\n    left.Kind x = left.kind()\n    right.Kind y = right.kind()\n    print(left.code(x) + right.code(y))\n"),
+        ("left.aipl", "struct Item:\n    value: int\n\nvariant Kind:\n    one\n\nfunction make(n):\n    return Item { value: n }\n\nfunction kind():\n    return Kind.one\n\nfunction code(k):\n    match k:\n        one:\n            return 10\n"),
+        ("right.aipl", "struct Item:\n    value: int\n\nvariant Kind:\n    one\n\nfunction make(n):\n    return Item { value: n }\n\nfunction kind():\n    return Kind.one\n\nfunction code(k):\n    match k:\n        one:\n            return 20\n"),
+    ];
+    compare_check(&files, 0);
+    compare_build_run(&files);
+}
+
+#[test]
+fn corpus_array_index_assignment_order() {
+    compare_build_run(&[
+        ("core.aipl", "main:\n    array<int> a = [1, 2, 3, 4]\n    a[0] = 3\n    print(a[0])\n    print(a[3])\n"),
+        ("dependencies.aipl", ""),
+        ("requirements.aipl", ""),
+    ]);
+}
+
+#[test]
+fn corpus_unicode_string_literals() {
+    compare_build_run(&[
+        ("core.aipl", "main:\n    print(\"Привет café 😀\")\n"),
+        ("dependencies.aipl", ""),
+        ("requirements.aipl", ""),
+    ]);
+}
+
+#[test]
+fn corpus_scoped_shadowing_preserves_outer_values() {
+    for (source, expected) in [
+        ("main:\n    int x = 1\n    if true:\n        x = x + 1\n        string x = \"hi\"\n        print(x)\n    print(x)\n", "hi\n2\n"),
+        ("main:\n    int x = 1\n    for x in [\"a\", \"b\"]:\n        print(x)\n        continue\n    option<string> v = some(\"hi\")\n    while true:\n        match v:\n            some(x):\n                print(x)\n                break\n            none:\n                break\n    print(x)\n", "a\nb\nhi\n1\n"),
+        ("main:\n    int x = 0\n    for i in range(0, 3):\n        x = x + i\n        continue\n    print(x)\n", "3\n"),
+    ] {
+        let output = compare_build_run_status(&[("core.aipl", source), ("dependencies.aipl", ""), ("requirements.aipl", "")], 0);
+        assert_eq!(output, expected.as_bytes());
+    }
 }

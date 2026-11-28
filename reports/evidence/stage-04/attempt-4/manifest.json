@@ -1,0 +1,1295 @@
+{
+  "build_parameters": [
+    "cargo build --locked --offline --release",
+    "generated backend: rustc --edition=2021 --crate-name aipl_app -O --remap-path-prefix=<generated.rs>=aipl_generated.rs"
+  ],
+  "commands": [
+    {
+      "argv": [
+        "rustc",
+        "--version",
+        "--verbose"
+      ],
+      "cwd": "/home/kernelpanica/Projects/aipl",
+      "exit": 0,
+      "label": "rustc-version",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "--version",
+        "--verbose"
+      ],
+      "cwd": "/home/kernelpanica/Projects/aipl",
+      "exit": 0,
+      "label": "cargo-version",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "mkdir",
+        "--version"
+      ],
+      "cwd": "/home/kernelpanica/Projects/aipl",
+      "exit": 0,
+      "label": "mkdir-version",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "cwd": "/home/kernelpanica/Projects/aipl",
+      "exit": 0,
+      "label": "git-head",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "git",
+        "status",
+        "--short"
+      ],
+      "cwd": "/home/kernelpanica/Projects/aipl",
+      "exit": 0,
+      "label": "git-status",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-cargo",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/project1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/project2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/project3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--test",
+        "c1corpus",
+        "--test",
+        "c1verify",
+        "--test",
+        "c1ir",
+        "--test",
+        "c1cow"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c1-corpus",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "ir",
+        "/tmp/aipl-bootstrap-attempt4/run1/source/compiler"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c2-ir",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--test",
+        "c1corpus",
+        "--test",
+        "c1verify",
+        "--test",
+        "c1ir",
+        "--test",
+        "c1cow"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c2-corpus",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "ir",
+        "/tmp/aipl-bootstrap-attempt4/run1/source/compiler"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c3-ir",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--test",
+        "c1corpus",
+        "--test",
+        "c1verify",
+        "--test",
+        "c1ir",
+        "--test",
+        "c1cow"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-c3-corpus",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c0-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c1-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c2-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c3-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-proven-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 0,
+      "label": "run1-proven-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c0-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c1-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c2-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c3-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-violated-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-violated-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c0-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c1-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c2-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c3-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/contract-unknown-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-unknown-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/invalid-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-invalid-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/invalid-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-invalid-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/invalid-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-invalid-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run1/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run1/invalid-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run1/source",
+      "exit": 1,
+      "label": "run1-invalid-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "build",
+        "--locked",
+        "--offline",
+        "--release"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-cargo",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/project1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/project2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/project3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--test",
+        "c1corpus",
+        "--test",
+        "c1verify",
+        "--test",
+        "c1ir",
+        "--test",
+        "c1cow"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c1-corpus",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "ir",
+        "/tmp/aipl-bootstrap-attempt4/run2/source/compiler"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c2-ir",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--test",
+        "c1corpus",
+        "--test",
+        "c1verify",
+        "--test",
+        "c1ir",
+        "--test",
+        "c1cow"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c2-corpus",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "ir",
+        "/tmp/aipl-bootstrap-attempt4/run2/source/compiler"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c3-ir",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "--test",
+        "c1corpus",
+        "--test",
+        "c1verify",
+        "--test",
+        "c1ir",
+        "--test",
+        "c1cow"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-c3-corpus",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c0-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c1-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c2-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c3-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-proven-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 0,
+      "label": "run2-proven-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c0-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c1-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c2-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c3-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-violated-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-violated-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c0-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c1-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c2-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "verify",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c3-verify",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/contract-unknown-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-unknown-c3-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/source/target/release/aiplc",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/invalid-c0"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-invalid-c0-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project1/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/invalid-c1"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-invalid-c1-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project2/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/invalid-c2"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-invalid-c2-build",
+      "timeout_seconds": 3600
+    },
+    {
+      "argv": [
+        "/tmp/aipl-bootstrap-attempt4/run2/project3/build/app",
+        "build",
+        "/tmp/aipl-bootstrap-attempt4/run2/invalid-c3"
+      ],
+      "cwd": "/tmp/aipl-bootstrap-attempt4/run2/source",
+      "exit": 1,
+      "label": "run2-invalid-c3-build",
+      "timeout_seconds": 3600
+    }
+  ],
+  "environment": {
+    "CARGO_NET_OFFLINE": "true",
+    "LC_ALL": "C",
+    "PATH": "/home/kernelpanica/.codex/tmp/arg0-linux/codex-arg0xEJcT0:/home/kernelpanica/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/override:/home/kernelpanica/.kimi-code/bin:/home/kernelpanica/.opencode/bin:/home/kernelpanica/Android/Sdk/emulator:/home/kernelpanica/Android/Sdk/platform-tools:/home/kernelpanica/Android/Sdk/cmdline-tools/latest/bin:/home/kernelpanica/.local/bin:/usr/local/bin:/usr/bin:/usr/local/sbin:/opt/cuda/bin:/var/lib/flatpak/exports/bin:/usr/lib/jvm/default/bin:/usr/bin/site_perl:/usr/bin/vendor_perl:/usr/bin/core_perl:/opt/rocm/bin:/usr/lib/rustup/bin:/home/kernelpanica/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin/fallback:/usr/lib/chatgpt/resources",
+    "TZ": "UTC"
+  },
+  "files": {
+    "cargo-version.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "cargo-version.stdout": "03ff488990113bdcfa49c7004265ea970b6c080f33db7b1842cb8e77aae846ff",
+    "git-head.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "git-head.stdout": "5b489f7392afa30c05f8d4ab0c6384fa7431d692127fec2eee7cb9d0c67dcec2",
+    "git-status.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "git-status.stdout": "48a6986beea788e457e5c4c9723722b742d3d6c5cd80688909f622b2abb3dbfb",
+    "mkdir-version.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "mkdir-version.stdout": "5deedf8e6c1c3c711dd298ec31cc2086da8dd93c4a175cafa20e2d38c4a321b7",
+    "run1-c1-build.stderr": "c2046d394dfae6192875253ffc720658ea92fd3134ababda0b7c2546b35dd546",
+    "run1-c1-build.stdout": "d9a118697ac6ebe21e02cde4c3e5ac4e429b2eb15532a61c7c6ab986a80a6371",
+    "run1-c1-corpus.stderr": "11b75cc6a7db12997766f4c75e4f78a610ad5b7d0191c7a1cd7b2f6a02d1b043",
+    "run1-c1-corpus.stdout": "2a8061ca648f814f6bb12bd734387af96d10666abb0758a1a270118847b20f7d",
+    "run1-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-c2-build.stdout": "aa589080080a31733581a00f041af267a8fe40b8168617d6d95d37a28b9670cd",
+    "run1-c2-corpus.stderr": "19081facf48d68154919a694c695350476039123baa24da4f4668d9e02b1af9a",
+    "run1-c2-corpus.stdout": "ecf906eb0167dfddb388d34f5be2b997a305670a53f544ce42a4fdbfde15cd53",
+    "run1-c2-ir.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-c2-ir.stdout": "2faa4a75124afb595a89d7f9daa40f955dc9f387293990e751f8662b0dcfa3f5",
+    "run1-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-c3-build.stdout": "b1648ce664f35cb34e4263d5fff77bc5e024877b6c0ab5a61074f3104d306df4",
+    "run1-c3-corpus.stderr": "19081facf48d68154919a694c695350476039123baa24da4f4668d9e02b1af9a",
+    "run1-c3-corpus.stdout": "17948affb9850970ff2de5fd8da7a283141c9d95a32c6ea19566f29ede9df2aa",
+    "run1-c3-ir.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-c3-ir.stdout": "2faa4a75124afb595a89d7f9daa40f955dc9f387293990e751f8662b0dcfa3f5",
+    "run1-cargo.stderr": "2e57024207017521c7d0e84e15af492d678cba430c3327bf10d81dd57771090c",
+    "run1-cargo.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-invalid-c0-build.stderr": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run1-invalid-c0-build.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-invalid-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-invalid-c1-build.stdout": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run1-invalid-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-invalid-c2-build.stdout": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run1-invalid-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-invalid-c3-build.stdout": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run1-proven-c0-build.stderr": "d28e7b442d26ea50e3adbe1133bc85f110e4ef2052380f7b62c271adc76f5e40",
+    "run1-proven-c0-build.stdout": "973a948563f5f774684493df87d1b62d7aefaab7228ac53c60ecaf1d2f460572",
+    "run1-proven-c0-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c0-verify.stdout": "e81890dda204c398315ff8f781501b9622d1fe99454379f5ad421966746e9f77",
+    "run1-proven-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c1-build.stdout": "997f4c680744445262b16844b95956e8d644b598fd41b0badcea67533b83e7e1",
+    "run1-proven-c1-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c1-verify.stdout": "1bde5d5be6a746bdc2501d8566b16f8d31598bd0d6f2a3ca5e94d526e62e37a0",
+    "run1-proven-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c2-build.stdout": "7c727cf632a33f28fb5f93f2010e48a3273d5c83cd6ee2866f32aadd5ffa6093",
+    "run1-proven-c2-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c2-verify.stdout": "1bde5d5be6a746bdc2501d8566b16f8d31598bd0d6f2a3ca5e94d526e62e37a0",
+    "run1-proven-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c3-build.stdout": "126738ceae588961d054abdbc5453dd20f65779689ef74287a0f9217b4f6134d",
+    "run1-proven-c3-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-proven-c3-verify.stdout": "1bde5d5be6a746bdc2501d8566b16f8d31598bd0d6f2a3ca5e94d526e62e37a0",
+    "run1-unknown-c0-build.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run1-unknown-c0-build.stdout": "0e83a66f9c21b374c7da8dc5cb861cb2896dd00637d14754e2f927ab8e375595",
+    "run1-unknown-c0-verify.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run1-unknown-c0-verify.stdout": "0e83a66f9c21b374c7da8dc5cb861cb2896dd00637d14754e2f927ab8e375595",
+    "run1-unknown-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-unknown-c1-build.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run1-unknown-c1-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-unknown-c1-verify.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run1-unknown-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-unknown-c2-build.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run1-unknown-c2-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-unknown-c2-verify.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run1-unknown-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-unknown-c3-build.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run1-unknown-c3-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-unknown-c3-verify.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run1-violated-c0-build.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run1-violated-c0-build.stdout": "a8d83f06b46649a077b2bb73fcf2d16e718d34b8ec028d299083a36db52543dc",
+    "run1-violated-c0-verify.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run1-violated-c0-verify.stdout": "a8d83f06b46649a077b2bb73fcf2d16e718d34b8ec028d299083a36db52543dc",
+    "run1-violated-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-violated-c1-build.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run1-violated-c1-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-violated-c1-verify.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run1-violated-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-violated-c2-build.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run1-violated-c2-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-violated-c2-verify.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run1-violated-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-violated-c3-build.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run1-violated-c3-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1-violated-c3-verify.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run1/project1/build/app": "c880475be0544f0a32b6225b81e817cb25b8cbd795d786bc8d6bd6bd3e8b7d33",
+    "run1/project1/build/generated.rs": "ee731e09431abe890311f1d6896bdefcd22b2bbc9d42ead229c9d68bb58d8c76",
+    "run1/project2/build/app": "f1fdb878d13a9cc4c3fc69c35278e9ad60c72d96e59d8a856914496d99b82f84",
+    "run1/project2/build/generated.rs": "67a6b0263ac17b9c1d70fdacdba589e5d10881d8edf5fafb47a3ad418d1855c2",
+    "run1/project3/build/app": "f1fdb878d13a9cc4c3fc69c35278e9ad60c72d96e59d8a856914496d99b82f84",
+    "run1/project3/build/generated.rs": "67a6b0263ac17b9c1d70fdacdba589e5d10881d8edf5fafb47a3ad418d1855c2",
+    "run1/source/Cargo.lock": "940f9940f3e088d560f2cd113b42cbf0bb3855670e01f5654e597806ba1a3628",
+    "run1/source/Cargo.toml": "88e9f0adf2ca48c8d82f4389dbda68f530dffd11661e1c40cbda9358e3f61bb9",
+    "run1/source/IR.md": "8b3d3c6894ac00c3272cb3fb6ad045a713717b4d433cda08a02b908f32eb610e",
+    "run1/source/SPECIFICATION.md": "f7d48707b1279bde0fd3925dc45600767c234af49360648af410a3c7b7bbf3d5",
+    "run1/source/compiler/ast.aipl": "9b0ab11d6583438f3bf1cb70a7e1fbcee3a9964847131067e2665488c3e323d4",
+    "run1/source/compiler/codegen.aipl": "6d3f12c4dae9dd0b5cd5a2948220af400d44fedb4635f3f6be51de0d3cd701be",
+    "run1/source/compiler/core.aipl": "1e8fe0f7bac60eae8da2536a89104f2ae2215cf4afce4185670f3cb3293ad24c",
+    "run1/source/compiler/dependencies.aipl": "7c696a47f632e69e14acc490d8553583503dea27097382d1be738fc50ca839e6",
+    "run1/source/compiler/diagnostics.aipl": "51b4e31d4b9ff0ba0bbb9716b2035a091200405b5fcc057599f1804bc6465b70",
+    "run1/source/compiler/ir.aipl": "d06d5742b5629c3c0d7f1251f79bff6384ccf4efcb6c54d42b23e71ec5686a3f",
+    "run1/source/compiler/lexer.aipl": "5f9f0142461bb9b87be082272ea87b8d3fb01f419b2a6bee67f8f694ed30d4a0",
+    "run1/source/compiler/parser.aipl": "dfbeca54ac33be8b38950a8f658d8c551a73f815b738e582c1b67a8f94c5a99a",
+    "run1/source/compiler/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1/source/compiler/semantic.aipl": "350844c9fadd478a9fc1902c17bff0c372c1b7112177e49718c751a1e21a4f01",
+    "run1/source/compiler/types.aipl": "ffb1fac1b0d3b070b6754f65f956f8b95c6f608c009b72c6d37026ff23f3907c",
+    "run1/source/compiler/verifier.aipl": "ea0f1afe7a66026ee6ce4e0f37b43c6e8d488a11c385ed4d5738927613e9ac98",
+    "run1/source/examples/aipl-lexer/core.aipl": "5d01e26751c5609e04112b87f67e88a23ce64af89a13b3c94cf814712099f29c",
+    "run1/source/examples/aipl-lexer/dependencies.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1/source/examples/aipl-lexer/lexer.aipl": "7293d736230ede05e9c60d63647387c49304f0f927f82d428b34bcc352ab4553",
+    "run1/source/examples/aipl-lexer/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1/source/examples/aipl-parser/core.aipl": "89046c84e5860959c41b869325a997a2d6abd4a86806d092da6208136a047a67",
+    "run1/source/examples/aipl-parser/dependencies.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1/source/examples/aipl-parser/parser.aipl": "5eaef54d936dca53fe1d53689ce3ca9cbf68a9cb04f7bf527daabcafdfb36fc4",
+    "run1/source/examples/aipl-parser/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run1/source/examples/demo/calc.aipl": "3d403509a3ccfad40bd31b5a4284093286259804dc3fa5d38b4aa56df853df42",
+    "run1/source/examples/demo/core.aipl": "8289949ef60d2bc051d340c79e499aaf01cf6b071a8c36172dcdd1c75800bd23",
+    "run1/source/examples/demo/dependencies.aipl": "7e41fd2abe286a47f18dfda9fbc6dbbc55510467adc042e30d759dbb2e9d48ac",
+    "run1/source/examples/demo/requirements.aipl": "9a159d1335d45321e62321788c21cf6338b5f7ce477c0545b3658e6bd280ee64",
+    "run1/source/src/ast.rs": "86a0440ed2538399a635d060e4bba83863b1f244c9ac3493e34daf7b8311a05d",
+    "run1/source/src/cli.rs": "2d9154aa9c60717034dac802aefcc4e017845305650c9e47d80516871d228179",
+    "run1/source/src/codegen_ir.rs": "241383690b85ba35f7ac49e1fedf9f7acf00d59da02db1377c9e94fc5da4c410",
+    "run1/source/src/diag.rs": "d3b9cb179187a8928a0245a2f4d628ec29fb80f2c42792074cdc5d99b89b0389",
+    "run1/source/src/ir.rs": "4d42f620dc1c023890e5e203bb15fad1210269e0c7348183f218cee23e32f184",
+    "run1/source/src/ireval.rs": "0cc8537fe3c9d29619fc718a38cbb072714664c7d1db58e3c003effebc39905f",
+    "run1/source/src/irvalidate.rs": "d30a57fcaf806f1a60bb194848ec90ddf1dc9b925be535af045d2ca62ed82eb9",
+    "run1/source/src/lexer.rs": "b9218be8a6a7a7cf8c7a48cceba7637f93445496da784b65d31f0681c1b3804e",
+    "run1/source/src/lib.rs": "0c226c259b7f94af5b1c1340df59f26ef5d338faf8779faea6583af55653bdca",
+    "run1/source/src/lower.rs": "dc02498a5af825001d8dee7ca24dc9ae3cdbe854ee5c1490cbd6115a4c6758b7",
+    "run1/source/src/main.rs": "77f0317c4e6e2fc63a4ae98a61ade309a0a2bd0735637ac89e24e1bc5d275607",
+    "run1/source/src/parser.rs": "35acb0c21bdc4c8f989c5c16fe99497d41996d315027fc725541f18350571c9b",
+    "run1/source/src/semantic.rs": "306617f04d00c4894014b5ea5c17455fa01475d5e5d3808495b8cce76eed228d",
+    "run1/source/src/types.rs": "8dba872c46e285f975d243a788623ef5e2040ecc5f5b0231c2336a4174499961",
+    "run1/source/src/verify_ir.rs": "6816e108ff8e67433a32df7338d42860798d04db1f1b3121ac4e716ac8fc0e04",
+    "run1/source/target/release/aiplc": "f558df1a0034b78b6f5a1529832070844b8b2c1497e139d3ec07e55643b15978",
+    "run1/source/tests/builtins.rs": "27bbf833a15cc48c10c32d2b9c1c529a7c984b9c35cabf98d17ccb8ac7d66ba7",
+    "run1/source/tests/c1corpus.rs": "fd01da33f8e155fa0939e3fafbb4bc8459b16faa524328a52f00766445bfc82b",
+    "run1/source/tests/c1cow.rs": "aeaa9ad9e5dd63afde5cde5d9f02c07c2623a89f7dd9c791a9dce4599a6c8e43",
+    "run1/source/tests/c1ir.rs": "8b22802926953c32bbef7f645e30a4c843a21b325c4a3ec58afaf56769fd064c",
+    "run1/source/tests/c1semantic.rs": "78e2fd239e98d41a604ece099e74fef4ee3bd83db559cca9171af58095a840fc",
+    "run1/source/tests/c1verify.rs": "3ea1b3628886485dad7efec421f124434bf35d33293c85bf08c8f3e48e778e9b",
+    "run1/source/tests/codegen_borrow.rs": "228896f9e285a66eb1ed583f7303654fe314361b1e268e209b87caa8f8916479",
+    "run1/source/tests/deps.rs": "6dcbe9ee5b6a40c39a138b480203ae6154fa5e3fdbd1a31a7e14d9165496fdcd",
+    "run1/source/tests/differential.rs": "46fc7d23ed6320b6f30bbd65417b9c52fc12e38a3d304a14e154c5fa08a50d34",
+    "run1/source/tests/integration.rs": "fd1280a31474b9615487e6eaca10879cf39bcbd6269e74f884e0f36ee9cc794f",
+    "run1/source/tests/ir.rs": "32d0d4c1e9061ca2d8e06c034eb326d028049a49e85c4fe99556fbff7f86ead6",
+    "run1/source/tests/stage1.rs": "aae249cdb22a9705e116abd24215a71a7b99da7352ceb204f6cdfa565d6bcecf",
+    "run1/source/tests/support/mod.rs": "eaca73ba0e6559d7d4a59070ee861e80439fa7839b2493bf0ba27a49d46b26fc",
+    "run1/source/tests/trial.rs": "b70b909499229926cb5fb0273f770b7082f5228b7265fd30e370ad806ef33496",
+    "run1/source/tests/verify_ir.rs": "902f76047b4770961ead621c3bead17179085dd77e4436b866661a613fdc0730",
+    "run2-c1-build.stderr": "c2046d394dfae6192875253ffc720658ea92fd3134ababda0b7c2546b35dd546",
+    "run2-c1-build.stdout": "9a6d4af37ae8134d33f78449f373c4f48441f7149110a5a6d2870bbff25a7943",
+    "run2-c1-corpus.stderr": "fc5000c7ee6ca6461ad082a86c834ea9f0fbb6ea536985ea14d0f78e930ef6a3",
+    "run2-c1-corpus.stdout": "e2dbb27c678d74670f5029c39a57922404bcfa76ee489542bcfb7a37f0250d35",
+    "run2-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-c2-build.stdout": "7761c539819285b836172af971aaa1e556062217a41c548a168f48b3c667b07c",
+    "run2-c2-corpus.stderr": "19081facf48d68154919a694c695350476039123baa24da4f4668d9e02b1af9a",
+    "run2-c2-corpus.stdout": "ac64b24ed54916b0618c94dab2120dc0c2755a7183a943b351a0f5017b253349",
+    "run2-c2-ir.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-c2-ir.stdout": "2faa4a75124afb595a89d7f9daa40f955dc9f387293990e751f8662b0dcfa3f5",
+    "run2-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-c3-build.stdout": "2f288ba4c9249d7d6ebcfdf4bc6710d301021d03418367152acba6a0824a23e7",
+    "run2-c3-corpus.stderr": "19081facf48d68154919a694c695350476039123baa24da4f4668d9e02b1af9a",
+    "run2-c3-corpus.stdout": "5879624660f6a681e52f0c3cf8195ec0bd9e6b727d422f3cf3057f6f01fff118",
+    "run2-c3-ir.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-c3-ir.stdout": "2faa4a75124afb595a89d7f9daa40f955dc9f387293990e751f8662b0dcfa3f5",
+    "run2-cargo.stderr": "e823dbbaf14c1df8145be10b2fb8d631c7bb29e797b4a4e630d9d73df1955412",
+    "run2-cargo.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-invalid-c0-build.stderr": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run2-invalid-c0-build.stdout": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-invalid-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-invalid-c1-build.stdout": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run2-invalid-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-invalid-c2-build.stdout": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run2-invalid-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-invalid-c3-build.stdout": "7cf0f3b2c574664c3d2a24adb73295d5388a20aa105709da6fa948aaafffd3a1",
+    "run2-proven-c0-build.stderr": "d28e7b442d26ea50e3adbe1133bc85f110e4ef2052380f7b62c271adc76f5e40",
+    "run2-proven-c0-build.stdout": "58754cf80cdd83c78cbf206a7667085c98177f60c7d334566e1781983ff92d48",
+    "run2-proven-c0-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c0-verify.stdout": "e81890dda204c398315ff8f781501b9622d1fe99454379f5ad421966746e9f77",
+    "run2-proven-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c1-build.stdout": "a90403b3e24394223ecf01819073a3883f64262bc47263b2a0c5b229df572a34",
+    "run2-proven-c1-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c1-verify.stdout": "1bde5d5be6a746bdc2501d8566b16f8d31598bd0d6f2a3ca5e94d526e62e37a0",
+    "run2-proven-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c2-build.stdout": "20deba07858238c24f043a86fca4bb632941f0253482771e2f91513a8a30fe12",
+    "run2-proven-c2-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c2-verify.stdout": "1bde5d5be6a746bdc2501d8566b16f8d31598bd0d6f2a3ca5e94d526e62e37a0",
+    "run2-proven-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c3-build.stdout": "df01c94df9eda78134ef73ff88b089ed5e0c17c30b4d1482301b1b15ecb87554",
+    "run2-proven-c3-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-proven-c3-verify.stdout": "1bde5d5be6a746bdc2501d8566b16f8d31598bd0d6f2a3ca5e94d526e62e37a0",
+    "run2-unknown-c0-build.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run2-unknown-c0-build.stdout": "0e83a66f9c21b374c7da8dc5cb861cb2896dd00637d14754e2f927ab8e375595",
+    "run2-unknown-c0-verify.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run2-unknown-c0-verify.stdout": "0e83a66f9c21b374c7da8dc5cb861cb2896dd00637d14754e2f927ab8e375595",
+    "run2-unknown-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-unknown-c1-build.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run2-unknown-c1-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-unknown-c1-verify.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run2-unknown-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-unknown-c2-build.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run2-unknown-c2-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-unknown-c2-verify.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run2-unknown-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-unknown-c3-build.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run2-unknown-c3-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-unknown-c3-verify.stdout": "1b2de192462fb0e06078d0cc253d985fedaecaed0e1990d58d13b0945459c415",
+    "run2-violated-c0-build.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run2-violated-c0-build.stdout": "a8d83f06b46649a077b2bb73fcf2d16e718d34b8ec028d299083a36db52543dc",
+    "run2-violated-c0-verify.stderr": "fdb0bee2198480e3bacac0e77eb0470994233787561aedfce558e9560c753f48",
+    "run2-violated-c0-verify.stdout": "a8d83f06b46649a077b2bb73fcf2d16e718d34b8ec028d299083a36db52543dc",
+    "run2-violated-c1-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-violated-c1-build.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run2-violated-c1-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-violated-c1-verify.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run2-violated-c2-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-violated-c2-build.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run2-violated-c2-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-violated-c2-verify.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run2-violated-c3-build.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-violated-c3-build.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run2-violated-c3-verify.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2-violated-c3-verify.stdout": "9c55fb139e7a108b3b5d8857b544c1c46e885871bdcbd2b46820cd2a4fdbf9b1",
+    "run2/project1/build/app": "c880475be0544f0a32b6225b81e817cb25b8cbd795d786bc8d6bd6bd3e8b7d33",
+    "run2/project1/build/generated.rs": "ee731e09431abe890311f1d6896bdefcd22b2bbc9d42ead229c9d68bb58d8c76",
+    "run2/project2/build/app": "f1fdb878d13a9cc4c3fc69c35278e9ad60c72d96e59d8a856914496d99b82f84",
+    "run2/project2/build/generated.rs": "67a6b0263ac17b9c1d70fdacdba589e5d10881d8edf5fafb47a3ad418d1855c2",
+    "run2/project3/build/app": "f1fdb878d13a9cc4c3fc69c35278e9ad60c72d96e59d8a856914496d99b82f84",
+    "run2/project3/build/generated.rs": "67a6b0263ac17b9c1d70fdacdba589e5d10881d8edf5fafb47a3ad418d1855c2",
+    "run2/source/Cargo.lock": "940f9940f3e088d560f2cd113b42cbf0bb3855670e01f5654e597806ba1a3628",
+    "run2/source/Cargo.toml": "88e9f0adf2ca48c8d82f4389dbda68f530dffd11661e1c40cbda9358e3f61bb9",
+    "run2/source/IR.md": "8b3d3c6894ac00c3272cb3fb6ad045a713717b4d433cda08a02b908f32eb610e",
+    "run2/source/SPECIFICATION.md": "f7d48707b1279bde0fd3925dc45600767c234af49360648af410a3c7b7bbf3d5",
+    "run2/source/compiler/ast.aipl": "9b0ab11d6583438f3bf1cb70a7e1fbcee3a9964847131067e2665488c3e323d4",
+    "run2/source/compiler/codegen.aipl": "6d3f12c4dae9dd0b5cd5a2948220af400d44fedb4635f3f6be51de0d3cd701be",
+    "run2/source/compiler/core.aipl": "1e8fe0f7bac60eae8da2536a89104f2ae2215cf4afce4185670f3cb3293ad24c",
+    "run2/source/compiler/dependencies.aipl": "7c696a47f632e69e14acc490d8553583503dea27097382d1be738fc50ca839e6",
+    "run2/source/compiler/diagnostics.aipl": "51b4e31d4b9ff0ba0bbb9716b2035a091200405b5fcc057599f1804bc6465b70",
+    "run2/source/compiler/ir.aipl": "d06d5742b5629c3c0d7f1251f79bff6384ccf4efcb6c54d42b23e71ec5686a3f",
+    "run2/source/compiler/lexer.aipl": "5f9f0142461bb9b87be082272ea87b8d3fb01f419b2a6bee67f8f694ed30d4a0",
+    "run2/source/compiler/parser.aipl": "dfbeca54ac33be8b38950a8f658d8c551a73f815b738e582c1b67a8f94c5a99a",
+    "run2/source/compiler/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2/source/compiler/semantic.aipl": "350844c9fadd478a9fc1902c17bff0c372c1b7112177e49718c751a1e21a4f01",
+    "run2/source/compiler/types.aipl": "ffb1fac1b0d3b070b6754f65f956f8b95c6f608c009b72c6d37026ff23f3907c",
+    "run2/source/compiler/verifier.aipl": "ea0f1afe7a66026ee6ce4e0f37b43c6e8d488a11c385ed4d5738927613e9ac98",
+    "run2/source/examples/aipl-lexer/core.aipl": "5d01e26751c5609e04112b87f67e88a23ce64af89a13b3c94cf814712099f29c",
+    "run2/source/examples/aipl-lexer/dependencies.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2/source/examples/aipl-lexer/lexer.aipl": "7293d736230ede05e9c60d63647387c49304f0f927f82d428b34bcc352ab4553",
+    "run2/source/examples/aipl-lexer/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2/source/examples/aipl-parser/core.aipl": "89046c84e5860959c41b869325a997a2d6abd4a86806d092da6208136a047a67",
+    "run2/source/examples/aipl-parser/dependencies.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2/source/examples/aipl-parser/parser.aipl": "5eaef54d936dca53fe1d53689ce3ca9cbf68a9cb04f7bf527daabcafdfb36fc4",
+    "run2/source/examples/aipl-parser/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "run2/source/examples/demo/calc.aipl": "3d403509a3ccfad40bd31b5a4284093286259804dc3fa5d38b4aa56df853df42",
+    "run2/source/examples/demo/core.aipl": "8289949ef60d2bc051d340c79e499aaf01cf6b071a8c36172dcdd1c75800bd23",
+    "run2/source/examples/demo/dependencies.aipl": "7e41fd2abe286a47f18dfda9fbc6dbbc55510467adc042e30d759dbb2e9d48ac",
+    "run2/source/examples/demo/requirements.aipl": "9a159d1335d45321e62321788c21cf6338b5f7ce477c0545b3658e6bd280ee64",
+    "run2/source/src/ast.rs": "86a0440ed2538399a635d060e4bba83863b1f244c9ac3493e34daf7b8311a05d",
+    "run2/source/src/cli.rs": "2d9154aa9c60717034dac802aefcc4e017845305650c9e47d80516871d228179",
+    "run2/source/src/codegen_ir.rs": "241383690b85ba35f7ac49e1fedf9f7acf00d59da02db1377c9e94fc5da4c410",
+    "run2/source/src/diag.rs": "d3b9cb179187a8928a0245a2f4d628ec29fb80f2c42792074cdc5d99b89b0389",
+    "run2/source/src/ir.rs": "4d42f620dc1c023890e5e203bb15fad1210269e0c7348183f218cee23e32f184",
+    "run2/source/src/ireval.rs": "0cc8537fe3c9d29619fc718a38cbb072714664c7d1db58e3c003effebc39905f",
+    "run2/source/src/irvalidate.rs": "d30a57fcaf806f1a60bb194848ec90ddf1dc9b925be535af045d2ca62ed82eb9",
+    "run2/source/src/lexer.rs": "b9218be8a6a7a7cf8c7a48cceba7637f93445496da784b65d31f0681c1b3804e",
+    "run2/source/src/lib.rs": "0c226c259b7f94af5b1c1340df59f26ef5d338faf8779faea6583af55653bdca",
+    "run2/source/src/lower.rs": "dc02498a5af825001d8dee7ca24dc9ae3cdbe854ee5c1490cbd6115a4c6758b7",
+    "run2/source/src/main.rs": "77f0317c4e6e2fc63a4ae98a61ade309a0a2bd0735637ac89e24e1bc5d275607",
+    "run2/source/src/parser.rs": "35acb0c21bdc4c8f989c5c16fe99497d41996d315027fc725541f18350571c9b",
+    "run2/source/src/semantic.rs": "306617f04d00c4894014b5ea5c17455fa01475d5e5d3808495b8cce76eed228d",
+    "run2/source/src/types.rs": "8dba872c46e285f975d243a788623ef5e2040ecc5f5b0231c2336a4174499961",
+    "run2/source/src/verify_ir.rs": "6816e108ff8e67433a32df7338d42860798d04db1f1b3121ac4e716ac8fc0e04",
+    "run2/source/target/release/aiplc": "f558df1a0034b78b6f5a1529832070844b8b2c1497e139d3ec07e55643b15978",
+    "run2/source/tests/builtins.rs": "27bbf833a15cc48c10c32d2b9c1c529a7c984b9c35cabf98d17ccb8ac7d66ba7",
+    "run2/source/tests/c1corpus.rs": "fd01da33f8e155fa0939e3fafbb4bc8459b16faa524328a52f00766445bfc82b",
+    "run2/source/tests/c1cow.rs": "aeaa9ad9e5dd63afde5cde5d9f02c07c2623a89f7dd9c791a9dce4599a6c8e43",
+    "run2/source/tests/c1ir.rs": "8b22802926953c32bbef7f645e30a4c843a21b325c4a3ec58afaf56769fd064c",
+    "run2/source/tests/c1semantic.rs": "78e2fd239e98d41a604ece099e74fef4ee3bd83db559cca9171af58095a840fc",
+    "run2/source/tests/c1verify.rs": "3ea1b3628886485dad7efec421f124434bf35d33293c85bf08c8f3e48e778e9b",
+    "run2/source/tests/codegen_borrow.rs": "228896f9e285a66eb1ed583f7303654fe314361b1e268e209b87caa8f8916479",
+    "run2/source/tests/deps.rs": "6dcbe9ee5b6a40c39a138b480203ae6154fa5e3fdbd1a31a7e14d9165496fdcd",
+    "run2/source/tests/differential.rs": "46fc7d23ed6320b6f30bbd65417b9c52fc12e38a3d304a14e154c5fa08a50d34",
+    "run2/source/tests/integration.rs": "fd1280a31474b9615487e6eaca10879cf39bcbd6269e74f884e0f36ee9cc794f",
+    "run2/source/tests/ir.rs": "32d0d4c1e9061ca2d8e06c034eb326d028049a49e85c4fe99556fbff7f86ead6",
+    "run2/source/tests/stage1.rs": "aae249cdb22a9705e116abd24215a71a7b99da7352ceb204f6cdfa565d6bcecf",
+    "run2/source/tests/support/mod.rs": "eaca73ba0e6559d7d4a59070ee861e80439fa7839b2493bf0ba27a49d46b26fc",
+    "run2/source/tests/trial.rs": "b70b909499229926cb5fb0273f770b7082f5228b7265fd30e370ad806ef33496",
+    "run2/source/tests/verify_ir.rs": "902f76047b4770961ead621c3bead17179085dd77e4436b866661a613fdc0730",
+    "rustc-version.stderr": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "rustc-version.stdout": "b2bdf493bcf6d1dc55181a0efc2774b6d9cf7bf5c8dcc5bed592c994b2ad38c4",
+    "snapshot/Cargo.lock": "940f9940f3e088d560f2cd113b42cbf0bb3855670e01f5654e597806ba1a3628",
+    "snapshot/Cargo.toml": "88e9f0adf2ca48c8d82f4389dbda68f530dffd11661e1c40cbda9358e3f61bb9",
+    "snapshot/IR.md": "8b3d3c6894ac00c3272cb3fb6ad045a713717b4d433cda08a02b908f32eb610e",
+    "snapshot/SPECIFICATION.md": "f7d48707b1279bde0fd3925dc45600767c234af49360648af410a3c7b7bbf3d5",
+    "snapshot/compiler/ast.aipl": "9b0ab11d6583438f3bf1cb70a7e1fbcee3a9964847131067e2665488c3e323d4",
+    "snapshot/compiler/codegen.aipl": "6d3f12c4dae9dd0b5cd5a2948220af400d44fedb4635f3f6be51de0d3cd701be",
+    "snapshot/compiler/core.aipl": "1e8fe0f7bac60eae8da2536a89104f2ae2215cf4afce4185670f3cb3293ad24c",
+    "snapshot/compiler/dependencies.aipl": "7c696a47f632e69e14acc490d8553583503dea27097382d1be738fc50ca839e6",
+    "snapshot/compiler/diagnostics.aipl": "51b4e31d4b9ff0ba0bbb9716b2035a091200405b5fcc057599f1804bc6465b70",
+    "snapshot/compiler/ir.aipl": "d06d5742b5629c3c0d7f1251f79bff6384ccf4efcb6c54d42b23e71ec5686a3f",
+    "snapshot/compiler/lexer.aipl": "5f9f0142461bb9b87be082272ea87b8d3fb01f419b2a6bee67f8f694ed30d4a0",
+    "snapshot/compiler/parser.aipl": "dfbeca54ac33be8b38950a8f658d8c551a73f815b738e582c1b67a8f94c5a99a",
+    "snapshot/compiler/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshot/compiler/semantic.aipl": "350844c9fadd478a9fc1902c17bff0c372c1b7112177e49718c751a1e21a4f01",
+    "snapshot/compiler/types.aipl": "ffb1fac1b0d3b070b6754f65f956f8b95c6f608c009b72c6d37026ff23f3907c",
+    "snapshot/compiler/verifier.aipl": "ea0f1afe7a66026ee6ce4e0f37b43c6e8d488a11c385ed4d5738927613e9ac98",
+    "snapshot/examples/aipl-lexer/core.aipl": "5d01e26751c5609e04112b87f67e88a23ce64af89a13b3c94cf814712099f29c",
+    "snapshot/examples/aipl-lexer/dependencies.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshot/examples/aipl-lexer/lexer.aipl": "7293d736230ede05e9c60d63647387c49304f0f927f82d428b34bcc352ab4553",
+    "snapshot/examples/aipl-lexer/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshot/examples/aipl-parser/core.aipl": "89046c84e5860959c41b869325a997a2d6abd4a86806d092da6208136a047a67",
+    "snapshot/examples/aipl-parser/dependencies.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshot/examples/aipl-parser/parser.aipl": "5eaef54d936dca53fe1d53689ce3ca9cbf68a9cb04f7bf527daabcafdfb36fc4",
+    "snapshot/examples/aipl-parser/requirements.aipl": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "snapshot/examples/demo/calc.aipl": "3d403509a3ccfad40bd31b5a4284093286259804dc3fa5d38b4aa56df853df42",
+    "snapshot/examples/demo/core.aipl": "8289949ef60d2bc051d340c79e499aaf01cf6b071a8c36172dcdd1c75800bd23",
+    "snapshot/examples/demo/dependencies.aipl": "7e41fd2abe286a47f18dfda9fbc6dbbc55510467adc042e30d759dbb2e9d48ac",
+    "snapshot/examples/demo/requirements.aipl": "9a159d1335d45321e62321788c21cf6338b5f7ce477c0545b3658e6bd280ee64",
+    "snapshot/src/ast.rs": "86a0440ed2538399a635d060e4bba83863b1f244c9ac3493e34daf7b8311a05d",
+    "snapshot/src/cli.rs": "2d9154aa9c60717034dac802aefcc4e017845305650c9e47d80516871d228179",
+    "snapshot/src/codegen_ir.rs": "241383690b85ba35f7ac49e1fedf9f7acf00d59da02db1377c9e94fc5da4c410",
+    "snapshot/src/diag.rs": "d3b9cb179187a8928a0245a2f4d628ec29fb80f2c42792074cdc5d99b89b0389",
+    "snapshot/src/ir.rs": "4d42f620dc1c023890e5e203bb15fad1210269e0c7348183f218cee23e32f184",
+    "snapshot/src/ireval.rs": "0cc8537fe3c9d29619fc718a38cbb072714664c7d1db58e3c003effebc39905f",
+    "snapshot/src/irvalidate.rs": "d30a57fcaf806f1a60bb194848ec90ddf1dc9b925be535af045d2ca62ed82eb9",
+    "snapshot/src/lexer.rs": "b9218be8a6a7a7cf8c7a48cceba7637f93445496da784b65d31f0681c1b3804e",
+    "snapshot/src/lib.rs": "0c226c259b7f94af5b1c1340df59f26ef5d338faf8779faea6583af55653bdca",
+    "snapshot/src/lower.rs": "dc02498a5af825001d8dee7ca24dc9ae3cdbe854ee5c1490cbd6115a4c6758b7",
+    "snapshot/src/main.rs": "77f0317c4e6e2fc63a4ae98a61ade309a0a2bd0735637ac89e24e1bc5d275607",
+    "snapshot/src/parser.rs": "35acb0c21bdc4c8f989c5c16fe99497d41996d315027fc725541f18350571c9b",
+    "snapshot/src/semantic.rs": "306617f04d00c4894014b5ea5c17455fa01475d5e5d3808495b8cce76eed228d",
+    "snapshot/src/types.rs": "8dba872c46e285f975d243a788623ef5e2040ecc5f5b0231c2336a4174499961",
+    "snapshot/src/verify_ir.rs": "6816e108ff8e67433a32df7338d42860798d04db1f1b3121ac4e716ac8fc0e04",
+    "snapshot/tests/builtins.rs": "27bbf833a15cc48c10c32d2b9c1c529a7c984b9c35cabf98d17ccb8ac7d66ba7",
+    "snapshot/tests/c1corpus.rs": "fd01da33f8e155fa0939e3fafbb4bc8459b16faa524328a52f00766445bfc82b",
+    "snapshot/tests/c1cow.rs": "aeaa9ad9e5dd63afde5cde5d9f02c07c2623a89f7dd9c791a9dce4599a6c8e43",
+    "snapshot/tests/c1ir.rs": "8b22802926953c32bbef7f645e30a4c843a21b325c4a3ec58afaf56769fd064c",
+    "snapshot/tests/c1semantic.rs": "78e2fd239e98d41a604ece099e74fef4ee3bd83db559cca9171af58095a840fc",
+    "snapshot/tests/c1verify.rs": "3ea1b3628886485dad7efec421f124434bf35d33293c85bf08c8f3e48e778e9b",
+    "snapshot/tests/codegen_borrow.rs": "228896f9e285a66eb1ed583f7303654fe314361b1e268e209b87caa8f8916479",
+    "snapshot/tests/deps.rs": "6dcbe9ee5b6a40c39a138b480203ae6154fa5e3fdbd1a31a7e14d9165496fdcd",
+    "snapshot/tests/differential.rs": "46fc7d23ed6320b6f30bbd65417b9c52fc12e38a3d304a14e154c5fa08a50d34",
+    "snapshot/tests/integration.rs": "fd1280a31474b9615487e6eaca10879cf39bcbd6269e74f884e0f36ee9cc794f",
+    "snapshot/tests/ir.rs": "32d0d4c1e9061ca2d8e06c034eb326d028049a49e85c4fe99556fbff7f86ead6",
+    "snapshot/tests/stage1.rs": "aae249cdb22a9705e116abd24215a71a7b99da7352ceb204f6cdfa565d6bcecf",
+    "snapshot/tests/support/mod.rs": "eaca73ba0e6559d7d4a59070ee861e80439fa7839b2493bf0ba27a49d46b26fc",
+    "snapshot/tests/trial.rs": "b70b909499229926cb5fb0273f770b7082f5228b7265fd30e370ad806ef33496",
+    "snapshot/tests/verify_ir.rs": "902f76047b4770961ead621c3bead17179085dd77e4436b866661a613fdc0730"
+  },
+  "platform": "Linux-7.3.5-arch1-1-x86_64-with-glibc2.44",
+  "status": "PASS",
+  "tool_paths": {
+    "cargo": "/usr/bin/cargo",
+    "mkdir": "/usr/bin/mkdir",
+    "rustc": "/usr/bin/rustc"
+  }
+}

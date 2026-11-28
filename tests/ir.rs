@@ -56,10 +56,46 @@ fn ir_deterministic_across_runs() {
 }
 
 #[test]
+fn ir_multiple_phi_values_are_deterministic_across_processes() {
+    let dir = app(
+        "main:\n    int x = 0\n    int y = 1\n    int z = 2\n    if true:\n        x = 3\n        y = 4\n        z = 5\n    while x < 7:\n        x = x + 1\n        y = y + 2\n        z = z + 3\n    print(x + y + z)\n",
+    );
+    let expected = ir_of(&dir);
+    for _ in 0..12 {
+        assert_eq!(expected, ir_of(&dir), "phi numbering must be stable");
+    }
+    fs::remove_dir_all(dir).expect("remove fixture");
+}
+
+#[test]
 fn ir_version_header_and_check() {
     let dir = app("main:\n    print(1)\n");
     let text = ir_of(&dir);
     assert!(text.starts_with("aipl-ir 1\n"));
+}
+
+#[test]
+fn ir_array_of_qualified_unit_constructors() {
+    let dir = project(&[
+        ("kinds.aipl", "variant Kind:\n    first\n    second\n"),
+        ("core.aipl", "use kinds\nmain:\n    array<kinds.Kind> values = [kinds.Kind.first, kinds.Kind.second]\n    print(len(values))\n"),
+        ("dependencies.aipl", ""),
+        ("requirements.aipl", ""),
+    ]);
+    let text = ir_of(&dir);
+    assert!(text.contains("array<kinds.Kind>"), "{text}");
+    let out = run(&dir, "build");
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let app = Command::new(dir.join("build/app"))
+        .output()
+        .expect("run app");
+    assert!(app.status.success());
+    assert_eq!(app.stdout, b"2\n");
+    fs::remove_dir_all(dir).expect("remove fixture");
 }
 
 #[test]

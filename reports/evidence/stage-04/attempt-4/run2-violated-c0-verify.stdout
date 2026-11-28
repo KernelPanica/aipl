@@ -1,0 +1,2 @@
+VIOLATED: calc.add (counterexample: a = 0, b = 1: 1 != -1)
+1 contract(s); 0 function(s) without contracts

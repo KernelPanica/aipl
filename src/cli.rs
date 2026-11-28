@@ -53,6 +53,10 @@ pub fn run(args: Vec<String>) -> R<()> {
                 .arg("--crate-name")
                 .arg("aipl_app")
                 .arg("-O")
+                .arg(format!(
+                    "--remap-path-prefix={}=aipl_generated.rs",
+                    src.display()
+                ))
                 .arg(&src)
                 .arg("-o")
                 .arg(&exe)

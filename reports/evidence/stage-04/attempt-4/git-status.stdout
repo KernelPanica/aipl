@@ -1,0 +1,31 @@
+ M BOOTSTRAP.md
+ M IR.md
+ M README.md
+ M SPECIFICATION.md
+ M compiler/build/app
+ M compiler/build/generated.rs
+ M compiler/codegen.aipl
+ M compiler/core.aipl
+ M compiler/dependencies.aipl
+ M compiler/semantic.aipl
+ M compiler/verifier.aipl
+ M reports/stage-03.md
+ M reports/stage-04.md
+ M src/cli.rs
+ M src/codegen_ir.rs
+ M src/ir.rs
+ M src/lower.rs
+ M src/verify_ir.rs
+ M tests/c1corpus.rs
+ M tests/ir.rs
+ M tests/verify_ir.rs
+?? compiler/ir.aipl
+?? docs/superpowers/plans/2026-11-27-stage-03-stage-04.md
+?? reports/evidence/
+?? scripts/
+?? tests/c1cow.rs
+?? tests/c1ir.rs
+?? tests/c1semantic.rs
+?? tests/c1verify.rs
+?? tests/codegen_borrow.rs
+?? tests/support/

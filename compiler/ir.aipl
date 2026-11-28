@@ -1,0 +1,1067 @@
+# Typed SSA IR v1. State-threaded lowering preserves AIPL value semantics.
+struct Value:
+    name: string
+    id: int
+    ty: ast.Ty
+
+struct Instr:
+    dst: int
+    op: string
+    args: array<int>
+    ty: ast.Ty
+    text: string
+    names: array<string>
+
+struct Incoming:
+    block: int
+    value: int
+
+struct Phi:
+    dst: int
+    ty: ast.Ty
+    incoming: array<Incoming>
+
+struct Block:
+    phis: array<Phi>
+    instrs: array<Instr>
+    term: string
+
+struct Side:
+    block: int
+    vars: array<Value>
+
+struct Loop:
+    header: int
+    exit_block: int
+    continues: array<Side>
+    breaks: array<Side>
+
+struct State:
+    loops: array<Loop>
+    blocks: array<Block>
+    vars: array<Value>
+    value_types: array<ast.Ty>
+    cur: int
+    value: int
+    env: codegen.GenEnv
+    ret: ast.Ty
+    err: string
+
+struct Func:
+    name: string
+    params: array<string>
+    param_tys: array<ast.Ty>
+    ret: ast.Ty
+    effect: string
+    blocks: array<Block>
+    value_types: array<ast.Ty>
+
+struct Project:
+    funcs: array<Func>
+    contracts: array<string>
+    err: string
+
+function ty_text(t):
+    match t:
+        tint:
+            return "int"
+        tbool:
+            return "bool"
+        tstr:
+            return "string"
+        tbyte:
+            return "byte"
+        tnamed(n):
+            return n
+        tarray(xs):
+            return "array<" + ty_text(xs[0]) + ">"
+        toption(xs):
+            return "option<" + ty_text(xs[0]) + ">"
+        tresult(xs):
+            return "result<" + ty_text(xs[0]) + ", " + ty_text(xs[1]) + ">"
+        tvar(n):
+            return "?" + to_string(n)
+
+function vs(n):
+    return "%" + to_string(n)
+
+function values_text(ids):
+    string out = ""
+    int i = 0
+    for v in ids:
+        if i > 0:
+            out = out + ", "
+        out = out + vs(v)
+        i = i + 1
+    return out
+
+function instr_text(ins):
+    Instr i = ins
+    string lhs = vs(i.dst) + " = "
+    if i.op == "print":
+        return "print " + vs(i.args[0])
+    if i.op == "const":
+        return lhs + "const " + ty_text(i.ty) + " " + i.text + " ; " + ty_text(i.ty)
+    if i.op == "bin":
+        return lhs + "bin " + i.text + " " + vs(i.args[0]) + " " + vs(i.args[1])
+    if i.op == "un":
+        return lhs + "un " + i.text + " " + vs(i.args[0])
+    if i.op == "call":
+        return lhs + "call " + i.text + "(" + values_text(i.args) + ") ; " + ty_text(i.ty)
+    if i.op == "len":
+        return lhs + "len " + vs(i.args[0])
+    if i.op == "array":
+        match i.ty:
+            tarray(xs):
+                return lhs + "array<" + ty_text(xs[0]) + "> [" + values_text(i.args) + "]"
+            _:
+                return "invalid array type"
+    if i.op == "struct":
+        string fs = ""
+        int j = 0
+        while j < len(i.args):
+            if j > 0:
+                fs = fs + ", "
+            fs = fs + i.names[j] + ": " + vs(i.args[j])
+            j = j + 1
+        return lhs + "struct " + i.text + " { " + fs + " }"
+    if i.op == "variant":
+        return lhs + "variant " + i.text + "::" + i.names[0] + "(" + values_text(i.args) + ")"
+    if i.op == "field":
+        return lhs + "field " + vs(i.args[0]) + " ." + i.text
+    if i.op == "fieldset":
+        return lhs + "fieldset " + vs(i.args[0]) + " ." + i.text + " " + vs(i.args[1])
+    if i.op == "extract":
+        return lhs + "extract " + vs(i.args[0]) + " ::" + i.text + " #" + to_string(i.args[1])
+    string out = lhs + i.op
+    for a in i.args:
+        out = out + " " + vs(a)
+    return out
+
+function serialize(project):
+    string out = "aipl-ir 1\n"
+    for f in project.funcs:
+        out = out + "fn " + f.name + "("
+        int i = 0
+        while i < len(f.params):
+            if i > 0:
+                out = out + ", "
+            out = out + f.params[i] + ": " + ty_text(f.param_tys[i])
+            i = i + 1
+        out = out + ") -> " + ty_text(f.ret) + " effect " + f.effect + "\n"
+        i = 0
+        for b in f.blocks:
+            out = out + "bb" + to_string(i) + ":\n"
+            for phi in b.phis:
+                out = out + "  " + vs(phi.dst) + " = phi " + ty_text(phi.ty) + " [ "
+                int j = 0
+                for edge in phi.incoming:
+                    if j > 0:
+                        out = out + ", "
+                    out = out + "bb" + to_string(edge.block) + ": " + vs(edge.value)
+                    j = j + 1
+                out = out + " ]\n"
+            for ins in b.instrs:
+                out = out + "  " + instr_text(ins) + "\n"
+            out = out + "  " + b.term + "\n"
+            i = i + 1
+    for c in project.contracts:
+        out = out + "contract " + c + "\n"
+    return out
+
+function new_state(module, names, tys, ret):
+    array<Block> blocks = [Block { phis: [], instrs: [], term: "trap \"unterminated block\"" }]
+    array<Value> vars = []
+    int i = 0
+    while i < len(names):
+        push(vars, Value { name: names[i], id: i, ty: tys[i] })
+        i = i + 1
+    return State { loops: [], blocks: blocks, vars: vars, value_types: tys, cur: 0, value: 0, env: codegen.env_new(module, names, tys), ret: ret, err: "" }
+
+function fresh(state, ty):
+    State st = state
+    st.value = len(st.value_types)
+    array<ast.Ty> tys = st.value_types
+    push(tys, ty)
+    st.value_types = tys
+    return st
+
+function emit(state, op, args, ty, text, names):
+    State st = state
+    int dst = 0 - 1
+    if op != "print":
+        st = fresh(st, ty)
+        dst = st.value
+    array<Block> blocks = st.blocks
+    Block b = blocks[st.cur]
+    array<Instr> instrs = b.instrs
+    push(instrs, Instr { dst: dst, op: op, args: args, ty: ty, text: text, names: names })
+    b.instrs = instrs
+    blocks[st.cur] = b
+    st.blocks = blocks
+    return st
+
+function block_new(state):
+    State st = state
+    array<Block> blocks = st.blocks
+    st.value = len(blocks)
+    push(blocks, Block { phis: [], instrs: [], term: "trap \"unterminated block\"" })
+    st.blocks = blocks
+    return st
+
+function seal(state, term):
+    State st = state
+    array<Block> blocks = st.blocks
+    Block b = blocks[st.cur]
+    b.term = term
+    blocks[st.cur] = b
+    st.blocks = blocks
+    st.cur = 0 - 1
+    return st
+
+function lookup(vars, name):
+    int i = len(vars) - 1
+    while i >= 0:
+        if vars[i].name == name:
+            return vars[i]
+        i = i - 1
+    return Value { name: name, id: 0 - 1, ty: ast.Ty.tint }
+
+function bind(state, name, value, ty):
+    State st = state
+    array<Value> vars = st.vars
+    bool found = false
+    int i = 0
+    while i < len(vars):
+        if vars[i].name == name:
+            vars[i] = Value { name: name, id: value, ty: ty }
+            found = true
+        i = i + 1
+    if not found:
+        push(vars, Value { name: name, id: value, ty: ty })
+    st.vars = vars
+    st.env = codegen.env_add(st.env, name, ty)
+    return st
+
+function bin_name(op):
+    if op == "+":
+        return "add"
+    if op == "-":
+        return "sub"
+    if op == "*":
+        return "mul"
+    if op == "/":
+        return "div"
+    if op == "%":
+        return "mod"
+    if op == "==":
+        return "eq"
+    if op == "!=":
+        return "ne"
+    if op == "<":
+        return "lt"
+    if op == "<=":
+        return "le"
+    if op == ">":
+        return "gt"
+    if op == ">=":
+        return "ge"
+    return op
+
+function canonical(module, name):
+    if ast.str_contains(name, "."):
+        return name
+    return module + "." + name
+
+function expr_type(p, sigs, st, e):
+    match e:
+        earray(xs):
+            array<ast.Ty> one = [ast.Ty.tint]
+            if len(xs) > 0:
+                one[0] = expr_type(p, sigs, st, xs[0])
+            return ast.Ty.tarray(one)
+        esome(xs):
+            array<ast.Ty> one = [expr_type(p, sigs, st, xs[0])]
+            return ast.Ty.toption(one)
+        eok(xs):
+            array<ast.Ty> pair = [expr_type(p, sigs, st, xs[0]), ast.Ty.tstr]
+            return ast.Ty.tresult(pair)
+        eerr(xs):
+            array<ast.Ty> pair = [ast.Ty.tint, expr_type(p, sigs, st, xs[0])]
+            return ast.Ty.tresult(pair)
+        efield(f, xs):
+            string dotted = codegen.flatten_dotted(e)
+            array<string> parts = split_last(dotted)
+            string c = canonical(st.env.module, parts[0])
+            for vd in p.variants:
+                if vd.name == c and not base_is_var(st, xs[0]):
+                    return ast.Ty.tnamed(c)
+            return codegen.expr_ty(p, sigs, st.env, e)
+        ecall(n, xs):
+            array<string> parts = split_last(n)
+            string c = canonical(st.env.module, parts[0])
+            for vd in p.variants:
+                if vd.name == c:
+                    return ast.Ty.tnamed(c)
+            if codegen.is_builtin(n):
+                return builtin_ret(n)
+            return codegen.expr_ty(p, sigs, st.env, e)
+        _:
+            return codegen.expr_ty(p, sigs, st.env, e)
+
+function trap_check(state, cond, message):
+    State st = block_new(state)
+    int trap_b = st.value
+    st = block_new(st)
+    int ok_b = st.value
+    st = seal(st, "branch " + vs(cond) + " bb" + to_string(trap_b) + " bb" + to_string(ok_b))
+    st.cur = trap_b
+    st = seal(st, "trap " + codegen.rust_str(message))
+    st.cur = ok_b
+    return st
+
+function bounds(state, base, index):
+    State st = emit(state, "len", [base], ast.Ty.tint, "", [])
+    int size = st.value
+    st = emit(st, "const", [], ast.Ty.tint, "0", [])
+    int zero = st.value
+    st = emit(st, "bin", [index, zero], ast.Ty.tbool, "lt", [])
+    int neg = st.value
+    st = emit(st, "bin", [index, size], ast.Ty.tbool, "ge", [])
+    int over = st.value
+    st = emit(st, "bin", [neg, over], ast.Ty.tbool, "or", [])
+    return trap_check(st, st.value, "index out of bounds")
+
+function expr(p, sigs, state, e, hint):
+    State st = state
+    match e:
+        enum(n):
+            return emit(st, "const", [], ast.Ty.tint, to_string(n), [])
+        ebool(b):
+            return emit(st, "const", [], ast.Ty.tbool, to_string(b), [])
+        estr(s):
+            return emit(st, "const", [], ast.Ty.tstr, codegen.literal_rust_str(s), [])
+        evar(n):
+            Value v = lookup(st.vars, n)
+            st.value = v.id
+            return st
+        eun(op, xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            string name = "not"
+            if op == "-":
+                name = "neg"
+            return emit(st, "un", [st.value], expr_type(p, sigs, st, e), name, [])
+        ebin(op, xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            int a = st.value
+            if op == "and" or op == "or":
+                st = block_new(st)
+                int eval_b = st.value
+                st = block_new(st)
+                int done = st.value
+                st = block_new(st)
+                int short_b = st.value
+                string term = "branch " + vs(a) + " bb" + to_string(eval_b) + " bb" + to_string(short_b)
+                if op == "or":
+                    term = "branch " + vs(a) + " bb" + to_string(short_b) + " bb" + to_string(eval_b)
+                st = seal(st, term)
+                st.cur = eval_b
+                st = expr(p, sigs, st, xs[1], ast.Ty.tbool)
+                int b = st.value
+                int from_eval = st.cur
+                st = seal(st, "jump bb" + to_string(done))
+                st.cur = short_b
+                st = seal(st, "jump bb" + to_string(done))
+                st.cur = done
+                st = fresh(st, ast.Ty.tbool)
+                return add_phi(st, done, st.value, ast.Ty.tbool, [Incoming { block: from_eval, value: b }, Incoming { block: short_b, value: a }])
+            st = expr(p, sigs, st, xs[1], ast.Ty.tint)
+            int b = st.value
+            if op == "/" or op == "%":
+                st = emit(st, "const", [], ast.Ty.tint, "0", [])
+                st = emit(st, "bin", [b, st.value], ast.Ty.tbool, "eq", [])
+                string message = "division by zero"
+                if op == "%":
+                    message = "remainder by zero"
+                st = trap_check(st, st.value, message)
+            return emit(st, "bin", [a, b], expr_type(p, sigs, st, e), bin_name(op), [])
+        ecall(n, xs):
+            return call(p, sigs, st, n, xs)
+        eindex(xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            int base = st.value
+            st = expr(p, sigs, st, xs[1], ast.Ty.tint)
+            int idx = st.value
+            st = bounds(st, base, idx)
+            return emit(st, "index", [base, idx], expr_type(p, sigs, st, e), "", [])
+        efield(f, xs):
+            string dotted = codegen.flatten_dotted(e)
+            array<string> parts = split_last(dotted)
+            string c = canonical(st.env.module, parts[0])
+            for vd in p.variants:
+                if vd.name == c and not base_is_var(st, xs[0]):
+                    return emit(st, "variant", [], ast.Ty.tnamed(c), c, [f])
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            return emit(st, "field", [st.value], expr_type(p, sigs, st, e), f, [])
+        earray(xs):
+            ast.Ty ty = expr_type(p, sigs, st, e)
+            if len(xs) == 0:
+                ty = hint
+            array<int> ids = []
+            ast.Ty elem = ast.Ty.tint
+            match hint:
+                tarray(ts):
+                    elem = ts[0]
+                    ty = hint
+                _:
+                    match ty:
+                        tarray(ts):
+                            elem = ts[0]
+                        _:
+                            elem = ast.Ty.tint
+            for x in xs:
+                st = expr(p, sigs, st, x, elem)
+                push(ids, st.value)
+            return emit(st, "array", ids, ty, "", [])
+        estruct(n, fields):
+            string c = canonical(st.env.module, n)
+            array<int> ids = []
+            array<string> names = []
+            for f in fields:
+                ast.Ty ft = ast.Ty.tint
+                for fd in codegen.struct_fields_of(p, c):
+                    if fd.name == f.name:
+                        ft = fd.ty
+                st = expr(p, sigs, st, f.value, ft)
+                push(ids, st.value)
+                push(names, f.name)
+            return emit(st, "struct", ids, ast.Ty.tnamed(c), c, names)
+        esome(xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            return emit(st, "variant", [st.value], expr_type(p, sigs, st, e), "option", ["some"])
+        enone:
+            return emit(st, "variant", [], hint, "option", ["none"])
+        eok(xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            ast.Ty ty = expr_type(p, sigs, st, e)
+            match hint:
+                tresult(ts):
+                    ty = hint
+                _:
+                    ty = ty
+            return emit(st, "variant", [st.value], ty, "result", ["ok"])
+        eerr(xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            ast.Ty ty = expr_type(p, sigs, st, e)
+            match hint:
+                tresult(ts):
+                    ty = hint
+                _:
+                    ty = ty
+            return emit(st, "variant", [st.value], ty, "result", ["error"])
+
+function call(p, sigs, state, name, args):
+    State st = state
+    string key = name
+    array<ast.Ty> expected = []
+    string ctor = ""
+    string c = ""
+    array<string> parts = split_last(name)
+    for vd in p.variants:
+        if vd.name == canonical(st.env.module, parts[0]):
+            for cd in vd.ctors:
+                if cd.name == parts[1]:
+                    expected = cd.payloads
+                    ctor = cd.name
+                    c = vd.name
+    if ctor == "" and not codegen.is_builtin(name):
+        key = canonical(st.env.module, name)
+        expected = codegen.sig_params_of(sigs, key)
+    if name == "run_process":
+        array<ast.Ty> one = [ast.Ty.tstr]
+        expected = [ast.Ty.tstr, ast.Ty.tarray(one), ast.Ty.tstr]
+    array<int> ids = []
+    int i = 0
+    for a in args:
+        ast.Ty hint = expr_type(p, sigs, st, a)
+        if i < len(expected):
+            hint = expected[i]
+        st = expr(p, sigs, st, a, hint)
+        push(ids, st.value)
+        i = i + 1
+    if ctor != "":
+        return emit(st, "variant", ids, ast.Ty.tnamed(c), c, [ctor])
+    if name == "len":
+        return emit(st, "len", ids, ast.Ty.tint, "", [])
+    ast.Ty ret = builtin_ret(name)
+    if not codegen.is_builtin(name):
+        ret = codegen.sig_ret_of(sigs, key)
+    return emit(st, "call", ids, ret, key, [])
+
+function add_phi(state, block, dst, ty, incoming):
+    State st = state
+    array<Block> blocks = st.blocks
+    Block b = blocks[block]
+    array<Phi> phis = b.phis
+    push(phis, Phi { dst: dst, ty: ty, incoming: incoming })
+    b.phis = phis
+    blocks[block] = b
+    st.blocks = blocks
+    return st
+
+function stmts(p, sigs, state, body):
+    State st = state
+    array<string> declared = []
+    array<Value> saved = []
+    for s in body:
+        if st.cur < 0:
+            st.err = "unreachable statement in ir lowering"
+            return st
+        match s:
+            slet(n, t, xs):
+                push(declared, n)
+                push(saved, lookup(st.vars, n))
+            _:
+                st.value = st.value
+        st = stmt(p, sigs, st, s)
+    st.vars = restore_declared(st.vars, saved, declared)
+    st = restore_loop_sides(st, state, saved, declared)
+    st.env = state.env
+    return st
+
+function restore_declared(vars, before, declared):
+    array<Value> out = []
+    for v in vars:
+        bool restore = false
+        for n in declared:
+            if n == v.name:
+                restore = true
+        if restore:
+            Value old = lookup(before, v.name)
+            if old.id >= 0:
+                push(out, old)
+        else:
+            push(out, v)
+    return out
+
+function stmt(p, sigs, state, s):
+    State st = state
+    match s:
+        slet(n, t, xs):
+            parser.TyP declared = parser.canonicalize_ty(t, st.env.module, p)
+            st = expr(p, sigs, st, xs[0], declared.ty)
+            return bind(st, n, st.value, declared.ty)
+        ssetvar(n, xs):
+            Value old = lookup(st.vars, n)
+            st = expr(p, sigs, st, xs[0], old.ty)
+            return bind(st, n, st.value, old.ty)
+        sprint(xs):
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            return emit(st, "print", [st.value], ast.Ty.tint, "", [])
+        sreturn(xs):
+            st = expr(p, sigs, st, xs[0], st.ret)
+            return seal(st, "return " + vs(st.value))
+        ssetindex(n, xs):
+            Value old = lookup(st.vars, n)
+            st = expr(p, sigs, st, xs[0], ast.Ty.tint)
+            int idx = st.value
+            st = bounds(st, old.id, idx)
+            ast.Ty elem = ast.Ty.tint
+            match old.ty:
+                tarray(ts):
+                    elem = ts[0]
+                _:
+                    st.err = "IR index update requires array"
+            st = expr(p, sigs, st, xs[1], elem)
+            st = emit(st, "indexset", [old.id, idx, st.value], old.ty, "", [])
+            return bind(st, n, st.value, old.ty)
+        ssetfield(n, field, xs):
+            Value old = lookup(st.vars, n)
+            ast.Ty ft = ast.Ty.tint
+            match old.ty:
+                tnamed(c):
+                    for fd in codegen.struct_fields_of(p, c):
+                        if fd.name == field:
+                            ft = fd.ty
+                _:
+                    st.err = "IR field update requires struct"
+            st = expr(p, sigs, st, xs[0], ft)
+            st = emit(st, "fieldset", [old.id, st.value], old.ty, field, [])
+            return bind(st, n, st.value, old.ty)
+        spush(n, xs):
+            Value old = lookup(st.vars, n)
+            ast.Ty elem = ast.Ty.tint
+            match old.ty:
+                tarray(ts):
+                    elem = ts[0]
+                _:
+                    st.err = "IR push requires array"
+            st = expr(p, sigs, st, xs[0], elem)
+            st = emit(st, "pushval", [old.id, st.value], old.ty, "", [])
+            return bind(st, n, st.value, old.ty)
+        sif(xs, yes, no):
+            return lower_if(p, sigs, st, xs[0], yes, no)
+        swhile(xs, body):
+            return lower_while(p, sigs, st, xs[0], body)
+        sfor(n, xs, body):
+            return lower_for(p, sigs, st, n, xs[0], body)
+        smatch(xs, arms):
+            return lower_match(p, sigs, st, xs[0], arms)
+        sbreak:
+            array<Loop> loops = st.loops
+            Loop loop = loops[len(loops) - 1]
+            array<Side> sides = loop.breaks
+            push(sides, Side { block: st.cur, vars: st.vars })
+            loop.breaks = sides
+            loops[len(loops) - 1] = loop
+            st.loops = loops
+            return seal(st, "jump bb" + to_string(loop.exit_block))
+        scontinue:
+            array<Loop> loops = st.loops
+            Loop loop = loops[len(loops) - 1]
+            array<Side> sides = loop.continues
+            push(sides, Side { block: st.cur, vars: st.vars })
+            loop.continues = sides
+            loops[len(loops) - 1] = loop
+            st.loops = loops
+            return seal(st, "jump bb" + to_string(loop.header))
+
+function sort_vars(vars):
+    array<Value> out = vars
+    int i = 1
+    while i < len(out):
+        int j = i
+        while j > 0 and str_less(out[j].name, out[j - 1].name):
+            Value tmp = out[j]
+            out[j] = out[j - 1]
+            out[j - 1] = tmp
+            j = j - 1
+        i = i + 1
+    return out
+
+function merge_vars(state, before, sides):
+    State st = state
+    array<Value> merged = []
+    for old in sort_vars(before):
+        Value first = lookup(sides[0].vars, old.name)
+        bool same = true
+        array<Incoming> incoming = []
+        for side in sides:
+            Value v = lookup(side.vars, old.name)
+            if v.id != first.id:
+                same = false
+            push(incoming, Incoming { block: side.block, value: v.id })
+        int value = first.id
+        if not same:
+            st = fresh(st, old.ty)
+            value = st.value
+            st = add_phi(st, st.cur, value, old.ty, incoming)
+        push(merged, Value { name: old.name, id: value, ty: old.ty })
+    st.vars = merged
+    return st
+
+function join_sides(state, before, sides):
+    State st = state
+    if len(sides) == 0:
+        st.cur = 0 - 1
+        return st
+    st = block_new(st)
+    int join = st.value
+    for side in sides:
+        st.cur = side.block
+        st = seal(st, "jump bb" + to_string(join))
+    st.cur = join
+    if len(sides) == 1:
+        st.vars = sides[0].vars
+        return st
+    return merge_vars(st, before, sides)
+
+function lower_if(p, sigs, state, cond, yes, no):
+    State st = expr(p, sigs, state, cond, ast.Ty.tbool)
+    int c = st.value
+    st = block_new(st)
+    int then_b = st.value
+    st = block_new(st)
+    int else_b = st.value
+    st = seal(st, "branch " + vs(c) + " bb" + to_string(then_b) + " bb" + to_string(else_b))
+    array<Value> before = st.vars
+    codegen.GenEnv env = st.env
+    st.cur = then_b
+    st = stmts(p, sigs, st, yes)
+    array<Side> sides = []
+    if st.cur >= 0:
+        push(sides, Side { block: st.cur, vars: st.vars })
+    st.vars = before
+    st.env = env
+    st.cur = else_b
+    st = stmts(p, sigs, st, no)
+    if st.cur >= 0:
+        push(sides, Side { block: st.cur, vars: st.vars })
+    st.env = env
+    return join_sides(st, before, sides)
+
+function assigned_names(body, vars, names):
+    array<string> out = names
+    for s in body:
+        string name = ""
+        match s:
+            ssetvar(n, xs):
+                name = n
+            ssetindex(n, xs):
+                name = n
+            ssetfield(n, f, xs):
+                name = n
+            spush(n, xs):
+                name = n
+            sif(xs, yes, no):
+                out = assigned_names(yes, vars, out)
+                out = assigned_names(no, vars, out)
+            swhile(xs, b):
+                out = assigned_names(b, vars, out)
+            sfor(n, xs, b):
+                out = assigned_names(b, vars, out)
+            smatch(xs, arms):
+                for arm in arms:
+                    out = assigned_names(arm.body, vars, out)
+            _:
+                name = ""
+        Value old = lookup(vars, name)
+        if name != "" and old.id >= 0:
+            bool found = false
+            for n in out:
+                if name == n:
+                    found = true
+            if not found:
+                push(out, name)
+    int i = 1
+    while i < len(out):
+        int j = i
+        while j > 0 and str_less(out[j], out[j - 1]):
+            string tmp = out[j]
+            out[j] = out[j - 1]
+            out[j - 1] = tmp
+            j = j - 1
+        i = i + 1
+    return out
+
+function header_phis(state, names, header, pre):
+    State st = state
+    for name in names:
+        Value old = lookup(st.vars, name)
+        st = fresh(st, old.ty)
+        int dst = st.value
+        st = add_phi(st, header, dst, old.ty, [Incoming { block: pre, value: old.id }])
+        st = bind(st, name, dst, old.ty)
+    return st
+
+function add_backedges(state, header, offset, names, sides):
+    State st = state
+    array<Block> blocks = st.blocks
+    Block b = blocks[header]
+    array<Phi> phis = b.phis
+    int i = 0
+    while i < len(names):
+        Phi phi = phis[i + offset]
+        array<Incoming> incoming = phi.incoming
+        for side in sides:
+            Value v = lookup(side.vars, names[i])
+            push(incoming, Incoming { block: side.block, value: v.id })
+        phi.incoming = incoming
+        phis[i + offset] = phi
+        i = i + 1
+    b.phis = phis
+    blocks[header] = b
+    st.blocks = blocks
+    return st
+
+function pop_loop(state):
+    State st = state
+    array<Loop> loops = []
+    int i = 0
+    while i < len(st.loops) - 1:
+        push(loops, st.loops[i])
+        i = i + 1
+    st.loops = loops
+    return st
+
+function lower_while(p, sigs, state, cond, body):
+    State st = state
+    array<string> names = assigned_names(body, st.vars, [])
+    int pre = st.cur
+    st = block_new(st)
+    int header = st.value
+    st = block_new(st)
+    int body_b = st.value
+    st = block_new(st)
+    int exit_b = st.value
+    st = seal(st, "jump bb" + to_string(header))
+    st = header_phis(st, names, header, pre)
+    st.cur = header
+    st = expr(p, sigs, st, cond, ast.Ty.tbool)
+    int branch_from = st.cur
+    st = seal(st, "branch " + vs(st.value) + " bb" + to_string(body_b) + " bb" + to_string(exit_b))
+    array<Value> header_vars = st.vars
+    codegen.GenEnv env = st.env
+    array<Loop> loops = st.loops
+    push(loops, Loop { header: header, exit_block: exit_b, continues: [], breaks: [] })
+    st.loops = loops
+    st.cur = body_b
+    st = stmts(p, sigs, st, body)
+    Loop ctx = st.loops[len(st.loops) - 1]
+    st = pop_loop(st)
+    array<Side> back = []
+    if st.cur >= 0:
+        push(back, Side { block: st.cur, vars: st.vars })
+        st = seal(st, "jump bb" + to_string(header))
+    for side in ctx.continues:
+        push(back, side)
+    st = add_backedges(st, header, 0, names, back)
+    st.cur = exit_b
+    st.vars = header_vars
+    st.env = env
+    if len(ctx.breaks) > 0:
+        array<Side> sides = [Side { block: branch_from, vars: header_vars }]
+        for side in ctx.breaks:
+            push(sides, side)
+        st = merge_vars(st, header_vars, sides)
+    return st
+
+function lower_for(p, sigs, state, name, iter, body):
+    State st = expr(p, sigs, state, iter, ast.Ty.tint)
+    int arr = st.value
+    ast.Ty elem = ast.Ty.tint
+    match st.value_types[arr]:
+        tarray(ts):
+            elem = ts[0]
+        _:
+            st.err = "IR for requires array"
+    st = emit(st, "len", [arr], ast.Ty.tint, "", [])
+    int size = st.value
+    st = emit(st, "const", [], ast.Ty.tint, "0", [])
+    int zero = st.value
+    array<string> names = assigned_names(body, st.vars, [])
+    int pre = st.cur
+    st = block_new(st)
+    int header = st.value
+    st = block_new(st)
+    int body_b = st.value
+    st = block_new(st)
+    int exit_b = st.value
+    st = seal(st, "jump bb" + to_string(header))
+    st = fresh(st, ast.Ty.tint)
+    int index = st.value
+    st = add_phi(st, header, index, ast.Ty.tint, [Incoming { block: pre, value: zero }])
+    st = header_phis(st, names, header, pre)
+    st.cur = header
+    st = emit(st, "bin", [index, size], ast.Ty.tbool, "lt", [])
+    st = seal(st, "branch " + vs(st.value) + " bb" + to_string(body_b) + " bb" + to_string(exit_b))
+    array<Value> header_vars = st.vars
+    codegen.GenEnv env = st.env
+    array<Loop> loops = st.loops
+    push(loops, Loop { header: header, exit_block: exit_b, continues: [], breaks: [] })
+    st.loops = loops
+    st.cur = body_b
+    st = emit(st, "index", [arr, index], elem, "", [])
+    st = bind(st, name, st.value, elem)
+    st = stmts(p, sigs, st, body)
+    st.vars = restore_declared(st.vars, header_vars, [name])
+    Loop ctx = st.loops[len(st.loops) - 1]
+    ctx.breaks = restore_sides(ctx.breaks, 0, header_vars, [name])
+    ctx.continues = restore_sides(ctx.continues, 0, header_vars, [name])
+    st = pop_loop(st)
+    array<Side> back = []
+    array<Incoming> index_edges = []
+    if st.cur >= 0:
+        array<Value> body_vars = st.vars
+        st = block_new(st)
+        int incr = st.value
+        st = seal(st, "jump bb" + to_string(incr))
+        st.cur = incr
+        st = emit(st, "const", [], ast.Ty.tint, "1", [])
+        st = emit(st, "bin", [index, st.value], ast.Ty.tint, "add", [])
+        push(index_edges, Incoming { block: incr, value: st.value })
+        push(back, Side { block: incr, vars: body_vars })
+        st = seal(st, "jump bb" + to_string(header))
+    for side in ctx.continues:
+        st.cur = side.block
+        st = emit(st, "const", [], ast.Ty.tint, "1", [])
+        st = emit(st, "bin", [index, st.value], ast.Ty.tint, "add", [])
+        push(index_edges, Incoming { block: side.block, value: st.value })
+        push(back, side)
+    st = add_backedges(st, header, 1, names, back)
+    array<Block> blocks = st.blocks
+    Block hb = blocks[header]
+    array<Phi> phis = hb.phis
+    Phi phi = phis[0]
+    array<Incoming> incoming = phi.incoming
+    for edge in index_edges:
+        push(incoming, edge)
+    phi.incoming = incoming
+    phis[0] = phi
+    hb.phis = phis
+    blocks[header] = hb
+    st.blocks = blocks
+    st.cur = exit_b
+    st.vars = header_vars
+    st.env = env
+    if len(ctx.breaks) > 0:
+        array<Side> sides = [Side { block: header, vars: header_vars }]
+        for side in ctx.breaks:
+            push(sides, side)
+        st = merge_vars(st, header_vars, sides)
+    return st
+
+function lower_match(p, sigs, state, scrut, arms):
+    State st = expr(p, sigs, state, scrut, ast.Ty.tint)
+    int sv = st.value
+    ast.Ty ty = st.value_types[sv]
+    array<Value> before = st.vars
+    codegen.GenEnv env = st.env
+    array<int> bids = []
+    string term = "match " + vs(sv) + " { "
+    int i = 0
+    int default_b = 0 - 1
+    for arm in arms:
+        st = block_new(st)
+        push(bids, st.value)
+        if arm.ctor == "_":
+            default_b = st.value
+        else:
+            if i > 0:
+                term = term + ", "
+            term = term + arm.ctor + ": bb" + to_string(st.value)
+            i = i + 1
+    if default_b >= 0:
+        term = term + ", _: bb" + to_string(default_b)
+    st = seal(st, term + " }")
+    array<Side> sides = []
+    i = 0
+    for arm in arms:
+        st.cur = bids[i]
+        st.vars = before
+        st.env = env
+        if arm.ctor != "_":
+            array<ast.Ty> payloads = codegen.arm_payload_tys(p, ty, arm.ctor)
+            int j = 0
+            for n in arm.bindings:
+                if n != "_":
+                    st = emit(st, "extract", [sv, j], payloads[j], arm.ctor, [])
+                    st = bind(st, n, st.value, payloads[j])
+                j = j + 1
+        State arm_entry = st
+        st = stmts(p, sigs, st, arm.body)
+        st.vars = restore_declared(st.vars, before, arm.bindings)
+        st = restore_loop_sides(st, arm_entry, before, arm.bindings)
+        if st.cur >= 0:
+            push(sides, Side { block: st.cur, vars: st.vars })
+        i = i + 1
+    st.env = env
+    return join_sides(st, before, sides)
+
+function lower(p, sigs):
+    array<Func> funcs = []
+    string err = ""
+    for f in p.funcs:
+        array<string> parts = codegen.split_dot(f.name)
+        array<ast.Ty> tys = codegen.sig_params_of(sigs, f.name)
+        ast.Ty ret = codegen.sig_ret_of(sigs, f.name)
+        State st = new_state(parts[0], f.args, tys, ret)
+        st = stmts(p, sigs, st, f.body)
+        if st.err != "":
+            err = st.err
+        push(funcs, Func { name: f.name, params: f.args, param_tys: tys, ret: ret, effect: "pure", blocks: st.blocks, value_types: st.value_types })
+    State st = new_state("core", [], [], ast.Ty.tint)
+    st = stmts(p, sigs, st, p.main_body)
+    if st.err != "":
+        err = st.err
+    if st.cur >= 0:
+        st = emit(st, "const", [], ast.Ty.tint, "0", [])
+        st = seal(st, "return " + vs(st.value))
+    push(funcs, Func { name: "core.main", params: [], param_tys: [], ret: ast.Ty.tint, effect: "io", blocks: st.blocks, value_types: st.value_types })
+    int i = 1
+    while i < len(funcs):
+        int j = i
+        while j > 0 and str_less(funcs[j].name, funcs[j - 1].name):
+            Func tmp = funcs[j]
+            funcs[j] = funcs[j - 1]
+            funcs[j - 1] = tmp
+            j = j - 1
+        i = i + 1
+    array<string> contracts = []
+    for c in p.contracts:
+        push(contracts, c.target)
+    i = 1
+    while i < len(contracts):
+        int j = i
+        while j > 0 and str_less(contracts[j], contracts[j - 1]):
+            string tmp = contracts[j]
+            contracts[j] = contracts[j - 1]
+            contracts[j - 1] = tmp
+            j = j - 1
+        i = i + 1
+    return Project { funcs: funcs, contracts: contracts, err: err }
+
+function str_less(a, b):
+    int i = 0
+    while i < len(a) and i < len(b):
+        if a[i] != b[i]:
+            return a[i] < b[i]
+        i = i + 1
+    return len(a) < len(b)
+
+function split_last(s):
+    array<string> parts = codegen.split_last(s)
+    if len(parts) == 0:
+        return ["", s]
+    return parts
+
+function builtin_ret(name):
+    if name == "byte":
+        return ast.Ty.tbyte
+    if name == "read_file":
+        array<ast.Ty> ts = [ast.Ty.tstr, ast.Ty.tstr]
+        return ast.Ty.tresult(ts)
+    if name == "write_file":
+        array<ast.Ty> ts = [ast.Ty.tint, ast.Ty.tstr]
+        return ast.Ty.tresult(ts)
+    if name == "list_dir":
+        array<ast.Ty> one = [ast.Ty.tstr]
+        array<ast.Ty> ts = [ast.Ty.tarray(one), ast.Ty.tstr]
+        return ast.Ty.tresult(ts)
+    return codegen.builtin_ret_ty(name)
+
+function base_is_var(state, e):
+    match e:
+        evar(n):
+            Value v = lookup(state.vars, n)
+            return v.id >= 0
+        _:
+            return false
+
+function restore_sides(sides, start, saved, declared):
+    array<Side> out = sides
+    int i = start
+    while i < len(out):
+        Side side = out[i]
+        side.vars = restore_declared(side.vars, saved, declared)
+        out[i] = side
+        i = i + 1
+    return out
+
+function restore_loop_sides(state, original, saved, declared):
+    State st = state
+    array<Loop> loops = st.loops
+    int i = 0
+    while i < len(loops):
+        Loop loop = loops[i]
+        int old_breaks = 0
+        int old_continues = 0
+        if i < len(original.loops):
+            old_breaks = len(original.loops[i].breaks)
+            old_continues = len(original.loops[i].continues)
+        loop.breaks = restore_sides(loop.breaks, old_breaks, saved, declared)
+        loop.continues = restore_sides(loop.continues, old_continues, saved, declared)
+        loops[i] = loop
+        i = i + 1
+    st.loops = loops
+    return st

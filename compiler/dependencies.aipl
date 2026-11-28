@@ -6,3 +6,4 @@ dependency semantic
 dependency codegen
 dependency verifier
 dependency diagnostics
+dependency ir

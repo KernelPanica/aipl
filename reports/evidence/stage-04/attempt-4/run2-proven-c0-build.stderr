@@ -1,0 +1,67 @@
+warning: value assigned to `v0` is never read
+  --> aipl_generated.rs:56:27
+   |
+56 | let mut v0: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+59 | v0 = Some(a_a);
+   | -------------- `v0` is overwritten here before the previous value is read
+   |
+   = note: `#[warn(unused_assignments)]` (part of `#[warn(unused)]`) on by default
+
+warning: value assigned to `v1` is never read
+  --> aipl_generated.rs:57:27
+   |
+57 | let mut v1: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+60 | v1 = Some(a_b);
+   | -------------- `v1` is overwritten here before the previous value is read
+
+warning: value assigned to `v2` is never read
+  --> aipl_generated.rs:58:27
+   |
+58 | let mut v2: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+65 |             v2 = Some(((*aipl_read(&v0)).clone()).wrapping_add((*aipl_read(&v1)).clone()));
+   |             ------------------------------------------------------------------------------ `v2` is overwritten here before the previous value is read
+
+warning: value assigned to `v0` is never read
+  --> aipl_generated.rs:73:27
+   |
+73 | let mut v0: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+81 |             v0 = Some(1i64);
+   |             --------------- `v0` is overwritten here before the previous value is read
+
+warning: value assigned to `v1` is never read
+  --> aipl_generated.rs:74:27
+   |
+74 | let mut v1: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+82 |             v1 = Some(2i64);
+   |             --------------- `v1` is overwritten here before the previous value is read
+
+warning: value assigned to `v2` is never read
+  --> aipl_generated.rs:75:27
+   |
+75 | let mut v2: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+83 |             v2 = Some(f_4_calc_add((*aipl_read(&v0)).clone(), (*aipl_read(&v1)).clone()));
+   |             ----------------------------------------------------------------------------- `v2` is overwritten here before the previous value is read
+
+warning: value assigned to `v3` is never read
+  --> aipl_generated.rs:76:27
+   |
+76 | let mut v3: Option<i64> = None;
+   |                           ^^^^ this value is reassigned later and never used
+...
+85 |             v3 = Some(0i64);
+   |             --------------- `v3` is overwritten here before the previous value is read
+
+warning: 7 warnings emitted
+
